@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dawn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nikan Ká | Un espacio para experiencias</title>
+<meta name="description" content="Nikan Ká is a private sanctuary for body, mind and spirit renewal in Cuernavaca, Mexico. Nine en-suite rooms, 4,000 m² of tropical gardens, temazcal, pool and private chef.">
+<meta name="theme-color" content="#2F6B72">
+<meta name="google" content="notranslate">
+<!-- Prototipo: fuera de buscadores. Quitar esta línea al lanzar el sitio. -->
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="assets/img/hero-pond.webp">
+<link rel="stylesheet" href="css/styles.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+
+<!-- Símbolos reutilizables -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="star" viewBox="0 0 200 200">
+    <g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M92.1,74.2 L100.0,6.0 L107.9,74.2 M113.5,76.6 L145.3,54.7 L123.4,86.5 M125.8,92.1 L194.0,100.0 L125.8,107.9 M123.4,113.5 L145.3,145.3 L113.5,123.4 M107.9,125.8 L100.0,194.0 L92.1,125.8 M86.5,123.4 L54.7,145.3 L76.6,113.5 M74.2,107.9 L6.0,100.0 L74.2,92.1 M76.6,86.5 L54.7,54.7 L86.5,76.6"/>
+      <circle cx="100" cy="100" r="24"/>
+      <path d="M78 100H122"/>
+      <g class="star-eye">
+        <path d="M88.5 100a11.5 11.5 0 0 0 23 0"/>
+        <circle cx="100" cy="104.5" r="3" fill="currentColor" stroke="none"/>
+      </g>
+      <g fill="currentColor" stroke="none">
+        <circle cx="115.7" cy="62.1" r="3.2"/><circle cx="137.9" cy="84.3" r="3.2"/><circle cx="137.9" cy="115.7" r="3.2"/><circle cx="115.7" cy="137.9" r="3.2"/><circle cx="84.3" cy="137.9" r="3.2"/><circle cx="62.1" cy="115.7" r="3.2"/><circle cx="62.1" cy="84.3" r="3.2"/><circle cx="84.3" cy="62.1" r="3.2"/>
+      </g>
+    </g>
+  </symbol>
+</svg>
+
+<!-- Umbral de entrada -->
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-name">
+  <svg class="gate__star" viewBox="0 0 200 200" aria-hidden="true">
+    <g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+      <path class="draw" pathLength="1" d="M92.1,74.2 L100.0,6.0 L107.9,74.2 M113.5,76.6 L145.3,54.7 L123.4,86.5 M125.8,92.1 L194.0,100.0 L125.8,107.9 M123.4,113.5 L145.3,145.3 L113.5,123.4 M107.9,125.8 L100.0,194.0 L92.1,125.8 M86.5,123.4 L54.7,145.3 L76.6,113.5 M74.2,107.9 L6.0,100.0 L74.2,92.1 M76.6,86.5 L54.7,54.7 L86.5,76.6"/>
+      <circle class="draw" pathLength="1" cx="100" cy="100" r="24"/>
+      <path class="draw" pathLength="1" d="M78 100H122"/>
+      <path class="draw gate__iris" pathLength="1" d="M88.5 100a11.5 11.5 0 0 0 23 0"/>
+      <circle class="gate__pupil" cx="100" cy="104.5" r="3" fill="currentColor" stroke="none"/>
+      <g class="gate__dots" fill="currentColor" stroke="none">
+        <circle cx="115.7" cy="62.1" r="3.2"/><circle cx="137.9" cy="84.3" r="3.2"/><circle cx="137.9" cy="115.7" r="3.2"/><circle cx="115.7" cy="137.9" r="3.2"/><circle cx="84.3" cy="137.9" r="3.2"/><circle cx="62.1" cy="115.7" r="3.2"/><circle cx="62.1" cy="84.3" r="3.2"/><circle cx="84.3" cy="62.1" r="3.2"/>
+      </g>
+    </g>
+  </svg>
+  <p class="gate__name" id="gate-name">Nikan Ká</p>
+  <p class="gate__line" data-es="Este lugar suena. Aves al amanecer, agua de día, fuego de noche.">This place has a sound. Birds at dawn, water by day, fire at night.</p>
+  <div class="gate__actions">
+    <button class="btn btn--solid" type="button" data-enter="sound" data-es="Entrar con sonido">Enter with sound</button>
+    <button class="btn" type="button" data-enter="silent" data-es="Entrar en silencio">Enter in silence</button>
+  </div>
+</div>
+
+<a class="skip" href="#sanctuary" data-es="Saltar al contenido">Skip to content</a>
+
+<header class="nav" id="nav">
+  <a class="nav__brand" href="#top" aria-label="Nikan Ká, home">
+    <svg class="nav__star" viewBox="0 0 200 200" aria-hidden="true"><use href="#star"/></svg>
+    <span>Nikan Ká</span>
+  </a>
+  <nav class="nav__links" id="nav-links" aria-label="Main">
+    <a href="#sanctuary" data-es="Santuario">Sanctuary</a>
+    <a href="#practices" data-es="Prácticas">Practices</a>
+    <a href="#spaces" data-es="Espacios">Spaces</a>
+    <a href="#rooms" data-es="Habitaciones">Rooms</a>
+    <a href="#find" data-es="Cómo llegar">Find us</a>
+  </nav>
+  <div class="nav__tools">
+    <span class="clock" id="clock" aria-hidden="true">6:30 am</span>
+    <button class="tool" id="sound-toggle" type="button" aria-pressed="false" aria-label="Sound">
+      <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    </button>
+    <button class="tool tool--text" id="lang-toggle" type="button" aria-label="Cambiar a español">ES</button>
+    <a class="btn btn--solid nav__reserve" href="#reserve" data-es="Reservar">Reserve</a>
+    <button class="tool tool--text nav__menu" id="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-links" data-es="Menú">Menu</button>
+  </div>
+</header>
+
+<canvas class="atmos" id="atmos" aria-hidden="true"></canvas>
+
+<main>
+
+  <!-- 6:30 · Amanecer -->
+  <section class="hero scene" id="top" data-theme="dawn" data-time="6:30" data-amb="birds:.55,water:.3,wind:.18">
+    <div class="hero__media">
+      <img src="assets/img/hero-pond.webp" width="1600" height="1068" alt="Two white ducks rest on the stone edge of a pond ringed by tropical garden at Nikan Ká" fetchpriority="high">
+      <canvas class="hero__gl" aria-hidden="true"></canvas>
+    </div>
+    <div class="hero__copy">
+      <p class="hero__tag">Un espacio para experiencias</p>
+      <h1 class="hero__title">Nikan Ká</h1>
+      <p class="hero__lede" data-es="Un santuario privado para renovar cuerpo, mente y espíritu, entre jardines tropicales en Cuernavaca, México.">A private sanctuary for body, mind and spirit renewal, set in tropical gardens in Cuernavaca, Mexico.</p>
+    </div>
+    <p class="hero__cue"><span data-es="Desliza para vivir un día aquí">Scroll to spend a day here</span></p>
+  </section>
+
+  <!-- 7:30 · Mañana -->
+  <section class="sanctuary scene pad" id="sanctuary" data-theme="morning" data-time="7:30" data-amb="birds:.5,water:.15,wind:.22">
+    <p class="time">7:30 am</p>
+    <h2 class="statement" data-es="Ya sea un encuentro espiritual, corporativo o creativo, Nikan Ká te invita a diseñar tu propio viaje de descanso, conexión y crecimiento personal.">Whether for spiritual, corporate, or creative events, Nikan Ká invites you to design your own journey of rest, connection, and personal growth.</h2>
+    <div class="sanctuary__grid">
+      <figure class="arch sanctuary__arch" data-parallax="-8">
+        <img src="assets/img/waterfall-idol.webp" width="1067" height="1600" loading="lazy" alt="A carved stone figure watches over a small waterfall under white trumpet flowers">
+      </figure>
+      <div class="sanctuary__text">
+        <p data-es="Este oasis de paz ofrece espacios versátiles, alojamiento cómodo y una atmósfera serena, ideal para retiros, talleres, reuniones familiares y experiencias transformadoras.">This peaceful oasis offers versatile spaces, comfortable accommodations, and a serene atmosphere, ideal for retreats, workshops, family gatherings, and transformative experiences.</p>
+        <p data-es="Inspirado en la cosmología azteca y enclavado en el Triángulo Mágico de Energía de Malinalco, Tepozteco y Xochicalco, Nikan Ká une naturaleza y bienestar en un exuberante entorno tropical.">Inspired by Aztec cosmology and nestled in the Magical Energy Triangle of Malinalco, Tepozteco, and Xochicalco, Nikan Ká blends nature and well-being in a lush tropical setting.</p>
+        <dl class="facts">
+          <div><dt>9</dt><dd data-es="habitaciones con baño privado, para 18 huéspedes">en-suite rooms, for 18 guests</dd></div>
+          <div><dt>4,000 m²</dt><dd data-es="de jardines tropicales con estanques, arroyo y aviario">of tropical gardens with ponds, a stream and an aviary</dd></div>
+          <div><dt>1.5 h</dt><dd data-es="desde la Ciudad de México, en un recinto privado y apartado">from Mexico City, in a private, secluded compound</dd></div>
+        </dl>
+      </div>
+      <figure class="sanctuary__side" data-parallax="10">
+        <img src="assets/img/bamboo-star.webp" width="1400" height="934" loading="lazy" alt="The Nikan Ká star forged in iron on a bamboo wall">
+      </figure>
+    </div>
+  </section>
+
+  <!-- 9:00 · Prácticas -->
+  <section class="practices scene pad" id="practices" data-theme="day" data-time="9:00" data-amb="birds:.4,wind:.2,water:.12">
+    <div class="head">
+      <p class="time">9:00 am</p>
+      <h2 data-es="Lo que cabe en un día">What a day can hold</h2>
+      <p class="head__lede" data-es="Servicios y actividades disponibles, arraigados en la sabiduría ancestral y en prácticas contemporáneas. Elige los tuyos y combínalos a tu manera.">Available services and activities, rooted in ancestral wisdom and contemporary practices. Choose your own and combine them your way.</p>
+    </div>
+    <ul class="index" id="index">
+      <li data-img="svc-yoga"><h3 data-es="Yoga al aire libre, respiración, meditación y fitness">Outdoor yoga, breathwork, meditation &amp; fitness</h3><p data-es="Yoga, respiración, meditación y ejercicio rodeados de naturaleza.">Yoga, breathwork, meditation, and fitness surrounded by nature.</p><img src="assets/img/svc-yoga.webp" width="800" height="600" loading="lazy" alt=""></li>
+      <li data-img="svc-massage"><h3 data-es="Masajes sanadores">Healing massages</h3><p data-es="Masajes, faciales, terapias holísticas indígenas y hasta tatuajes.">Massages, facials, indigenous holistic therapies, and even tattoos.</p><img src="assets/img/svc-massage.webp" width="755" height="800" loading="lazy" alt=""></li>
+      <li data-img="svc-watsu"><h3 data-es="Watsu, terapia en el agua">Watsu aqua therapy</h3><p data-es="Calma el sistema nervioso, aumenta la conciencia corporal y reduce la ansiedad.">Calms the nervous system, raises body awareness and eases anxiety.</p><img src="assets/img/svc-watsu.webp" width="799" height="626" loading="lazy" alt=""></li>
+      <li data-img="svc-soundbath"><h3 data-es="Meditación con baño de sonido">Sound bath meditation</h3><p data-es="Una práctica ancestral que lleva a estados profundos de relajación y meditación.">An ancient practice designed to bring deep states of relaxation and meditation.</p><img src="assets/img/svc-soundbath.webp" width="799" height="534" loading="lazy" alt=""></li>
+      <li data-img="svc-cacao"><h3 data-es="Ceremonias sagradas de cacao">Sacred cacao ceremonies</h3><p data-es="Un viaje espiritual con raíces profundas en las antiguas prácticas mesoamericanas.">A spiritual journey deeply rooted in ancient Mesoamerican practices.</p><img src="assets/img/svc-cacao.webp" width="320" height="480" loading="lazy" alt=""></li>
+      <li data-img="svc-guide"><h3 data-es="Guías tradicionales">Traditional guides</h3><p data-es="Comparten su sabiduría ancestral de sanación con medicinas y terapias tradicionales a base de plantas.">Sharing their ancient wisdom of healing with traditional plant-based medicines and therapies.</p><img src="assets/img/svc-guide.webp" width="534" height="800" loading="lazy" alt=""></li>
+      <li data-img="svc-acupuncture"><h3 data-es="Acupuntura y moxibustión">Acupuncture &amp; moxibustion</h3><p data-es="Técnicas tradicionales para restablecer el equilibrio del cuerpo.">Traditional techniques to bring the body back into balance.</p><img src="assets/img/svc-acupuncture.webp" width="799" height="600" loading="lazy" alt=""></li>
+      <li data-img="svc-ayurveda"><h3 data-es="Servicios ayurvédicos completos">Full Ayurvedic services</h3><p data-es="Desintoxica, limpia y restaura con servicios ayurvédicos completos.">Detox, cleanse, and restore with full Ayurvedic services.</p><img src="assets/img/svc-ayurveda.webp" width="515" height="490" loading="lazy" alt=""></li>
+      <li data-img="svc-cooking"><h3 data-es="Clases de cocina y cenas">Cooking classes &amp; dining</h3><p data-es="Con el maestro de la cocina mexicana Iván Escalante.">With master Mexican chef Iván Escalante.</p><img src="assets/img/svc-cooking.webp" width="800" height="600" loading="lazy" alt=""></li>
+      <li data-img="svc-walks"><h3 data-es="Caminatas tranquilas por los senderos del jardín">Quiet walks through garden paths</h3><p data-es="Paseos serenos por senderos exuberantes para reflexionar y renovarse.">Peaceful strolls through lush paths for reflection and renewal.</p><img src="assets/img/svc-walks.webp" width="600" height="800" loading="lazy" alt=""></li>
+      <li data-img="terrace-stars"><h3 data-es="Observación de estrellas desde la terraza">Stargazing from the rooftop terraza</h3><p data-es="Disfruta el cielo nocturno y las estrellas desde la terraza de la azotea.">Enjoy the night sky and stars from the rooftop terrace.</p><img src="assets/img/terrace-stars.webp" width="1024" height="1536" loading="lazy" alt=""></li>
+      <li data-img="svc-xochicalco"><h3 data-es="Traslados al aeropuerto y excursiones a medida">Airport transfers &amp; tailored excursions</h3><p data-es="Traslado a los aeropuertos de la Ciudad de México y excursiones a Tepoztlán, Taxco, Ciudad de México, Puebla y Xochicalco.">Transfer to Mexico City airports, plus excursions to Tepoztlán, Taxco, Mexico City, Puebla and Xochicalco.</p><img src="assets/img/svc-xochicalco.webp" width="800" height="530" loading="lazy" alt=""></li>
+    </ul>
+    <figure class="preview" id="preview" aria-hidden="true"><img alt=""></figure>
+  </section>
+
+  <!-- 11:30 · Encuentros -->
+  <section class="gatherings scene pad" id="gatherings" data-theme="midday" data-time="11:30" data-amb="birds:.35,wind:.25">
+    <div class="head">
+      <p class="time">11:30 am</p>
+      <h2 data-es="Ven en círculo, en familia o en equipo">Come as a circle, a family or a team</h2>
+    </div>
+    <div class="gatherings__grid">
+      <article class="gather">
+        <figure class="arch"><img src="assets/img/gather-ceremony.webp" width="429" height="354" loading="lazy" alt="A ceremony at night beside a carved stone in the garden"></figure>
+        <h3 data-es="Retiros espirituales transformadores">Transformative spiritual retreats</h3>
+        <p data-es="Sesiones de meditación, ceremonias de cacao y sanación con medicinas a base de plantas.">Meditation sessions, cacao ceremonies, and healing with plant-based medicines.</p>
+      </article>
+      <article class="gather">
+        <figure class="arch"><img src="assets/img/gather-group.webp" width="423" height="350" loading="lazy" alt="A group of guests standing together among banana trees"></figure>
+        <h3 data-es="Reuniones familiares y retiros corporativos">Family reunions &amp; corporate retreats</h3>
+        <p data-es="Actividades de integración, talleres de liderazgo y sesiones de planeación estratégica.">Team-building activities, leadership workshops, and strategic planning sessions.</p>
+      </article>
+      <article class="gather">
+        <figure class="arch"><img src="assets/img/gather-workshops.webp" width="453" height="348" loading="lazy" alt="A Día de Muertos altar covered in marigolds, fruit and portraits"></figure>
+        <h3 data-es="Talleres creativos">Creative workshops</h3>
+        <p data-es="Escritura, pintura o cocina, y celebraciones culturales mexicanas como el Día de Muertos.">Writing, painting, or cooking classes, and Mexican cultural celebrations such as Día de los Muertos.</p>
+      </article>
+    </div>
+    <p class="gatherings__also" data-es="También aquí: catas de mezcal, celebraciones cósmicas y de temporada, y espacios flexibles, interiores y al aire libre, para talleres, ceremonias o integración de equipos.">Also here: mezcal tastings, cosmic and seasonal celebrations, and flexible indoor and outdoor spaces for workshops, ceremonies, or team-building.</p>
+  </section>
+
+  <!-- 12:30 · Galería -->
+  <section class="gallery scene" id="gallery" data-theme="midday" data-time="12:30" data-amb="birds:.45,water:.2,wind:.2">
+    <div class="head gallery__head">
+      <p class="time">12:30 pm</p>
+      <h2 data-es="Mira de cerca">Look closer</h2>
+    </div>
+    <div class="gallery__row" data-drift="-1">
+      <img src="assets/img/heliconia.webp" width="1067" height="1600" loading="lazy" alt="Red heliconia and a yellow beehive ginger">
+      <img src="assets/img/statue-seated.webp" width="1400" height="934" loading="lazy" alt="A seated clay figure on a terracotta plinth among palms">
+      <img src="assets/img/spider-lily.webp" width="1400" height="934" loading="lazy" alt="A spider lily in bloom">
+      <img src="assets/img/blue-statue.webp" width="1100" height="1650" loading="lazy" alt="A blue painted figure holding a bowl, framed by fan palms">
+      <img src="assets/img/ducks.webp" width="1400" height="934" loading="lazy" alt="Two ducks at the top of a small waterfall">
+      <img src="assets/img/airplant.webp" width="1067" height="1600" loading="lazy" alt="An air plant growing on a tree trunk">
+    </div>
+    <div class="gallery__row" data-drift="1">
+      <img src="assets/img/dog-sun.webp" width="1200" height="800" loading="lazy" alt="A small dog asleep in a patch of sun">
+      <img src="assets/img/torch-ginger.webp" width="1067" height="1600" loading="lazy" alt="A red torch ginger flower">
+      <img src="assets/img/jars.webp" width="1200" height="800" loading="lazy" alt="Glass jars of dried chillies and spices on a shelf">
+      <img src="assets/img/waterfall-close.webp" width="1067" height="1600" loading="lazy" alt="Water falling beneath a carved stone face">
+      <img src="assets/img/clay-cups.webp" width="1200" height="800" loading="lazy" alt="Carved black clay cups on terracotta plates">
+      <img src="assets/img/cards.webp" width="1067" height="1600" loading="lazy" alt="Cards on a wooden table; one reads: leave room for miracles you cannot explain">
+    </div>
+  </section>
+
+  <!-- 1:30 · La mesa -->
+  <section class="table scene pad" id="table" data-theme="noon" data-time="13:30" data-amb="sizzle:.3,fire:.18,birds:.15" data-foley="clink">
+    <figure class="table__main" data-parallax="-6" data-hover-sound="flare">
+      <img src="assets/img/chef-flame.webp" width="1400" height="934" loading="lazy" alt="Chef Iván Escalante smiles as flames rise from his pan in the Nikan Ká kitchen">
+    </figure>
+    <div class="table__copy">
+      <p class="time">1:30 pm</p>
+      <h2 data-es="La mesa">The table</h2>
+      <p data-es="Un chef privado de cinco estrellas de Nikan Ká, o comidas organizadas por tu cuenta. Menús a medida, saludables y orgánicos, adaptados a cada dieta, para hasta 20 comensales.">A private five-star Nikan Ká chef, or meals you arrange yourself. Custom menus of healthy, organic food tailored to specific diets, for up to 20 guests.</p>
+      <p data-es="Clases de cocina y cenas con el maestro de la cocina mexicana Iván Escalante.">Cooking classes and dining with master Mexican chef Iván Escalante.</p>
+      <a class="link" href="https://ivanescalante.mx/home" target="_blank" rel="noopener" data-es="Conoce al chef Iván Escalante">Meet chef Iván Escalante</a>
+    </div>
+    <figure class="arch table__arch" data-parallax="12">
+      <img src="assets/img/dining-table.webp" width="1300" height="1734" loading="lazy" alt="A long wooden table set for dinner under woven lamps, with tropical flowers down the centre">
+    </figure>
+    <figure class="table__small" data-parallax="6">
+      <img src="assets/img/molcajete.webp" width="1200" height="800" loading="lazy" alt="A volcanic stone molcajete on the kitchen counter">
+    </figure>
+  </section>
+
+  <!-- 3:00 a 9:30 · Espacios -->
+  <section class="spaces" id="spaces" data-time="15:00" data-time-end="21:30">
+    <div class="spaces__track">
+      <div class="spaces__intro">
+        <h2 data-es="Espacios comunes">Common spaces</h2>
+        <p data-es="La tarde se recorre a pie: del jardín al agua, del vapor al fuego.">The afternoon is best walked: from garden to water, from steam to fire.</p>
+      </div>
+
+      <article class="space scene" data-theme="day" data-amb="water:.6,birds:.35" data-foley="drop">
+        <figure class="space__big"><img src="assets/img/pond-idol.webp" width="1400" height="934" loading="lazy" alt="A stone idol overlooks a pond where ducks swim between ferns"></figure>
+        <div class="space__copy">
+          <p class="time">3:00 pm</p>
+          <h3 data-es="Amplios jardines y aviario">Expansive gardens &amp; aviary</h3>
+          <p data-es="Más de 4,000 m² de exuberantes jardines tropicales, estanques, cascadas, peces, aves, vida silvestre y senderos de selva.">Over 4,000 m² of lush tropical gardens, ponds, waterfalls, fish, birds, wildlife and jungle paths.</p>
+          <figure class="arch space__arch"><img src="assets/img/space-gardens.webp" width="330" height="470" loading="lazy" alt="A waterfall spilling from a garden pond"></figure>
+        </div>
+      </article>
+
+      <article class="space scene" data-theme="day" data-amb="water:.22,birds:.3,wind:.2" data-foley="splash">
+        <figure class="space__big"><img src="assets/img/pool-serpent.webp" width="1400" height="934" loading="lazy" alt="A carved stone serpent head at the edge of the green pool"></figure>
+        <div class="space__copy">
+          <p class="time">4:00 pm</p>
+          <h3 data-es="Alberca y jacuzzi">Swimming pool &amp; jacuzzi</h3>
+          <p data-es="Con regaderas y baños, un oasis refrescante para descansar y relajarse.">With showers and restrooms, a refreshing oasis to unwind and relax.</p>
+          <figure class="arch space__arch"><img src="assets/img/space-pool.webp" width="342" height="492" loading="lazy" alt="The round stone jacuzzi with the swimming pool behind it"></figure>
+        </div>
+      </article>
+
+      <article class="space space--tall scene" data-theme="dusk" data-amb="fire:.22,wind:.22" data-foley="steam">
+        <figure class="space__big"><img src="assets/img/stela.webp" width="1067" height="1600" loading="lazy" alt="A tall carved stone stela standing among the plants"></figure>
+        <div class="space__copy">
+          <p class="time">5:30 pm</p>
+          <h3 data-es="Temazcal azteca tradicional">Traditional Aztec temazcal</h3>
+          <p data-es="Un espacio sagrado para el renacimiento, la limpieza, las ceremonias, la conexión espiritual, el bienestar y la desintoxicación.">A sacred space for re-birth, cleansing, ceremonies, spiritual connection, wellness and detox.</p>
+          <figure class="arch space__arch"><img src="assets/img/space-temazcal.webp" width="340" height="490" loading="lazy" alt="The white dome of the temazcal at the end of a gravel path lined with petals"></figure>
+        </div>
+      </article>
+
+      <article class="space scene" data-theme="dusk" data-amb="wind:.2,crickets:.2">
+        <figure class="space__big"><img src="assets/img/masks.webp" width="1400" height="934" loading="lazy" alt="Painted wooden masks and a lit lantern on a woven reed wall"></figure>
+        <div class="space__copy">
+          <p class="time">6:45 pm</p>
+          <h3 data-es="Lounge, biblioteca y bar">Lounge, library &amp; bar</h3>
+          <p data-es="En el segundo nivel, con vista a la alberca y sistema completo de audio y video.">On the second level overlooking the swimming pool, with a full audio-visual sound system.</p>
+          <figure class="arch space__arch"><img src="assets/img/space-lounge.webp" width="340" height="472" loading="lazy" alt="Guests gathered around the wooden bar"></figure>
+        </div>
+      </article>
+
+      <article class="space scene" data-theme="evening" data-amb="crickets:.35,sizzle:.08" data-foley="clink">
+        <figure class="space__big"><img src="assets/img/dining-lamps.webp" width="1600" height="1068" loading="lazy" alt="The dining room at night: woven lamps, a carved golden panel and a table set with glasses"></figure>
+        <div class="space__copy">
+          <p class="time">8:00 pm</p>
+          <h3 data-es="Cocina cinco estrellas y amplio comedor">Five-star kitchen &amp; spacious dining</h3>
+          <p data-es="Con chef privado y menús a medida, con comidas saludables y orgánicas adaptadas a cada dieta para hasta 20 personas.">With private chef and custom menus, featuring healthy, organic meals tailored to specific diets for up to 20 guests.</p>
+          <figure class="arch space__arch"><img src="assets/img/space-dining.webp" width="340" height="470" loading="lazy" alt="The long dining table dressed with marigolds and fruit"></figure>
+        </div>
+      </article>
+
+      <article class="space space--fire scene" data-theme="night" data-amb="fire:.75,crickets:.4" data-ember="1">
+        <figure class="space__ring"><img src="assets/img/space-firepit.webp" width="338" height="496" loading="lazy" alt="Wooden chairs circle a burning fire pit at night"></figure>
+        <div class="space__copy">
+          <p class="time">9:30 pm</p>
+          <h3 data-es="Fogata íntima">Intimate fire pit</h3>
+          <p data-es="Perfecta para la contemplación, para fijar intenciones, meditar y convivir de noche bajo las estrellas.">Perfect for contemplation, intention setting, meditation and nighttime bonding under the stars.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- 10:00 · Cita -->
+  <section class="quote scene" data-theme="night" data-time="22:00" data-amb="fire:.3,crickets:.5" data-foley="bowl">
+    <svg class="quote__star" viewBox="0 0 200 200" aria-hidden="true"><use href="#star"/></svg>
+    <blockquote data-es="La transformación comienza cuando nos reconectamos con nuestra esencia, donde el espíritu y la naturaleza se alinean.">Transformation begins when we reconnect with our essence, where spirit and nature align.</blockquote>
+  </section>
+
+  <!-- 10:45 · Noche -->
+  <section class="night scene pad" id="night" data-theme="night" data-time="22:45" data-amb="crickets:.6,wind:.15">
+    <figure class="arch night__arch" data-parallax="-8">
+      <img src="assets/img/terrace-stars.webp" width="1024" height="1536" loading="lazy" alt="The terrace under a ceiling of star-shaped lanterns">
+    </figure>
+    <div class="night__copy">
+      <p class="time">10:45 pm</p>
+      <h2 data-es="El cielo, desde la azotea">The sky, from the rooftop</h2>
+      <p data-es="Cielo nocturno y observación de estrellas desde la terraza. Abajo, la fogata sigue encendida.">Night sky and stargazing from the rooftop terraza. Below, the fire pit is still lit.</p>
+    </div>
+  </section>
+
+  <!-- 11:30 · Habitaciones -->
+  <section class="rooms scene pad" id="rooms" data-theme="night" data-time="23:30" data-amb="crickets:.45,wind:.12">
+    <div class="head">
+      <p class="time">11:30 pm</p>
+      <h2 data-es="Nueve habitaciones en tres casas">Nine en-suite rooms in three houses</h2>
+      <p class="head__lede" data-es="Nueve cómodas habitaciones con baño privado, diseñadas con esmero, para hasta 18 huéspedes.">Nine comfortable ensuites, thoughtfully designed, accommodating up to 18 guests.</p>
+    </div>
+    <div class="houses" id="houses">
+      <article class="house house--fire" tabindex="0" data-element="fire">
+        <svg class="house__glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5c5 8 12 12 12 22a12 12 0 0 1-24 0c0-5 3-8 5-11 1 4 3 5 4 5 0-6 1-11 3-16z"/></svg>
+        <h3>Edificio Fuego <span data-es="Fuego">Fire</span></h3>
+        <figure><img src="assets/img/room-fuego.webp" width="331" height="342" loading="lazy" alt="The stone and stucco Fuego building behind a twisting tree"></figure>
+        <p data-es="2 habitaciones premium, cada una con sala independiente y terraza privada, cocina completa compartida y patio en la azotea. Cama king en ambas.">2 premium rooms, each with a separate living room and private terrace, a full shared kitchen and a rooftop patio. King beds in both.</p>
+      </article>
+      <article class="house house--earth" tabindex="0" data-element="earth">
+        <svg class="house__glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 41h40M10 41v-8h28v8M16 33v-8h16v8M21 25v-8h6v8"/></svg>
+        <h3>Edificio Tierra <span data-es="Tierra">Earth</span></h3>
+        <figure><img src="assets/img/room-tierra.webp" width="320" height="342" loading="lazy" alt="A white stair climbs beside the Tierra building, half hidden by bamboo"></figure>
+        <p data-es="3 habitaciones estándar, con una cama king o dos camas individuales.">3 standard rooms with either one king bed or two individual beds.</p>
+      </article>
+      <article class="house house--water" tabindex="0" data-element="water">
+        <svg class="house__glyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 15c5-5 9 5 14 0s9 5 14 0 8 3 12 0M4 25c5-5 9 5 14 0s9 5 14 0 8 3 12 0M4 35c5-5 9 5 14 0s9 5 14 0 8 3 12 0"/></svg>
+        <h3>Edificio Agua <span data-es="Agua">Water</span></h3>
+        <figure><img src="assets/img/room-agua.webp" width="331" height="346" loading="lazy" alt="The two-storey Agua building with its glass balcony"></figure>
+        <p data-es="4 habitaciones: 3 estándar y 1 estándar plus. Una con cama king, otra con king o dos individuales, otra con queen, y la última, algo más amplia, con king.">4 rooms: 3 standard and 1 standard plus. One with a king bed, one with a king or two individual beds, one with a queen, and the last a bit larger with a king.</p>
+      </article>
+    </div>
+    <ul class="amenities">
+      <li data-es="WiFi de alta velocidad y estacionamiento">High-speed WiFi and parking</li>
+      <li data-es="Tapetes de yoga, petates y colchonetas">Yoga mats, grass mats and sleeping pads</li>
+      <li data-es="Sala de reuniones con audio y video completos">Meeting space with full audio and visual setup</li>
+      <li data-es="Lounge, bar, biblioteca, área de trabajo y juegos">Lounge, bar, library, workspace and game area</li>
+    </ul>
+  </section>
+
+  <!-- 4:45 · Cómo llegar -->
+  <section class="find scene pad" id="find" data-theme="predawn" data-time="28:45" data-amb="crickets:.3,wind:.2,birds:.08">
+    <div class="find__copy">
+      <p class="time">4:45 am</p>
+      <h2 data-es="A hora y media de la Ciudad de México">An hour and a half from Mexico City</h2>
+      <p data-es="Fácil acceso desde la capital, y traslados disponibles a sus aeropuertos.">Easy access from the capital, with transfers available to its airports.</p>
+      <address>
+        Calle de los Doctores 25, Lomas de Jiutepec<br>
+        Jiutepec, Morelos, México, 62550
+      </address>
+    </div>
+    <figure class="find__map">
+      <svg viewBox="0 0 420 470" role="img" aria-labelledby="map-title">
+        <title id="map-title">Map: the road south from Mexico City to Nikan Ká, beside the triangle formed by Malinalco, Tepozteco and Xochicalco</title>
+        <path class="map__tri" pathLength="1" d="M90 330 L330 312 L210 420Z"/>
+        <path class="map__route" pathLength="1" d="M312 42C334 150 212 236 250 342Q262 368 288 372"/>
+        <g class="map__pts">
+          <circle cx="312" cy="42" r="5"/><circle cx="90" cy="330" r="3.5"/><circle cx="330" cy="312" r="3.5"/><circle cx="210" cy="420" r="3.5"/>
+        </g>
+        <g class="map__labels">
+          <text x="300" y="30" text-anchor="end" data-es="Ciudad de México">Mexico City</text>
+          <text x="90" y="318" text-anchor="middle">Malinalco</text>
+          <text x="340" y="302" text-anchor="middle">Tepozteco</text>
+          <text x="210" y="442" text-anchor="middle">Xochicalco</text>
+          <text class="map__here" x="304" y="388">Nikan Ká</text>
+        </g>
+        <svg class="map__star" x="270" y="354" width="36" height="36" viewBox="0 0 200 200"><use href="#star"/></svg>
+      </svg>
+    </figure>
+  </section>
+
+  <!-- 6:15 · Reservar -->
+  <section class="reserve scene pad" id="reserve" data-theme="dawn" data-time="30:15" data-amb="birds:.5,water:.2,wind:.15">
+    <p class="time">6:15 am</p>
+    <h2 data-es="Mañana puede amanecer aquí">Tomorrow can begin here</h2>
+    <form class="booking" id="booking" novalidate>
+      <label><span data-es="Llegada">Arrival</span><input type="date" name="arrival" required></label>
+      <label><span data-es="Salida">Departure</span><input type="date" name="departure" required></label>
+      <label><span data-es="Huéspedes">Guests</span><input type="number" name="guests" min="1" max="18" value="2" inputmode="numeric" required></label>
+      <label><span data-es="Tipo de estancia">Kind of stay</span>
+        <select name="kind">
+          <option data-es="Retiro espiritual">Spiritual retreat</option>
+          <option data-es="Retiro corporativo">Corporate retreat</option>
+          <option data-es="Reunión familiar">Family reunion</option>
+          <option data-es="Taller creativo">Creative workshop</option>
+          <option data-es="Otra">Something else</option>
+        </select>
+      </label>
+      <button class="btn btn--solid" type="submit" data-es="Solicitar estas fechas">Request these dates</button>
+    </form>
+    <p class="booking__note" id="booking-note" role="status" data-es="La reserva y el pago en línea llegarán pronto. Por ahora, tu solicitud nos llega por correo.">Online booking and payment are coming soon. For now, your request reaches us by email.</p>
+  </section>
+</main>
+
+<footer class="footer" id="contact">
+  <div class="footer__brand">
+    <svg viewBox="0 0 200 200" aria-hidden="true"><use href="#star"/></svg>
+    <p class="footer__name">Nikan Ká</p>
+    <p>Un espacio para experiencias</p>
+  </div>
+  <div class="footer__cols">
+    <nav aria-label="Footer">
+      <h2 data-es="El lugar">The place</h2>
+      <a href="#sanctuary" data-es="Sobre nosotros">About us</a>
+      <a href="#spaces" data-es="Instalaciones">Facilities</a>
+      <a href="#practices" data-es="Servicios">Services</a>
+      <a href="#gatherings" data-es="Actividades">Activities</a>
+      <a href="#rooms" data-es="Habitaciones">Rooms</a>
+      <a href="#reserve" data-es="Reservaciones">Reservations</a>
+    </nav>
+    <div>
+      <h2 data-es="Contacto">Contact us</h2>
+      <a href="mailto:info@nikan-ka.com">info@nikan-ka.com</a>
+      <a href="mailto:stephen@nikan-ka.com">stephen@nikan-ka.com</a>
+      <a href="tel:+18017557072">+1 801 755 7072</a>
+      <a href="tel:+527774469354">+52 777 446 9354</a>
+    </div>
+    <div>
+      <h2 data-es="Dónde estamos">Our location</h2>
+      <p>Calle de los Doctores 25, Lomas de Jiutepec, Jiutepec, Morelos, México, 62550</p>
+    </div>
+    <form class="news" id="news">
+      <h2 data-es="Boletín de la comunidad Nikan Ká">Nikan Ká community newsletter</h2>
+      <p data-es="Recibe noticias, eventos y ofertas especiales.">Receive the latest news, events and special offers.</p>
+      <label class="news__field"><span class="sr" data-es="Tu correo">Your email</span>
+        <input type="email" name="email" placeholder="you@email.com" required>
+        <button class="btn" type="submit" data-es="Unirme">Join</button>
+      </label>
+      <p class="news__note" role="status"></p>
+    </form>
+  </div>
+  <div class="footer__stars" aria-hidden="true"></div>
+  <p class="footer__credit"><span data-es="Fotografía de jardines y cocina:">Garden and kitchen photography:</span> <a href="https://oaxacaamor.com/nikan-ka" target="_blank" rel="noopener">Oaxaca Amor</a></p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

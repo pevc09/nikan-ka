@@ -1,0 +1,333 @@
+// Nikan Ká — un día, del amanecer a la noche.
+// Cada bloque con clase .scene declara su hora, su paleta (data-theme) y su
+// ambiente sonoro (data-amb). Al entrar en pantalla, la página entera cambia con él.
+import { Soundscape } from './audio.js';
+
+const { gsap, ScrollTrigger, SplitText } = window;
+gsap.registerPlugin(ScrollTrigger, SplitText);
+
+const $ = (s, c = document) => c.querySelector(s);
+const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+const root = document.documentElement;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sound = new Soundscape();
+
+// ───────────── idioma ─────────────
+// Sin preferencia guardada, se sigue el idioma del navegador (así Chrome no traduce por su cuenta).
+let lang = (navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en';
+try { lang = localStorage.getItem('nk-lang') || lang; } catch { /* sin almacenamiento */ }
+const TEXT = {
+  en: { dates: 'Choose an arrival and a departure date.', order: 'Departure has to be after arrival.', mail: 'Your email app is opening with the request.', news: 'The newsletter is not connected yet. Write to info@nikan-ka.com and we will add you.', subject: 'Stay request', soundOn: 'Turn sound off', soundOff: 'Turn sound on' },
+  es: { dates: 'Elige una fecha de llegada y una de salida.', order: 'La salida tiene que ser posterior a la llegada.', mail: 'Se está abriendo tu correo con la solicitud.', news: 'El boletín aún no está conectado. Escribe a info@nikan-ka.com y te añadimos.', subject: 'Solicitud de estancia', soundOn: 'Apagar el sonido', soundOff: 'Encender el sonido' },
+}[lang];
+if (lang === 'es') {
+  root.lang = 'es';
+  $$('[data-es]').forEach((el) => { el.textContent = el.dataset.es; });
+  $('.news__field input').placeholder = 'tu@correo.com';
+}
+const langBtn = $('#lang-toggle');
+langBtn.textContent = lang === 'es' ? 'EN' : 'ES';
+langBtn.setAttribute('aria-label', lang === 'es' ? 'Switch to English' : 'Cambiar a español');
+langBtn.addEventListener('click', () => {
+  try { localStorage.setItem('nk-lang', lang === 'es' ? 'en' : 'es'); } catch { /* nada */ }
+  location.reload();
+});
+
+// ───────────── escena activa: paleta, atmósfera y sonido ─────────────
+const AIR = {
+  dawn: { day: 0.7 }, morning: { day: 1 }, midday: { day: 1 }, day: { day: 0.9 }, noon: { day: 0.6 },
+  dusk: { day: 0.25, night: 0.3 }, evening: { night: 0.7 }, night: { night: 1 }, predawn: { night: 0.55, day: 0.1 },
+};
+const air = { day: 0.7, night: 0, ember: 0 };
+let current = null;
+let entered = false;
+
+const parseMix = (str = '') => Object.fromEntries(str.split(',').filter(Boolean).map((p) => { const [k, v] = p.split(':'); return [k.trim(), parseFloat(v)]; }));
+
+function setScene(el) {
+  if (!el || current === el) return;
+  current = el;
+  const theme = el.dataset.theme;
+  root.dataset.theme = theme;
+  const a = AIR[theme] || {};
+  gsap.to(air, { day: a.day || 0, night: a.night || 0, ember: parseFloat(el.dataset.ember) || 0, duration: 1.8, ease: 'sine.inOut', overwrite: true });
+  root.style.setProperty('--eye', (a.night || 0) > 0.5 ? 0.08 : 1); // el ojo de la estrella se cierra de noche
+  sound.scene(parseMix(el.dataset.amb));
+  if (entered && el.dataset.foley) sound.play(el.dataset.foley);
+}
+
+// ───────────── reloj ─────────────
+const clock = $('#clock');
+let anchors = [];
+let heroEnd = innerHeight * 0.88;
+const fmt = (min) => {
+  const m = ((Math.round(min) % 1440) + 1440) % 1440, h = Math.floor(m / 60), mm = String(m % 60).padStart(2, '0');
+  return `${h % 12 || 12}:${mm} ${h < 12 ? 'am' : 'pm'}`;
+};
+const toMin = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+let spacesTrigger = null;
+function buildAnchors() {
+  const vh = innerHeight;
+  heroEnd = $('.hero').offsetHeight * 0.88;
+  anchors = [];
+  $$('[data-time]').forEach((el) => {
+    if (el.id === 'spaces') {
+      const top = spacesTrigger ? spacesTrigger.start : el.getBoundingClientRect().top + scrollY - vh * 0.45;
+      const end = spacesTrigger ? spacesTrigger.end : el.getBoundingClientRect().bottom + scrollY - vh;
+      anchors.push({ y: top, min: toMin(el.dataset.time) }, { y: end, min: toMin(el.dataset.timeEnd) });
+    } else {
+      anchors.push({ y: Math.max(0, el.getBoundingClientRect().top + scrollY - vh * 0.45), min: toMin(el.dataset.time) });
+    }
+  });
+  anchors.sort((a, b) => a.y - b.y);
+  updateClock();
+}
+function updateClock() {
+  if (!anchors.length) return;
+  const y = scrollY;
+  let i = 0;
+  while (i < anchors.length - 1 && anchors[i + 1].y <= y) i++;
+  const a = anchors[i], b = anchors[Math.min(i + 1, anchors.length - 1)];
+  const k = b.y > a.y ? gsap.utils.clamp(0, 1, (y - a.y) / (b.y - a.y)) : 0;
+  clock.textContent = fmt(a.min + (b.min - a.min) * k);
+  root.classList.toggle('on-hero', y < heroEnd);
+}
+
+// ───────────── movimiento ligado al scroll ─────────────
+function initScroll() {
+  const mm = gsap.matchMedia();
+  const scenes = $$('.scene');
+  const panels = $$('.space');
+  const sceneTriggers = [];
+  let nearestSpace = null;
+  const sceneTrigger = (el) => sceneTriggers.push(ScrollTrigger.create({ trigger: el, start: 'top 55%', end: 'bottom 55%', onToggle: (s) => s.isActive && setScene(el) }));
+  // Tras un refresh (cambio de tamaño, fuentes) se vuelve a fijar la escena que toca.
+  // y al terminar un salto de scroll (enlaces del menú, arrastre de la barra).
+  const syncScene = () => {
+    const y = scrollY;
+    if (spacesTrigger && nearestSpace && y >= spacesTrigger.start && y <= spacesTrigger.end) return nearestSpace();
+    const marks = sceneTriggers.map((t) => ({ y: t.start, el: t.trigger }));
+    if (spacesTrigger) marks.push({ y: spacesTrigger.start - innerHeight * 0.55, el: panels[0] }, { y: spacesTrigger.end, el: panels[panels.length - 1] });
+    const live = marks.filter((m) => m.y <= y).sort((a, b) => a.y - b.y).pop();
+    if (live) setScene(live.el);
+  };
+
+  // Recorrido horizontal de los espacios (sólo en pantallas anchas y con movimiento permitido).
+  mm.add('(min-width: 900px) and (prefers-reduced-motion: no-preference)', () => {
+    const track = $('.spaces__track');
+    const dist = () => Math.max(0, track.scrollWidth - innerWidth);
+    const nearest = () => {
+      const mid = innerWidth / 2;
+      let best = panels[0], d = Infinity;
+      panels.forEach((p) => { const r = p.getBoundingClientRect(); const dd = Math.abs(r.left + r.width / 2 - mid); if (dd < d) { d = dd; best = p; } });
+      setScene(best);
+    };
+    nearestSpace = nearest;
+    const tween = gsap.to(track, {
+      x: () => -dist(), ease: 'none',
+      onUpdate: () => spacesTrigger && spacesTrigger.isActive && nearest(), // sigue al movimiento suavizado, no al scroll
+      scrollTrigger: { trigger: '#spaces', pin: true, scrub: 0.8, start: 'top top', end: () => '+=' + dist(), invalidateOnRefresh: true, onToggle: (s) => s.isActive && nearest() },
+    });
+    spacesTrigger = tween.scrollTrigger;
+    ScrollTrigger.create({ trigger: '#spaces', start: 'top 55%', end: 'top top', onEnter: () => setScene(panels[0]) });
+    $$('.space__big img').forEach((img) => {
+      gsap.fromTo(img, { xPercent: -5 }, { xPercent: 5, ease: 'none', scrollTrigger: { trigger: img.parentNode, containerAnimation: tween, start: 'left right', end: 'right left', scrub: true } });
+    });
+    return () => { spacesTrigger = null; nearestSpace = null; };
+  });
+  mm.add('(max-width: 899px), (prefers-reduced-motion: reduce)', () => { panels.forEach(sceneTrigger); });
+
+  // Las fotos del recorrido se piden antes de llegar, para que no entren en blanco.
+  new IntersectionObserver((entries, io) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    $$('#spaces img').forEach((img) => { img.loading = 'eager'; });
+    io.disconnect();
+  }, { rootMargin: '150% 0px' }).observe($('#spaces'));
+
+  scenes.filter((el) => !el.classList.contains('space')).forEach(sceneTrigger);
+  ScrollTrigger.create({ start: 0, end: 'max', onUpdate: updateClock });
+  ScrollTrigger.addEventListener('refresh', () => { buildAnchors(); requestAnimationFrame(syncScene); });
+  ScrollTrigger.addEventListener('scrollEnd', syncScene);
+
+  mm.add('(prefers-reduced-motion: no-preference)', () => {
+    // Inicio: el texto se retira y la foto se acerca.
+    gsap.to(['.hero__copy', '.hero__cue'], { yPercent: -14, autoAlpha: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom 35%', scrub: true } });
+    gsap.to('.hero__media img', { scale: 1.12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+    if (heroGL) gsap.to(heroGL.zoom, { value: 1.12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+
+    // La frase del santuario se enciende línea a línea.
+    SplitText.create('.statement', { type: 'lines', linesClass: 'line', autoSplit: true, onSplit: (self) => gsap.from(self.lines, { opacity: 0.14, stagger: 0.4, ease: 'none', scrollTrigger: { trigger: '.statement', start: 'top 85%', end: 'bottom 48%', scrub: true } }) });
+    SplitText.create('.quote blockquote', { type: 'words', wordsClass: 'word', autoSplit: true, onSplit: (self) => gsap.from(self.words, { opacity: 0.1, stagger: 0.3, ease: 'none', scrollTrigger: { trigger: '.quote', start: 'top 60%', end: 'center 45%', scrub: true } }) });
+
+    $$('[data-parallax]').forEach((el) => {
+      const v = parseFloat(el.dataset.parallax);
+      gsap.fromTo(el, { yPercent: v }, { yPercent: -v, ease: 'none', scrollTrigger: { trigger: el.parentNode, start: 'top bottom', end: 'bottom top', scrub: true } });
+    });
+
+    // Galería: dos filas que derivan en sentidos opuestos.
+    $$('.gallery__row').forEach((row) => {
+      const d = () => Math.max(0, row.scrollWidth - innerWidth);
+      const dir = parseFloat(row.dataset.drift);
+      gsap.fromTo(row, { x: () => (dir < 0 ? 0 : -d()) }, { x: () => (dir < 0 ? -d() : 0), ease: 'none', scrollTrigger: { trigger: '.gallery', start: 'top bottom', end: 'bottom top', scrub: 0.6, invalidateOnRefresh: true } });
+    });
+
+    // Mapa: el camino desde la Ciudad de México se dibuja al llegar.
+    gsap.fromTo('.map__route', { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: 'none', scrollTrigger: { trigger: '.find__map', start: 'top 78%', end: 'top 22%', scrub: true } });
+    gsap.from('.map__star', { scale: 0, rotate: -90, transformOrigin: '50% 50%', duration: 1, ease: 'back.out(1.6)', scrollTrigger: { trigger: '.find__map', start: 'top 30%' } });
+
+    // La estrella del menú gira con el día.
+    gsap.to('.nav__star', { rotate: 360, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: 1 } });
+  });
+
+  ScrollTrigger.sort();
+  ScrollTrigger.refresh();
+}
+
+// ───────────── interacciones ─────────────
+function initUI() {
+  // Sonido
+  const sBtn = $('#sound-toggle');
+  const paint = () => { sBtn.setAttribute('aria-pressed', String(sound.on)); sBtn.setAttribute('aria-label', sound.on ? TEXT.soundOn : TEXT.soundOff); };
+  sBtn.addEventListener('click', async () => { if (sound.on) sound.disable(); else { await sound.enable(); sound.bowl(220, 0.25); } paint(); });
+  paint();
+  document.addEventListener('visibilitychange', () => sound.hush(document.hidden));
+  // En móviles el audio puede quedar en pausa al volver a la pestaña: cualquier toque lo reanuda.
+  ['touchend', 'click'].forEach((ev) => addEventListener(ev, () => { if (sound.on && sound.ctx && sound.ctx.state !== 'running') sound.ctx.resume(); }, { passive: true }));
+  window.__paintSound = paint;
+
+  // Menú en pantallas pequeñas
+  const mBtn = $('#menu-toggle'), links = $('#nav-links'), nav = $('#nav');
+  const closeMenu = () => { links.classList.remove('is-open'); nav.classList.remove('menu-open'); mBtn.setAttribute('aria-expanded', 'false'); document.body.classList.remove('is-locked'); };
+  mBtn.addEventListener('click', () => {
+    const open = !links.classList.contains('is-open');
+    if (!open) return closeMenu();
+    links.classList.add('is-open'); nav.classList.add('menu-open'); mBtn.setAttribute('aria-expanded', 'true'); document.body.classList.add('is-locked');
+    sound.knock();
+  });
+  links.addEventListener('click', (e) => { if (e.target.closest('a')) closeMenu(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+
+  // Prácticas: cada fila hace sonar un cuenco y muestra su imagen junto al cursor.
+  const NOTES = [146.83, 164.81, 196, 220, 246.94, 293.66, 329.63, 392, 440, 493.88, 587.33, 659.25];
+  const index = $('#index'), prev = $('#preview'), pimg = $('img', prev);
+  if (matchMedia('(hover: none), (pointer: coarse)').matches) {
+    // Táctil: la fila que cruza el centro de la pantalla suena al desplazar, y también al tocarla.
+    const rows = $$('li', index);
+    let last = 0;
+    const ring = (li) => {
+      rows.forEach((x) => x.classList.toggle('is-active', x === li));
+      const now = performance.now();
+      if (now - last < 70) return;
+      last = now;
+      const i = rows.indexOf(li);
+      sound.bowl(NOTES[i % NOTES.length], 0.2, (i / rows.length) * 1.2 - 0.6);
+    };
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && ring(e.target)), { rootMargin: '-50% 0px -50% 0px' });
+    rows.forEach((li) => { io.observe(li); li.addEventListener('pointerdown', () => ring(li)); });
+  } else {
+    gsap.set(prev, { xPercent: 0, scale: 0.9 });
+    const xTo = gsap.quickTo(prev, 'x', { duration: 0.6, ease: 'power3' }), yTo = gsap.quickTo(prev, 'y', { duration: 0.6, ease: 'power3' });
+    index.addEventListener('pointermove', (e) => {
+      xTo(Math.min(e.clientX + 32, innerWidth - prev.offsetWidth - 16));
+      yTo(gsap.utils.clamp(80, innerHeight - prev.offsetHeight - 16, e.clientY - prev.offsetHeight / 2));
+    });
+    $$('li', index).forEach((li, i) => li.addEventListener('pointerenter', (e) => {
+      pimg.src = `assets/img/${li.dataset.img}.webp`;
+      gsap.to(prev, { autoAlpha: 1, scale: 1, duration: 0.45, ease: 'power3.out', overwrite: 'auto' });
+      sound.bowl(NOTES[i % NOTES.length], 0.13, (e.clientX / innerWidth) * 1.2 - 0.6);
+    }));
+    index.addEventListener('pointerleave', () => gsap.to(prev, { autoAlpha: 0, scale: 0.9, duration: 0.35, overwrite: 'auto' }));
+  }
+
+  // Casas: cada elemento responde con su sonido.
+  const ELEMENT = { fire: () => sound.flare(), earth: () => sound.drum(0.3), water: () => sound.splash() };
+  $$('.house').forEach((h) => {
+    const on = () => { if (h.classList.contains('is-active')) return; $$('.house').forEach((x) => x.classList.toggle('is-active', x === h)); ELEMENT[h.dataset.element](); };
+    h.addEventListener('pointerenter', on);
+    h.addEventListener('focus', on);
+    h.addEventListener('pointerleave', () => h.classList.remove('is-active'));
+    h.addEventListener('blur', () => h.classList.remove('is-active'));
+  });
+
+  $$('[data-hover-sound]').forEach((el) => el.addEventListener('pointerenter', () => sound.play(el.dataset.hoverSound)));
+  $$('.btn, .nav__links a').forEach((el) => el.addEventListener('pointerenter', () => sound.knock(0.05)));
+  $$('.space__arch, .space__ring').forEach((el) => el.addEventListener('pointerenter', () => { const s = el.closest('.space'); if (s.dataset.foley) sound.play(s.dataset.foley); }));
+
+  // Solicitud de fechas: por ahora sale por correo; la reserva en línea llega en la fase 2.
+  const form = $('#booking'), note = $('#booking-note');
+  const today = new Date().toISOString().slice(0, 10);
+  form.arrival.min = today; form.departure.min = today;
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const { arrival, departure, guests, kind } = form;
+    const fail = (msg, field) => { note.textContent = msg; note.classList.add('is-error'); field.focus(); };
+    if (!arrival.value || !departure.value) return fail(TEXT.dates, arrival.value ? departure : arrival);
+    if (departure.value <= arrival.value) return fail(TEXT.order, departure);
+    note.classList.remove('is-error');
+    note.textContent = TEXT.mail;
+    const body = `${kind.value}\n${arrival.value} → ${departure.value}\n${guests.value} ${lang === 'es' ? 'huéspedes' : 'guests'}`;
+    location.href = `mailto:info@nikan-ka.com?subject=${encodeURIComponent(TEXT.subject + ' · Nikan Ká')}&body=${encodeURIComponent(body)}`;
+  });
+  $('#news').addEventListener('submit', (e) => { e.preventDefault(); $('.news__note').textContent = TEXT.news; });
+}
+
+// ───────────── umbral de entrada ─────────────
+let heroGL = null;
+function initGate() {
+  const gate = $('#gate');
+  history.scrollRestoration = 'manual';
+  scrollTo(0, 0);
+  document.body.classList.add('is-locked');
+  root.classList.add('on-hero');
+
+  const title = SplitText.create('.hero__title', { type: 'chars', charsClass: 'char' });
+  if (!reduce) {
+    gsap.set(title.chars, { yPercent: 45, autoAlpha: 0 });
+    gsap.set(['.hero__tag', '.hero__lede', '.hero__cue', '.nav'], { autoAlpha: 0 });
+    gsap.timeline({ defaults: { ease: 'power2.out' } })
+      .to('.gate__star .draw', { strokeDashoffset: 0, duration: 1.5, stagger: 0.18, ease: 'power2.inOut' })
+      .to('.gate__dots circle', { opacity: 1, duration: 0.3, stagger: 0.05 }, '-=0.7')
+      .to('.gate__pupil', { opacity: 1, duration: 0.3 }, '-=0.3')
+      .to('.gate__name', { opacity: 1, duration: 0.9 }, '-=0.5')
+      .to(['.gate__line', '.gate__actions'], { opacity: 1, duration: 0.7, stagger: 0.15 }, '-=0.4');
+  }
+  $('[data-enter="sound"]').focus({ preventScroll: true });
+
+  const enter = async (withSound) => {
+    if (entered) return;
+    entered = true;
+    if (withSound) {
+      try { await sound.enable(); sound.bowl(146.83, 0.5); sound.bowl(220, 0.22, 0.3); } catch { /* audio bloqueado: seguimos en silencio */ }
+      window.__paintSound();
+    }
+    const done = () => { gate.remove(); document.body.classList.remove('is-locked'); };
+    gate.classList.add('is-out');
+    if (reduce) return done();
+    gsap.timeline({ defaults: { ease: 'power3.out' } })
+      .to('.gate > *', { autoAlpha: 0, y: -16, duration: 0.5, stagger: 0.04, ease: 'power2.in' })
+      .to(gate, { clipPath: 'inset(0 0 100% 0)', duration: 1.2, ease: 'power3.inOut' }, '-=0.1')
+      .fromTo('.hero__media', { scale: 1.18 }, { scale: 1, duration: 2.6, ease: 'power2.out' }, '<')
+      .to(title.chars, { yPercent: 0, autoAlpha: 1, duration: 1.3, stagger: 0.07 }, '-=1.9')
+      .to(['.hero__tag', '.hero__lede', '.nav', '.hero__cue'], { autoAlpha: 1, duration: 1, stagger: 0.12 }, '-=1')
+      .add(done, '-=1.4');
+  };
+  gate.style.clipPath = 'inset(0 0 0% 0)';
+  $$('[data-enter]').forEach((b) => b.addEventListener('click', () => enter(b.dataset.enter === 'sound')));
+}
+
+// ───────────── arranque ─────────────
+async function start() {
+  initGate();
+  initUI();
+  setScene($('#top'));
+  try {
+    const gl = await import('./gl.js');
+    gl.initAtmosphere($('#atmos'), air, { still: reduce });
+    if (!reduce) heroGL = gl.initHeroWater($('.hero__gl'), $('.hero__media img'), $('.hero'));
+  } catch (err) {
+    console.warn('WebGL no disponible; la página sigue sin la capa de atmósfera.', err);
+  }
+  const go = () => initScroll();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); else go();
+}
+start();
