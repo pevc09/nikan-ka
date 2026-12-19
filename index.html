@@ -115,9 +115,45 @@
         <p data-es="Este oasis de paz ofrece espacios versátiles, alojamiento cómodo y una atmósfera serena, ideal para retiros, talleres, reuniones familiares y experiencias transformadoras.">This peaceful oasis offers versatile spaces, comfortable accommodations, and a serene atmosphere, ideal for retreats, workshops, family gatherings, and transformative experiences.</p>
         <p data-es="Inspirado en la cosmología azteca y enclavado en el Triángulo Mágico de Energía de Malinalco, Tepozteco y Xochicalco, Nikan Ká une naturaleza y bienestar en un exuberante entorno tropical.">Inspired by Aztec cosmology and nestled in the Magical Energy Triangle of Malinalco, Tepozteco, and Xochicalco, Nikan Ká blends nature and well-being in a lush tropical setting.</p>
         <dl class="facts">
-          <div><dt>9</dt><dd data-es="habitaciones con baño privado, para 18 huéspedes">en-suite rooms, for 18 guests</dd></div>
-          <div><dt>4,000 m²</dt><dd data-es="de jardines tropicales con estanques, arroyo y aviario">of tropical gardens with ponds, a stream and an aviary</dd></div>
-          <div><dt>1.5 h</dt><dd data-es="desde la Ciudad de México, en un recinto privado y apartado">from Mexico City, in a private, secluded compound</dd></div>
+          <!-- Cada dato lleva un dibujo que el scroll va trazando (las puertas y las plantas las genera main.js). -->
+          <div id="fact-rooms">
+            <dt><span data-count="9">9</span></dt>
+            <dd data-es="habitaciones con baño privado, para 18 huéspedes">en-suite rooms, for 18 guests</dd>
+            <dd class="fact__art" aria-hidden="true">
+              <svg viewBox="0 0 600 92"><path class="draw floor" pathLength="1" d="M3 84H597"/><g class="doors"></g></svg>
+            </dd>
+          </div>
+          <div id="fact-garden">
+            <dt><span data-count="4000">4,000</span><span class="fact__u">m²</span></dt>
+            <dd data-es="de jardines tropicales con estanques, arroyo y aviario">of tropical gardens with ponds, a stream and an aviary</dd>
+            <dd class="fact__art" aria-hidden="true">
+              <svg viewBox="0 0 600 120">
+                <rect class="draw plot soft" pathLength="1" x="3" y="3" width="594" height="114" rx="8"/>
+                <path class="draw stream" pathLength="1" d="M3 78C40 60 80 58 112 74S160 78 190 74 270 46 300 50 350 62 380 70 440 90 468 87 540 72 597 52"/>
+                <ellipse class="pond pond--bed" cx="190" cy="74" rx="34" ry="13"/><ellipse class="pond" cx="190" cy="74" rx="22" ry="8.5"/><ellipse class="pond" cx="190" cy="74" rx="10" ry="4"/>
+                <ellipse class="pond pond--bed" cx="468" cy="87" rx="30" ry="11"/><ellipse class="pond" cx="468" cy="87" rx="19" ry="7"/><ellipse class="pond" cx="468" cy="87" rx="8" ry="3"/>
+                <g class="plants"></g>
+                <g transform="translate(300 25) scale(1.5)"><path class="bird" d="M-8-2Q-4-8 0 0 4-8 8-2"/></g>
+                <g transform="translate(330 14) scale(1.5)"><path class="bird" d="M-7-2Q-3.5-7 0 0 3.5-7 7-2"/></g>
+                <g transform="translate(358 29) scale(1.5)"><path class="bird" d="M-6-2Q-3-6 0 0 3-6 6-2"/></g>
+              </svg>
+            </dd>
+          </div>
+          <div id="fact-route">
+            <dt><span data-count="1.5" data-dec="1">1.5</span><span class="fact__u">h</span></dt>
+            <dd data-es="desde la Ciudad de México, en un recinto privado y apartado">from Mexico City, in a private, secluded compound</dd>
+            <dd class="fact__art" aria-hidden="true">
+              <svg viewBox="0 0 600 120">
+                <path class="draw peak soft" pathLength="1" d="M96 84L176 26 206 48 250 10 318 70"/>
+                <path class="draw peak soft" pathLength="1" d="M300 80L352 46 394 78"/>
+                <path class="draw road" pathLength="1" d="M16 76C70 76 110 74 150 62S205 40 240 42 300 62 350 78 450 100 540 100"/>
+                <circle class="route__start" cx="16" cy="76" r="5"/>
+                <g class="route__star"><svg x="546" y="72" width="48" height="48" viewBox="0 0 200 200"><use href="#star"/></svg></g>
+                <g class="route__dot"><circle r="11" opacity=".25"/><circle r="5"/></g>
+              </svg>
+              <p class="fact__ends"><span data-es="Ciudad de México">Mexico City</span><span>Nikan Ká</span></p>
+            </dd>
+          </div>
         </dl>
       </div>
       <figure class="sanctuary__side" data-parallax="10">
