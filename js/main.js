@@ -2,6 +2,7 @@
 // Cada bloque con clase .scene declara su hora, su paleta (data-theme) y su
 // ambiente sonoro (data-amb). Al entrar en pantalla, la página entera cambia con él.
 import { Soundscape } from './audio.js';
+import { buildFacts, animateFacts } from './facts.js';
 
 const { gsap, ScrollTrigger, SplitText } = window;
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -93,28 +94,6 @@ function updateClock() {
   root.classList.toggle('on-hero', y < heroEnd);
 }
 
-// ───────────── datos del santuario: piezas repetidas de los dibujos ─────────────
-function buildFacts() {
-  const el = (tag, attrs, parent) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return parent.appendChild(n); };
-  // Nueve puertas en arco, con dos huéspedes cada una.
-  const doors = $('#fact-rooms .doors');
-  for (let i = 0; i < 9; i++) {
-    const x = 9 + i * 67, d = `M${x} 84V40a23 23 0 0 1 46 0V84`;
-    el('path', { d: d + 'Z', class: 'door__glow' }, doors);
-    el('path', { d, pathLength: 1, class: 'draw door' }, doors);
-    el('circle', { cx: x + 16, cy: 72, r: 3.4, class: 'guest' }, doors);
-    el('circle', { cx: x + 30, cy: 72, r: 3.4, class: 'guest' }, doors);
-  }
-  // Matas de tres hojas a ambos lados del arroyo.
-  const plants = $('#fact-garden .plants');
-  [[30, 44, 1], [112, 48, 0.9], [60, 115, 1], [282, 114, 1.1], [348, 116, 0.8], [420, 46, 1], [545, 40, 0.9], [572, 114, 1]].forEach(([x, y, s]) => {
-    [-34, 0, 34].forEach((r) => {
-      const g = el('g', { transform: `translate(${x} ${y}) rotate(${r}) scale(${1.15 * s * (r ? 0.82 : 1)})` }, plants);
-      el('path', { d: 'M0 0C-9-8-8-22 0-30 8-22 9-8 0 0ZM0-2V-21', class: 'leaf' }, g);
-    });
-  });
-}
-
 // ───────────── movimiento ligado al scroll ─────────────
 function initScroll() {
   const mm = gsap.matchMedia();
@@ -182,44 +161,8 @@ function initScroll() {
     SplitText.create('.statement', { type: 'lines', linesClass: 'line', autoSplit: true, onSplit: (self) => gsap.from(self.lines, { opacity: 0.14, stagger: 0.4, ease: 'none', scrollTrigger: { trigger: '.statement', start: 'top 85%', end: 'bottom 48%', scrub: true } }) });
     SplitText.create('.quote blockquote', { type: 'words', wordsClass: 'word', autoSplit: true, onSplit: (self) => gsap.from(self.words, { opacity: 0.1, stagger: 0.3, ease: 'none', scrollTrigger: { trigger: '.quote', start: 'top 60%', end: 'center 45%', scrub: true } }) });
 
-    // Los tres datos del santuario se dibujan y cuentan mientras cruzan la pantalla.
-    const resets = [];
-    const fact = (id, build, { enter, leave } = {}) => {
-      const row = $(id), num = $('[data-count]', row), final = num.textContent;
-      const end = parseFloat(num.dataset.count), dec = +num.dataset.dec || 0, c = { v: 0 };
-      const show = () => { num.textContent = dec ? c.v.toFixed(dec) : Math.round(c.v).toLocaleString('en-US'); };
-      const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: row, start: 'top 86%', end: 'top 32%', scrub: 0.7, onEnter: enter, onLeave: leave } });
-      build(tl, row, (at, dur, ease = 'none') => tl.to(c, { v: end, duration: dur, ease, onUpdate: show }, at));
-      show();
-      resets.push(() => { num.textContent = final; });
-    };
-    fact('#fact-rooms', (tl, row, count) => {
-      tl.fromTo($('.floor', row), { strokeDashoffset: 1 }, { strokeDashoffset: 0, autoRound: false, duration: 0.3 })
-        .fromTo($$('.door', row), { strokeDashoffset: 1 }, { strokeDashoffset: 0, autoRound: false, duration: 0.3, stagger: 0.07 }, 0.05)
-        .fromTo($$('.door__glow', row), { opacity: 0 }, { opacity: 1, duration: 0.16, stagger: 0.07 }, 0.28)
-        .fromTo($$('.guest', row), { scale: 0, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.1, stagger: 0.035, ease: 'back.out(3)' }, 0.3);
-      count(0.28, 0.72);
-    }, { enter: () => sound.knock(0.1) });
-    fact('#fact-garden', (tl, row, count) => {
-      tl.fromTo($('.plot', row), { strokeDashoffset: 1 }, { strokeDashoffset: 0, autoRound: false, duration: 0.5 })
-        .fromTo($('.stream', row), { strokeDashoffset: 1 }, { strokeDashoffset: 0, autoRound: false, duration: 0.6 }, 0.1)
-        .fromTo($$('.pond', row), { scale: 0, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.25, stagger: 0.05, ease: 'power2.out' }, 0.3)
-        .fromTo($$('.leaf', row), { scale: 0, transformOrigin: '50% 100%' }, { scale: 1, duration: 0.3, stagger: 0.02, ease: 'back.out(1.8)' }, 0.25)
-        .fromTo($$('.bird', row), { opacity: 0, x: -26, y: 10 }, { opacity: 1, x: 0, y: 0, duration: 0.25, stagger: 0.06, ease: 'power1.out' }, 0.72);
-      count(0, 1, 'power1.out');
-    }, { enter: () => sound.drop() });
-    fact('#fact-route', (tl, row, count) => {
-      const road = $('.road', row), dot = $('.route__dot', row), len = road.getTotalLength(), p = { t: 0 };
-      const place = () => { const pt = road.getPointAtLength(len * p.t); gsap.set(dot, { x: pt.x, y: pt.y }); };
-      tl.fromTo($$('.peak', row), { strokeDashoffset: 1 }, { strokeDashoffset: 0, autoRound: false, duration: 0.4, stagger: 0.1 })
-        .fromTo(road, { strokeDashoffset: 1 }, { strokeDashoffset: 0, autoRound: false, duration: 0.8 }, 0.1)
-        .to(p, { t: 1, duration: 0.8, onUpdate: place }, 0.1)
-        .fromTo(dot, { opacity: 0 }, { opacity: 1, duration: 0.05 }, 0.1)
-        .to(dot, { opacity: 0, duration: 0.06 }, 0.88)
-        .fromTo($('.route__star', row), { scale: 0, rotate: -120, svgOrigin: '570 96' }, { scale: 1, rotate: 0, duration: 0.14, ease: 'back.out(2)' }, 0.86);
-      count(0.1, 0.8);
-      place();
-    }, { leave: () => sound.bowl(293.66, 0.16, 0.3) });
+    // Los tres datos del santuario: cada ilustración se arma y su número cuenta con el scroll.
+    const resetFacts = animateFacts(sound);
 
     $$('[data-parallax]').forEach((el) => {
       const v = parseFloat(el.dataset.parallax);
@@ -239,7 +182,7 @@ function initScroll() {
 
     // La estrella del menú gira con el día.
     gsap.to('.nav__star', { rotate: 360, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: 1 } });
-    return () => resets.forEach((fn) => fn());
+    return resetFacts;
   });
 
   ScrollTrigger.sort();
