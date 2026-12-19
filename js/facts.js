@@ -1,215 +1,437 @@
 // Los tres datos del santuario como ilustraciones: una aldea de nueve casitas, el plano del
-// jardín y el mapa con la ruta real desde la Ciudad de México. Se generan aquí y el scroll las arma.
+// jardín y el mapa con el relieve y la ruta reales desde la Ciudad de México.
+// Se dibujan aquí por piezas (cada pieza es un elemento) y el scroll las va armando.
+import { BANDS, BORDERS, ROADS, ROUTE, HERE } from './mapdata.js';
+
 const { gsap } = window;
 const NS = 'http://www.w3.org/2000/svg';
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 const h = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return parent ? parent.appendChild(n) : n; };
-/** Grupo fijo que coloca una pieza; lo que se anima va dentro, en coordenadas propias. */
+/** Grupo fijo que coloca una pieza; lo que se anima va dentro, con su origen en (0,0). */
 const at = (parent, x, y, s = 1, r = 0) => h('g', { transform: `translate(${x} ${y}) rotate(${r}) scale(${s})` }, parent);
+const grad = (defs, id, y1, y2, stops) => { const g = h('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: 0, y1, x2: 0, y2 }, defs); stops.forEach(([o, c]) => h('stop', { offset: o, 'stop-color': c }, g)); };
+/** Azar con semilla: el mismo dibujo en cada carga. */
+const rng = (seed) => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 // ───────────── 9 habitaciones: una aldea de casitas ─────────────
 const ELEMENT = ['#2F6B72', '#B5512C', '#8C6A2E']; // agua, fuego y tierra: marco de la puerta y guardapolvo
-const WALL = ['#F4E6CB', '#EDD5AE', '#F7EDD8'];
-const PEOPLE = ['#14302E', '#94512D'];
+const WALL = ['#F6E8CE', '#EFD8B2', '#F8EEDB'];
+const CLOTH = ['#FFFDF5', '#2F6B72', '#C8683A', '#E9C46A'];
+const SKIN = ['#C98B5E', '#8D5A3B', '#E0AC7E'];
 
 function cabin(parent, cx, base, s, i) {
   const g = h('g', { class: 'cabin' }, at(parent, cx, base, s));
   const c = ELEMENT[i % 3];
-  h('ellipse', { cx: 0, cy: 1, rx: 54, ry: 5, fill: '#48683F', opacity: 0.3 }, g);
-  h('rect', { x: -38, y: -52, width: 76, height: 52, fill: WALL[i % 3] }, g);
-  h('rect', { x: -38, y: -52, width: 76, height: 5, fill: '#000', opacity: 0.12 }, g);
-  h('rect', { x: -38, y: -11, width: 76, height: 11, fill: c, opacity: 0.9 }, g);
-  h('path', { d: 'M-50-50 0-96 50-50Z', fill: '#C4643B', stroke: '#8E3F22', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, g);
-  h('path', { d: 'M-38-58H38M-25-70H25M-12-82H12', fill: 'none', stroke: '#A44E2C', 'stroke-width': 1.6 }, g);
-  [-31, 18].forEach((x) => {
-    h('rect', { x, y: -41, width: 13, height: 15, rx: 1.5, fill: '#6B5642' }, g);
-    h('rect', { class: 'cabin__glow', x, y: -41, width: 13, height: 15, rx: 1.5, fill: '#FBDD8E' }, g);
+  h('path', { d: 'M-44 0h88l-16 9h-96z', fill: '#3F5F3A', opacity: 0.22 }, g); // sombra: el sol está a la derecha
+  // muro de adobe, con su lado en sombra y el guardapolvo de color
+  h('rect', { x: -38, y: -56, width: 76, height: 52, fill: WALL[i % 3] }, g);
+  h('rect', { x: -38, y: -56, width: 19, height: 52, fill: '#7A5B3A', opacity: 0.09 }, g);
+  h('path', { d: 'M-30-44h5M-27-40.5h4M25-25h5M-7-50h4M30-47h3', stroke: '#C9A77A', 'stroke-width': 0.9, opacity: 0.8 }, g);
+  h('rect', { x: -38, y: -18, width: 76, height: 14, fill: c }, g);
+  h('rect', { x: -38, y: -19.4, width: 76, height: 1.5, fill: '#fff', opacity: 0.4 }, g);
+  h('rect', { x: -41, y: -5, width: 82, height: 6, rx: 1, fill: '#A79F8C' }, g);
+  h('path', { d: 'M-30-5v6M-13-5v6M5-5v6M23-5v6M-41-2h82', stroke: '#8C8473', 'stroke-width': 0.7, opacity: 0.8 }, g);
+  // techo de teja con alero y canes de madera
+  h('rect', { x: -38, y: -56, width: 76, height: 7, fill: '#3B2A1C', opacity: 0.18 }, g);
+  for (let x = -32; x <= 32; x += 16) h('rect', { x: x - 1.6, y: -54, width: 3.2, height: 4.5, fill: '#5A3B26' }, g);
+  h('path', { d: 'M-55-53-31-93H31L55-53Z', fill: 'url(#v-tiles)', stroke: '#8E3F22', 'stroke-width': 1.6, 'stroke-linejoin': 'round' }, g);
+  h('path', { d: 'M-31-93 31-93 55-53 40-53Z', fill: '#fff', opacity: 0.1 }, g);
+  h('path', { d: 'M-33-93.5H33', stroke: '#8E3F22', 'stroke-width': 4.4, 'stroke-linecap': 'round' }, g);
+  h('path', { d: 'M-56-53H56', stroke: '#6E3018', 'stroke-width': 3.2, 'stroke-linecap': 'round' }, g);
+  // ventanas con marco, cruceta y repisa
+  [-32, 18].forEach((x, k) => {
+    h('rect', { x, y: -47, width: 14, height: 17, rx: 1.2, fill: '#59493A' }, g);
+    h('rect', { class: 'cabin__glow', x, y: -47, width: 14, height: 17, rx: 1.2, fill: '#FBDD8E' }, g);
+    h('path', { d: `M${x + 7}-47v17M${x}-39h14`, stroke: '#6A4429', 'stroke-width': 1 }, g);
+    h('rect', { x, y: -47, width: 14, height: 17, rx: 1.2, fill: 'none', stroke: '#6A4429', 'stroke-width': 1.5 }, g);
+    h('rect', { x: x - 1.5, y: -30, width: 17, height: 2.4, rx: 0.6, fill: '#8A6038' }, g);
+    if (k) { // jardinera con flores
+      h('rect', { x: x - 0.5, y: -27.6, width: 15, height: 3.4, rx: 0.8, fill: '#B5552F' }, g);
+      [2, 7, 12].forEach((dx, f) => h('circle', { cx: x + dx, cy: -28.6, r: 1.9, fill: f % 2 ? '#F6B3BE' : '#C2377A' }, g));
+    }
   });
-  h('path', { d: 'M-12 0V-27a12 12 0 0 1 24 0V0Z', fill: c }, g);
-  h('path', { d: 'M-8.5 0V-26a8.5 8.5 0 0 1 17 0V0Z', fill: '#6A4429' }, g);
+  // puerta de madera en arco, con marco de color y escalón
+  h('path', { d: 'M-13-4V-30a13 13 0 0 1 26 0V-4Z', fill: c }, g);
+  h('path', { d: 'M-9.6-4V-29.6a9.6 9.6 0 0 1 19.2 0V-4Z', fill: '#7A4E2D' }, g);
+  h('path', { d: 'M-4.8-37.6V-4M0-39.2V-4M4.8-37.6V-4', stroke: '#5A3B26', 'stroke-width': 0.8 }, g);
+  h('circle', { cx: 6.2, cy: -19, r: 1.2, fill: '#E8C46A' }, g);
+  h('rect', { x: -16, y: -4.6, width: 32, height: 5.6, rx: 1, fill: '#CFC7B2' }, g);
+  // macetas de barro con agave
+  [-45, 45].forEach((x) => {
+    h('path', { d: `M${x}-7l-6-10M${x}-7v-12M${x}-7l6-10M${x}-7l-9-5M${x}-7l9-5`, stroke: '#4E8F5A', 'stroke-width': 2, 'stroke-linecap': 'round' }, g);
+    h('path', { d: `M${x - 4.5} 1l-1.2-8h11.4l-1.2 8Z`, fill: '#B5552F' }, g);
+    h('rect', { x: x - 6.2, y: -8, width: 12.4, height: 2.2, rx: 0.8, fill: '#C8683A' }, g);
+  });
+  // dos huéspedes por casita
   [-25, 25].forEach((px, k) => {
-    const p = h('g', { class: 'guest', fill: PEOPLE[(i + k) % 2] }, g);
-    h('path', { d: `M${px - 5} 0V-9a5 5 0 0 1 10 0V0Z` }, p);
-    h('circle', { cx: px, cy: -17.5, r: 4.2 }, p);
+    const n = i * 2 + k, p = h('g', { class: 'guest' }, at(g, px, 5));
+    h('ellipse', { cx: -4, cy: 0.5, rx: 8, ry: 1.9, fill: '#3F5F3A', opacity: 0.28 }, p);
+    h('path', { d: 'M-5.6 0V-12a5.6 5.6 0 0 1 11.2 0V0Z', fill: CLOTH[n % 4] }, p);
+    h('path', { d: 'M-5.6-6h11.2', stroke: '#000', 'stroke-width': 0.8, opacity: 0.12 }, p);
+    h('circle', { cy: -21.4, r: 4.5, fill: SKIN[n % 3] }, p);
+    h('path', { d: 'M-4.5-21.8a4.5 4.5 0 0 1 9 0q-4.5-2.6-9 0Z', fill: '#2B1D14' }, p);
   });
 }
 
 function buildRooms(svg) {
-  h('circle', { class: 'v-sun', cx: 478, cy: 92, r: 44, fill: '#F8D88F' }, svg);
-  [['M0 172C70 140 140 150 215 166S350 128 440 150 545 160 600 140V440H0Z', '#D3DEB4'],
-    ['M0 212C100 200 200 206 300 212S500 200 600 210V440H0Z', '#BDD296'],
-    ['M0 296C110 286 230 292 330 298S510 288 600 296V440H0Z', '#B0C988'],
-    ['M0 394C120 384 240 390 340 396S520 386 600 392V440H0Z', '#A2BE7A']].forEach(([d, fill]) => h('path', { class: 'v-hill', d, fill }, svg));
-  h('path', { class: 'draw v-path', pathLength: 1, d: 'M255 452C250 400 300 372 345 345S410 300 388 262 372 232 382 214', fill: 'none', stroke: '#ECE1BD', 'stroke-width': 16, 'stroke-linecap': 'round' }, svg);
+  const defs = h('defs', {}, svg), R = rng(11);
+  grad(defs, 'v-sky', 0, 230, [[0, '#F5DAA6'], [0.6, '#FAEBCB'], [1, '#FCF4E2']]);
+  const halo = h('radialGradient', { id: 'v-halo' }, defs);
+  [[0, '#FBD98A', 0.7], [0.45, '#FBD98A', 0.28], [1, '#FBD98A', 0]].forEach(([o, c, op]) => h('stop', { offset: o, 'stop-color': c, 'stop-opacity': op }, halo));
+  const tiles = h('pattern', { id: 'v-tiles', width: 8, height: 10, patternUnits: 'userSpaceOnUse' }, defs);
+  h('rect', { width: 8, height: 10, fill: '#C4643B' }, tiles);
+  h('path', { d: 'M0 0Q4 4.6 8 0M-4 5Q0 9.6 4 5M4 5Q8 9.6 12 5', fill: 'none', stroke: '#9A4526', 'stroke-width': 1 }, tiles);
+  h('path', { d: 'M0 1.2Q4 5.8 8 1.2M-4 6.2Q0 10.8 4 6.2M4 6.2Q8 10.8 12 6.2', fill: 'none', stroke: '#DC8256', 'stroke-width': 0.6, opacity: 0.7 }, tiles);
+
+  h('rect', { width: 600, height: 440, fill: 'url(#v-sky)' }, svg);
+  const sun = h('g', { class: 'v-sun' }, svg);
+  h('circle', { cx: 468, cy: 96, r: 96, fill: 'url(#v-halo)' }, sun);
+  h('circle', { cx: 468, cy: 96, r: 38, fill: '#FBD98A' }, sun);
+  h('circle', { cx: 468, cy: 96, r: 38, fill: 'none', stroke: '#FFF6DC', 'stroke-width': 2.4, opacity: 0.8 }, sun);
+  [[112, 74, 1], [318, 44, 0.7], [566, 168, 0.62]].forEach(([x, y, s]) => {
+    const g = h('g', { class: 'v-cloud', fill: '#fff', opacity: 0.8 }, at(svg, x, y, s));
+    [[0, 0, 15], [18, 4, 11], [-18, 5, 10], [6, -7, 11], [-34, 8, 6], [33, 8, 6]].forEach(([cx, cy, r]) => h('circle', { cx, cy, r }, g));
+    h('rect', { x: -38, y: 4, width: 76, height: 11, rx: 5.5 }, g);
+  });
+  [[214, 84, 1.1], [240, 70, 0.9], [262, 90, 0.8]].forEach(([x, y, s]) => h('path', { class: 'bird', d: 'M-8-2Q-4-8 0 0 4-8 8-2', fill: 'none', stroke: '#6A4429', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, at(svg, x, y, s)));
+
+  // Sierras lejanas (los riscos del Tepozteco) y lomas.
+  h('path', { class: 'v-hill', d: 'M0 170 22 152 40 154 58 130 84 134 100 114 128 120 150 102 176 122 204 126 226 106 250 112 268 134 300 140 326 122 348 126 372 102 398 108 418 90 446 98 470 124 500 128 524 110 548 114 570 98 600 106V270H0Z', fill: '#DCE1C6' }, svg);
+  h('path', { class: 'v-hill', d: 'M58 130 84 134 100 114 106 150ZM226 106 250 112 268 134 240 150ZM418 90 446 98 470 124 436 140ZM548 114 570 98 600 106V140Z', fill: '#C9D2B2', opacity: 0.7 }, svg);
+  h('path', { class: 'v-hill', d: 'M0 190C60 164 110 172 170 184S300 154 380 172 520 176 600 154V270H0Z', fill: '#C8D7AB' }, svg);
+  [['M0 216C100 204 200 210 300 216S500 204 600 214', 216, '#C3D79C', '#B3CB8B'],
+    ['M0 300C110 290 230 296 330 302S510 292 600 300', 300, '#B7CF8E', '#A7C17E'],
+    ['M0 398C120 388 240 394 340 400S520 390 600 396', 398, '#ABC582', '#97B56F']].forEach(([top, y, c1, c2], k) => {
+    grad(defs, `v-t${k}`, y - 12, y + 110, [[0, c1], [1, c2]]);
+    h('path', { class: 'v-hill', d: `${top}V440H0Z`, fill: `url(#v-t${k})` }, svg);
+    h('path', { class: 'v-hill', d: top, fill: 'none', stroke: '#DDE9B9', 'stroke-width': 2, opacity: 0.75 }, svg);
+  });
+  // Hierba y florecitas.
+  const tufts = h('g', { class: 'v-tuft' }, svg);
+  for (let k = 0; k < 60; k++) {
+    const x = R() * 600, y = 222 + R() * 212, s = 0.5 + (y - 200) / 420;
+    if (R() < 0.72) h('path', { d: 'M-3 0q1-5-1-7M0 0v-8M3 0q-1-5 1-7', fill: 'none', stroke: '#7FA35F', 'stroke-width': 1.1, 'stroke-linecap': 'round', opacity: 0.75 }, at(tufts, x, y, s));
+    else h('circle', { cx: x, cy: y, r: 1.4 * s, fill: R() < 0.5 ? '#FFF6E0' : '#F4C542' }, tufts);
+  }
+
+  // Sendero de arena en perspectiva: se revela con una máscara que el scroll va trazando.
+  const line = 'M255 452C250 400 300 372 345 345S410 300 388 262 372 232 382 214';
+  const mask = h('mask', { id: 'v-reveal', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 600, height: 440 }, defs);
+  const guide = h('path', { class: 'draw v-path', pathLength: 1, d: line, fill: 'none', stroke: '#fff', 'stroke-width': 64, 'stroke-linecap': 'round' }, mask);
+  const path = h('g', { mask: 'url(#v-reveal)' }, svg), len = guide.getTotalLength(), L = [], Rt = [], stones = [];
+  for (let k = 0; k <= 40; k++) {
+    const d = (len * k) / 40, p = guide.getPointAtLength(d), q = guide.getPointAtLength(Math.min(len, d + 1)), o = guide.getPointAtLength(Math.max(0, d - 1));
+    const m = Math.hypot(q.x - o.x, q.y - o.y) || 1, nx = -(q.y - o.y) / m, ny = (q.x - o.x) / m, w = 13 - 9.5 * (k / 40);
+    L.push(`${(p.x + nx * w).toFixed(1)} ${(p.y + ny * w).toFixed(1)}`);
+    Rt.unshift(`${(p.x - nx * w).toFixed(1)} ${(p.y - ny * w).toFixed(1)}`);
+    if (k % 3 === 1) stones.push([p.x + nx * (w + 2) * (k % 2 ? 1 : -1), p.y + ny * (w + 2) * (k % 2 ? 1 : -1), 1 - 0.6 * (k / 40)]);
+  }
+  h('path', { d: `M${L.join('L')}L${Rt.join('L')}Z`, fill: '#EDE2BE', stroke: '#D5C795', 'stroke-width': 1.4, 'stroke-linejoin': 'round' }, path);
+  h('path', { d: line, fill: 'none', stroke: '#E0D3A6', 'stroke-width': 2, 'stroke-dasharray': '3 9', 'stroke-linecap': 'round' }, path);
+  stones.forEach(([x, y, s]) => h('ellipse', { cx: x, cy: y, rx: 3.6 * s, ry: 2.2 * s, fill: '#B9B19C' }, path));
 
   const palm = (x, y, s) => {
     const g = h('g', { class: 'grow' }, at(svg, x, y, s));
-    h('path', { d: 'M0 0C-3-22 4-44-1-64', fill: 'none', stroke: '#8A6B45', 'stroke-width': 5, 'stroke-linecap': 'round' }, g);
-    [-72, -34, 8].forEach((r, k) => [1, -1].forEach((m) => h('path', { d: 'M0 0Q18-15 40 3 19-5 0 0Z', fill: k % 2 ? '#3F8A58' : '#2F7550', transform: `translate(-1 -64) scale(${m} 1) rotate(${r})` }, g)));
+    h('path', { d: 'M-4 0h10l-18 7h-14z', fill: '#3F5F3A', opacity: 0.2 }, g);
+    h('path', { d: 'M0 0C-4-22 5-46-1-68', fill: 'none', stroke: '#8A6B45', 'stroke-width': 6, 'stroke-linecap': 'round' }, g);
+    h('path', { d: 'M0-4C-4-24 5-46-1-66', fill: 'none', stroke: '#5E4529', 'stroke-width': 6, 'stroke-dasharray': '1.2 6', opacity: 0.55 }, g);
+    [[-84, '#2F7550'], [-50, '#3F8A58'], [-16, '#2F7550'], [20, '#3F8A58']].forEach(([r, fill]) => [1, -1].forEach((m) => {
+      const f = h('g', { transform: `translate(-1 -68) scale(${m} 1) rotate(${r})` }, g);
+      h('path', { d: 'M0 0Q20-17 46 4 21-6 0 0Z', fill }, f);
+      h('path', { d: 'M0 0Q20-13 45 3.5', fill: 'none', stroke: '#8FC08A', 'stroke-width': 0.8, opacity: 0.8 }, f);
+    }));
+    h('circle', { cx: -4, cy: -65, r: 2.8, fill: '#5E4529' }, g);
+    h('circle', { cx: 2.5, cy: -64, r: 2.8, fill: '#6E5334' }, g);
   };
-  const bush = (x, y, s, fill = '#4E8F5A') => h('path', { d: 'M-22 0C-27-14-12-22-4-16 0-28 16-26 16-14 27-14 26 0 22 0Z', fill }, h('g', { class: 'grow' }, at(svg, x, y, s)));
+  const bush = (x, y, s, k) => {
+    const g = h('g', { class: 'grow' }, at(svg, x, y, s));
+    h('path', { d: 'M-24 0C-29-15-13-24-4-17 0-30 17-28 17-15 29-15 28 0 24 0Z', fill: k % 2 ? '#3F7F52' : '#4E8F5A' }, g);
+    h('path', { d: 'M-17-4C-19-13-9-17-3-12 1-20 12-18 12-10', fill: 'none', stroke: '#8FC08A', 'stroke-width': 1.4, 'stroke-linecap': 'round', opacity: 0.7 }, g);
+    if (k % 3 === 0) [[-12, -10], [-2, -18], [8, -12], [15, -5], [-18, -3]].forEach(([cx, cy]) => h('circle', { cx, cy, r: 2.1, fill: '#C2377A' }, g));
+  };
+  const nopal = (x, y, s) => {
+    const g = h('g', { class: 'grow' }, at(svg, x, y, s));
+    [[0, -11, 7.5, 11, 0], [-9, -25, 5.5, 8, -24], [8, -27, 6, 8.5, 20]].forEach(([cx, cy, rx, ry, r]) => {
+      h('ellipse', { cx, cy, rx, ry, fill: '#5C9A5E', stroke: '#3F7F48', 'stroke-width': 0.9, transform: `rotate(${r} ${cx} ${cy})` }, g);
+      h('circle', { cx: cx + (r ? r / 6 : 0), cy: cy - ry - 0.5, r: 2, fill: '#D4442E' }, g);
+    });
+  };
+  const agave = (x, y, s) => {
+    const g = h('g', { class: 'grow' }, at(svg, x, y, s));
+    [-72, -48, -24, 0, 24, 48, 72].forEach((r) => h('path', { d: 'M0 0C-2.6-9-1.4-19 0-25 1.4-19 2.6-9 0 0Z', fill: r % 48 ? '#6FA58B' : '#5B947A', stroke: '#3F7F64', 'stroke-width': 0.6, transform: `rotate(${r})` }, g));
+  };
+  const dog = (x, y, s) => {
+    const g = h('g', { class: 'grow' }, at(svg, x, y, s));
+    h('ellipse', { cx: -3, cy: 0.6, rx: 12, ry: 2.2, fill: '#3F5F3A', opacity: 0.25 }, g);
+    h('path', { d: 'M-9-5q-5-3-4-8', fill: 'none', stroke: '#A8703F', 'stroke-width': 2, 'stroke-linecap': 'round' }, g);
+    h('ellipse', { cy: -5, rx: 9.5, ry: 5, fill: '#B9824E' }, g);
+    h('circle', { cx: 9, cy: -9.5, r: 4.4, fill: '#B9824E' }, g);
+    h('path', { d: 'M6.5-13.5l-1.5 5 4-2Z', fill: '#7A4E2D' }, g);
+    h('circle', { cx: 13, cy: -9, r: 1, fill: '#2B1D14' }, g);
+  };
 
-  // De atrás hacia adelante: tres terrazas de tres casitas.
-  const rows = [[224, 0.66, [135, 300, 462]], [308, 0.82, [82, 252, 520]], [408, 1, [122, 402, 540]]];
-  const green = [[[40, 0.6], [232, 0.55], [545, 0.6]], [[170, 0.8], [448, 0.72]], [[30, 1], [316, 0.9]]];
-  const shrubs = [[[195, 0.7], [520, 0.7], [75, 0.6]], [[150, 0.9], [330, 0.8], [592, 0.9]], [[215, 1], [470, 1], [598, 1]]];
+  // De atrás hacia adelante: tres terrazas de tres casitas, cada una con su vegetación.
+  const rows = [[226, 0.66, [135, 300, 462]], [310, 0.82, [82, 252, 520]], [410, 1, [122, 402, 540]]];
+  const palms = [[[40, 0.6], [232, 0.55], [546, 0.6]], [[170, 0.8], [438, 0.72]], [[30, 1], [222, 0.9]]];
+  const bushes = [[[195, 0.7], [524, 0.7], [76, 0.6]], [[150, 0.9], [592, 0.9]], [[186, 1], [470, 1], [598, 1]]];
   let n = 0;
   rows.forEach(([base, s, xs], r) => {
-    green[r].forEach(([x, ps]) => palm(x, base + 2, ps));
-    shrubs[r].forEach(([x, bs], k) => bush(x, base + 3, bs, k % 2 ? '#3F7F52' : '#5A9A62'));
+    palms[r].forEach(([x, ps]) => palm(x, base + 2, ps));
+    bushes[r].forEach(([x, bs], k) => bush(x, base + 4, bs, k + r));
+    if (r === 1) nopal(332, base + 5, 0.9);
     xs.forEach((cx) => cabin(svg, cx, base, s, n++));
+    if (r === 2) { agave(300, base + 14, 1); dog(330, base + 8, 1); }
   });
+  // Hojas en primer plano, para dar profundidad.
+  [[20, 458, 0.92, [-30, 4, 34]], [606, 464, 0.78, [-22, 4, 28]]].forEach(([x, y, s, rs]) => rs.forEach((r, k) => {
+    const g = h('g', { class: 'v-fg' }, at(svg, x, y, s, r));
+    h('path', { d: 'M0 0C-17-30-8-72 14-98 28-66 24-26 0 0Z', fill: k === 1 ? '#2F6F52' : '#245A42' }, g);
+    h('path', { d: 'M0 0C0-36 6-68 14-98', fill: 'none', stroke: '#6FAE86', 'stroke-width': 1.2, opacity: 0.8 }, g);
+  }));
 }
 
 // ───────────── 4,000 m² de jardines: plano a color ─────────────
-const GREEN = ['#2F6F52', '#3C8560', '#4E9468'];
-
 function buildGarden(svg) {
+  const defs = h('defs', {}, svg), R = rng(5);
   const pop = (x, y, s = 1, r = 0) => h('g', { class: 'pop', 'data-x': x }, at(svg, x, y, s, r));
+  const water = h('radialGradient', { id: 'g-water' }, defs);
+  [[0, '#3E8E98'], [0.6, '#52A3AA'], [1, '#6DB7B8']].forEach(([o, c]) => h('stop', { offset: o, 'stop-color': c }, water));
+  const inPond = (x, y, pad = 0) => Math.hypot((x - 194) / (72 + pad), (y - 168) / (56 + pad)) < 1 || Math.hypot((x - 446) / (66 + pad), (y - 254) / (50 + pad)) < 1;
 
-  [[90, 90, 70, 40], [330, 130, 90, 46], [520, 330, 80, 50], [200, 310, 100, 50], [430, 60, 70, 34]].forEach(([cx, cy, rx, ry]) => h('ellipse', { class: 'g-lawn', cx, cy, rx, ry, fill: '#B1CA88' }, svg));
-  h('path', { class: 'draw g-path', pathLength: 1, d: 'M70 452C90 380 190 350 262 300S330 220 350 170 420 90 470-12', fill: 'none', stroke: '#EDE2BC', 'stroke-width': 13, 'stroke-linecap': 'round' }, svg);
+  // Césped: manchas, franjas de siega y matitas de hierba.
+  ['M20 70C40 30 120 30 160 60S190 130 130 140 10 120 20 70Z', 'M250 110C280 70 400 80 420 120S380 190 320 180 230 150 250 110Z', 'M440 300C480 270 590 290 600 340S540 400 480 390 410 330 440 300Z',
+    'M100 280C150 250 290 270 300 320S240 380 170 370 60 310 100 280Z', 'M370 40C400 20 490 30 500 60S450 100 410 96 350 60 370 40Z'].forEach((d) => h('path', { class: 'g-lawn', d, fill: '#B1CA88' }, svg));
+  const tufts = h('g', { class: 'g-lawn' }, svg);
+  for (let k = 0; k < 90; k++) {
+    const x = R() * 600, y = R() * 440;
+    if (inPond(x, y, 10)) continue;
+    h('path', { d: 'M-2.5 0q1-4-1-6M0 0v-7M2.5 0q-1-4 1-6', fill: 'none', stroke: '#8DB06A', 'stroke-width': 1, 'stroke-linecap': 'round', opacity: 0.8 }, at(tufts, x, y, 0.6 + R() * 0.5));
+  }
 
+  // Sendero de arena con losas: se revela con una máscara que el scroll va trazando.
+  const walk = 'M70 452C90 380 190 350 262 300S330 220 350 170 420 90 470-12';
+  const mask = h('mask', { id: 'g-reveal', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 600, height: 440 }, defs);
+  h('path', { class: 'draw g-path', pathLength: 1, d: walk, fill: 'none', stroke: '#fff', 'stroke-width': 30, 'stroke-linecap': 'round' }, mask);
+  const pathG = h('g', { mask: 'url(#g-reveal)', fill: 'none', 'stroke-linecap': 'round' }, svg);
+  h('path', { d: walk, stroke: '#CDBF8E', 'stroke-width': 17 }, pathG);
+  h('path', { d: walk, stroke: '#EFE4C0', 'stroke-width': 14 }, pathG);
+  h('path', { d: walk, stroke: '#DCCFA2', 'stroke-width': 8, 'stroke-dasharray': '10 7' }, pathG);
+  h('path', { d: walk, stroke: '#F6EED2', 'stroke-width': 5.5, 'stroke-dasharray': '10 7' }, pathG);
+
+  // Arroyo: orilla de arena, agua con fondo más oscuro y destellos.
   const stream = 'M-12 96C50 92 95 122 150 160S250 198 300 214 390 242 440 252 540 286 612 246';
-  h('path', { class: 'draw g-stream', pathLength: 1, d: stream, fill: 'none', stroke: '#DCD0A0', 'stroke-width': 24, 'stroke-linecap': 'round' }, svg);
-  h('path', { class: 'draw g-stream', pathLength: 1, d: stream, fill: 'none', stroke: '#4FA0A6', 'stroke-width': 15, 'stroke-linecap': 'round' }, svg);
-  ['M128 166C124 130 172 114 216 126 258 138 266 180 242 204 216 228 158 224 138 200 131 191 129 178 128 166Z',
-    'M384 250C386 218 430 206 470 216 504 226 510 264 488 282 460 304 410 298 393 278 386 270 383 260 384 250Z'].forEach((d) => h('path', { class: 'g-pond', d, fill: '#57A8AD', stroke: '#DCD0A0', 'stroke-width': 5 }, svg));
-  h('path', { class: 'g-glint', d: stream, fill: 'none', stroke: '#C9EBE7', 'stroke-width': 1.6, 'stroke-dasharray': '10 16', 'stroke-linecap': 'round' }, svg);
-  [[194, 168, 34, 20], [194, 168, 17, 9], [446, 254, 30, 17], [446, 254, 14, 7]].forEach(([cx, cy, rx, ry]) => h('ellipse', { class: 'g-glint', cx, cy, rx, ry, fill: 'none', stroke: '#fff', 'stroke-width': 1.2, opacity: 0.45 }, svg));
+  h('path', { class: 'draw g-stream', pathLength: 1, d: stream, fill: 'none', stroke: '#D9CC9C', 'stroke-width': 25, 'stroke-linecap': 'round' }, svg);
+  const flow = h('path', { class: 'draw g-stream', pathLength: 1, d: stream, fill: 'none', stroke: '#5AA9AE', 'stroke-width': 16, 'stroke-linecap': 'round' }, svg);
+  h('path', { class: 'draw g-stream', pathLength: 1, d: stream, fill: 'none', stroke: '#3F919A', 'stroke-width': 7, 'stroke-linecap': 'round', opacity: 0.7 }, svg);
+  const ponds = ['M124 166C120 128 170 110 216 122 262 134 272 182 246 208 218 234 156 230 134 204 126 194 125 180 124 166Z',
+    'M382 250C384 216 430 202 472 212 508 222 516 264 492 286 462 310 410 304 391 282 384 273 381 262 382 250Z'].map((d) => {
+    h('path', { class: 'g-pond', d, fill: '#D9CC9C', stroke: '#C9BB86', 'stroke-width': 9, 'stroke-linejoin': 'round' }, svg);
+    return h('path', { class: 'g-pond', d, fill: 'url(#g-water)' }, svg);
+  });
+  h('path', { class: 'g-glint', d: stream, fill: 'none', stroke: '#D5F0EC', 'stroke-width': 1.5, 'stroke-dasharray': '9 17', 'stroke-linecap': 'round' }, svg);
+  [[194, 168, 40, 24], [194, 168, 22, 12], [446, 256, 34, 20], [446, 256, 17, 9]].forEach(([cx, cy, rx, ry]) => h('ellipse', { class: 'g-glint', cx, cy, rx, ry, fill: 'none', stroke: '#fff', 'stroke-width': 1.1, opacity: 0.4 }, svg));
 
-  // Puente de madera donde el sendero cruza el arroyo.
+  // Piedras en las orillas del arroyo y alrededor de los estanques.
+  const rock = (x, y, r, a) => { const g = pop(x, y, 1, a); h('ellipse', { cx: 1, cy: 1.4, rx: r * 1.25, ry: r, fill: '#3F5F3A', opacity: 0.22 }, g); h('ellipse', { rx: r * 1.25, ry: r, fill: r > 3.6 ? '#A9A698' : '#BDBAAB' }, g); h('ellipse', { cx: -r * 0.3, cy: -r * 0.3, rx: r * 0.55, ry: r * 0.4, fill: '#fff', opacity: 0.3 }, g); };
+  const fl = flow.getTotalLength();
+  for (let d = 10; d < fl; d += 15 + R() * 12) {
+    const p = flow.getPointAtLength(d), q = flow.getPointAtLength(d + 1), side = R() < 0.5 ? -1 : 1, off = 12 + R() * 2.5;
+    const x = p.x - (q.y - p.y) * off * side, y = p.y + (q.x - p.x) * off * side;
+    if (!inPond(x, y, 12)) rock(x, y, 2.4 + R() * 2.2, R() * 180);
+  }
+  ponds.forEach((pond) => { const pl = pond.getTotalLength(); for (let d = R() * 12; d < pl; d += 17 + R() * 16) { const p = pond.getPointAtLength(d); rock(p.x, p.y, 3 + R() * 2.6, R() * 180); } });
+
+  // Cascada: escalón de roca, espuma y la figura de piedra que la vigila.
+  const fall = pop(131, 150, 1, 38);
+  h('rect', { x: -12, y: -5, width: 24, height: 9, rx: 3, fill: '#8F8D80' }, fall);
+  h('path', { d: 'M-8 5v7M-3 5v9M2 5v8M7 5v6', stroke: '#fff', 'stroke-width': 2, 'stroke-linecap': 'round', opacity: 0.9 }, fall);
+  h('path', { d: 'M-10 14q5 4 10 0t10 0', fill: 'none', stroke: '#fff', 'stroke-width': 1.5, 'stroke-linecap': 'round', opacity: 0.8 }, fall);
+  const idol = pop(98, 122);
+  h('rect', { x: -12, y: 7, width: 24, height: 6, rx: 1.5, fill: '#77756A' }, idol);
+  h('rect', { x: -9, y: -13, width: 18, height: 21, rx: 3, fill: '#9A988A', stroke: '#6F6D62', 'stroke-width': 1.1 }, idol);
+  h('rect', { x: -11, y: -17, width: 22, height: 6, rx: 1.5, fill: '#8A887B', stroke: '#6F6D62', 'stroke-width': 1 }, idol);
+  h('path', { d: 'M-5-6h3.4M1.6-6h3.4M-4 1.5h8M-2 4.6h4', stroke: '#E4E1D2', 'stroke-width': 1.7, 'stroke-linecap': 'round' }, idol);
+
+  // Puente de madera con barandales, donde el sendero cruza el arroyo.
   const bridge = pop(317, 221, 1, -62);
-  h('rect', { x: -19, y: -9, width: 38, height: 18, rx: 2, fill: '#B88655', stroke: '#8A6038', 'stroke-width': 1.2 }, bridge);
-  h('path', { d: 'M-11-9V9M-3.5-9V9M3.5-9V9M11-9V9', stroke: '#8A6038', 'stroke-width': 1 }, bridge);
+  h('rect', { x: -20, y: -8, width: 42, height: 20, rx: 2, fill: '#22402C', opacity: 0.22 }, bridge);
+  h('rect', { x: -21, y: -10, width: 42, height: 20, rx: 2, fill: '#B88655' }, bridge);
+  h('path', { d: 'M-15-10v20M-9-10v20M-3-10v20M3-10v20M9-10v20M15-10v20', stroke: '#8A6038', 'stroke-width': 0.9 }, bridge);
+  h('path', { d: 'M-21-10h42M-21 10h42', stroke: '#6A4429', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, bridge);
 
-  // Rocas de la cascada y la figura de piedra que la vigila.
-  const rocks = pop(126, 146);
-  [[0, 0, 11, 8, '#A3A092'], [14, -12, 9, 7, '#B7B4A5'], [-10, 13, 8, 6, '#8F8D80']].forEach(([cx, cy, rx, ry, fill]) => h('ellipse', { cx, cy, rx, ry, fill }, rocks));
-  h('path', { d: 'M10 2q5 4 10 2M8 9q6 4 12 1', fill: 'none', stroke: '#fff', 'stroke-width': 1.6, 'stroke-linecap': 'round' }, rocks);
-  const idol = pop(101, 124);
-  h('rect', { x: -9, y: -11, width: 18, height: 22, rx: 3, fill: '#8E8C7F', stroke: '#6F6D62', 'stroke-width': 1.2 }, idol);
-  h('path', { d: 'M-5-4h3M2-4h3M-4 3h8', stroke: '#DAD7C8', 'stroke-width': 1.8, 'stroke-linecap': 'round' }, idol);
-
-  // Hojas de loto y patos en los estanques.
-  [[165, 150, 30, 1], [190, 188, 140, 0], [226, 160, 260, 1], [206, 140, 80, 0], [420, 240, 200, 0], [458, 274, 20, 1], [482, 242, 120, 0]].forEach(([x, y, r, lotus]) => {
+  // Lotos, juncos, peces koi y patos.
+  [[162, 146, 30, 1], [188, 194, 140, 0], [232, 158, 260, 1], [208, 138, 80, 0], [150, 184, 200, 1], [416, 236, 200, 0], [462, 284, 20, 1], [486, 240, 120, 0], [420, 276, 300, 1]].forEach(([x, y, r, lotus]) => {
     const g = pop(x, y, 1, r);
-    h('path', { d: 'M0 0L6-2A6.3 6.3 0 1 0 6 2Z', fill: '#5FA35F', stroke: '#3F7F48', 'stroke-width': 0.8 }, g);
-    if (lotus) h('circle', { cx: -1.5, cy: 0, r: 2.4, fill: '#F6B3BE' }, g);
+    h('path', { d: 'M0 0L7-2.3A7.3 7.3 0 1 0 7 2.3Z', fill: '#5FA35F', stroke: '#3F7F48', 'stroke-width': 0.8 }, g);
+    h('path', { d: 'M0 0L-6-3M0 0L-7 1M0 0L-3 6M0 0L-2-6.5', stroke: '#3F7F48', 'stroke-width': 0.5, opacity: 0.7 }, g);
+    if (lotus) { for (let k = 0; k < 6; k++) h('ellipse', { cx: -1, cy: -2.6, rx: 1.5, ry: 2.8, fill: k % 2 ? '#F6B3BE' : '#FBD3DA', transform: `rotate(${k * 60} -1 0)` }, g); h('circle', { cx: -1, r: 1.3, fill: '#F4C542' }, g); }
   });
-  [[178, 166, -20], [214, 184, 15], [444, 254, -10]].forEach(([x, y, r]) => {
-    const g = h('g', { class: 'duck' }, at(svg, x, y, 1, r));
-    h('path', { d: 'M-17 0Q-11-3-8 0-11 3-17 0', fill: 'none', stroke: '#D7EFEC', 'stroke-width': 1 }, g);
-    h('ellipse', { rx: 7, ry: 4.8, fill: '#FFFDF5' }, g);
-    h('circle', { cx: 6.5, cy: 0, r: 3.1, fill: '#FFFDF5' }, g);
-    h('path', { d: 'M9-1.4L12.5 0 9 1.4Z', fill: '#EE8A2E' }, g);
+  [[140, 142, -30], [248, 190, 40], [400, 226, -40], [500, 268, 30], [226, 216, 10]].forEach(([x, y, r]) => {
+    const g = pop(x, y, 1, r);
+    [-5, 0, 5].forEach((dx, k) => { h('path', { d: `M${dx} 4L${dx * 1.4}-9`, stroke: '#4E8F5A', 'stroke-width': 1.3, 'stroke-linecap': 'round' }, g); h('ellipse', { cx: dx * 1.4, cy: -10, rx: 1.3, ry: 3, fill: k === 1 ? '#7A4E2D' : '#8A6038' }, g); });
+  });
+  [[176, 176, 20, '#F08A2E'], [206, 156, 160, '#FFFDF5'], [214, 176, -50, '#F08A2E'], [434, 262, 30, '#F08A2E'], [464, 246, 200, '#FFFDF5'], [450, 272, -20, '#E0562E']].forEach(([x, y, r, c]) => {
+    const g = h('g', { class: 'swim' }, at(svg, x, y, 1, r));
+    h('path', { d: 'M-5 0C-2-2.6 3-2.2 5.5 0 3 2.2-2 2.6-5 0ZM-5 0l-4-2.6v5.2Z', fill: c }, g);
+    if (c === '#FFFDF5') h('circle', { cx: 0.5, cy: 0, r: 1.3, fill: '#F08A2E' }, g);
+  });
+  [[178, 160, -20], [218, 190, 15], [444, 250, -10]].forEach(([x, y, r]) => {
+    const g = h('g', { class: 'swim' }, at(svg, x, y, 1, r));
+    h('path', { d: 'M-22 0Q-14-5-9 0-14 5-22 0', fill: 'none', stroke: '#DDF3F0', 'stroke-width': 1, opacity: 0.9 }, g);
+    h('ellipse', { cx: 1, cy: 1.6, rx: 8, ry: 5.2, fill: '#1F5A62', opacity: 0.3 }, g);
+    h('ellipse', { rx: 8, ry: 5.3, fill: '#FFFDF5' }, g);
+    h('path', { d: 'M-5-1.5Q0-4 4-1.5M-5 1.5Q0 4 4 1.5', fill: 'none', stroke: '#D8D2BE', 'stroke-width': 0.9 }, g);
+    h('circle', { cx: 7.6, cy: 0, r: 3.4, fill: '#FFFDF5' }, g);
+    h('path', { d: 'M10.4-1.5L14.2 0 10.4 1.5Z', fill: '#EE8A2E' }, g);
+    h('circle', { cx: 8.4, cy: -1.5, r: 0.6, fill: '#14302E' }, g);
+    h('circle', { cx: 8.4, cy: 1.5, r: 0.6, fill: '#14302E' }, g);
   });
 
-  // Matas de hojas grandes en las orillas.
-  [[92, 122, -10], [262, 236, 20], [352, 208, -15], [522, 304, 10], [150, 242, 0], [402, 306, 5], [556, 232, -20]].forEach(([x, y, r]) => {
-    const g = pop(x, y, 1.1, r);
-    [-36, 0, 36].forEach((a) => h('path', { d: 'M0 0C-9-8-8-22 0-30 8-22 9-8 0 0Z', fill: a ? '#3E8A5B' : '#2F7A50', stroke: '#1F5A3C', 'stroke-width': 0.8, transform: `rotate(${a}) scale(${a ? 0.85 : 1})` }, g));
+  // Matas de platanillo y heliconia en las orillas.
+  [[90, 124, -14, 1], [264, 240, 22, 0], [352, 206, -16, 1], [524, 306, 10, 0], [150, 246, 0, 1], [402, 310, 6, 0], [558, 232, -22, 1], [34, 110, 30, 0]].forEach(([x, y, r, bloom]) => {
+    const g = pop(x, y, 1.12, r);
+    h('ellipse', { cx: 3, cy: 2, rx: 14, ry: 6, fill: '#22402C', opacity: 0.2 }, g);
+    [-56, -28, 0, 28, 56].forEach((a) => {
+      const leaf = h('g', { transform: `rotate(${a}) scale(${1 - Math.abs(a) / 180})` }, g);
+      h('path', { d: 'M0 0C-9-8-8-23 0-31 8-23 9-8 0 0Z', fill: a % 56 ? '#3E8A5B' : '#2F7A50', stroke: '#1F5A3C', 'stroke-width': 0.7 }, leaf);
+      h('path', { d: 'M0-2V-27M0-10l-5-4M0-10l5-4M0-17l-4.5-4M0-17l4.5-4', fill: 'none', stroke: '#8FC08A', 'stroke-width': 0.7, opacity: 0.85 }, leaf);
+    });
+    if (bloom) h('path', { d: 'M0-6l4-4-4-3 4-4-4-3 3-4', fill: 'none', stroke: '#D4442E', 'stroke-width': 2.6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, g);
   });
 
-  // Copas de árboles y palmeras vistas desde arriba.
-  [[38, 36, 30], [100, 30, 19], [60, 300, 30], [120, 396, 24], [345, 396, 22], [250, 408, 18], [565, 396, 32], [575, 60, 30], [300, 52, 26], [412, 150, 17], [28, 208, 20]].forEach(([x, y, r], k) => {
-    const g = pop(x, y);
-    h('circle', { cx: 4, cy: 6, r, fill: '#2E4A30', opacity: 0.22 }, g);
-    h('circle', { r, fill: GREEN[k % 3] }, g);
-    h('circle', { cx: -r * 0.28, cy: -r * 0.3, r: r * 0.55, fill: '#fff', opacity: 0.13 }, g);
-    h('circle', { cx: r * 0.3, cy: r * 0.28, r: r * 0.35, fill: '#000', opacity: 0.07 }, g);
+  // Hamaca colgada entre dos palmeras (va antes que las copas, para que las cuerdas salgan de debajo).
+  const hammock = pop(117, 231, 1, 53.6);
+  h('path', { d: 'M-70 0-27-5M-70 0-28 0M-70 0-27 5M70 0 27-5M70 0 28 0M70 0 27 5', fill: 'none', stroke: '#8A6038', 'stroke-width': 0.9 }, hammock);
+  h('path', { d: 'M-28 3C-14-6 14-6 28 3 14 13-14 13-28 3Z', fill: '#22402C', opacity: 0.2 }, hammock);
+  h('path', { d: 'M-28 0C-14-10 14-10 28 0 14 10-14 10-28 0Z', fill: '#F6EAD3', stroke: '#C8683A', 'stroke-width': 1.1 }, hammock);
+  h('path', { d: 'M-17-5.6v11.2M-6-7.2v14.4M6-7.2v14.4M17-5.6v11.2', stroke: '#C8683A', 'stroke-width': 2 }, hammock);
+  h('path', { d: 'M-11.5-6.6v13.2M0-7.5v15M11.5-6.6v13.2', stroke: '#2F6B72', 'stroke-width': 1 }, hammock);
+
+  // Copas de árboles (algunos con fruta) y palmeras, vistas desde arriba, con su sombra.
+  [[38, 36, 30, 0], [100, 30, 19, 1], [60, 300, 30, 2], [120, 398, 24, 0], [345, 398, 22, 1], [250, 410, 18, 0], [565, 398, 32, 0], [575, 58, 30, 2], [300, 50, 26, 0], [412, 150, 17, 1], [28, 208, 20, 0]].forEach(([x, y, r, kind], n) => {
+    const g = pop(x, y), tone = [['#2B6A4C', '#3A8059', '#5DA373'], ['#346F46', '#48895A', '#74B27C'], ['#2F6F52', '#3F8A62', '#63A97E']][n % 3];
+    h('circle', { cx: r * 0.18, cy: r * 0.24, r: r * 1.05, fill: '#22402C', opacity: 0.24 }, g);
+    for (let k = 0; k < 8; k++) h('circle', { cx: Math.cos(k * 0.785) * r * 0.52, cy: Math.sin(k * 0.785) * r * 0.52, r: r * 0.52, fill: tone[0] }, g);
+    h('circle', { r: r * 0.7, fill: tone[1] }, g);
+    for (let k = 0; k < 5; k++) h('circle', { cx: Math.cos(3.2 + k * 0.6) * r * 0.5, cy: Math.sin(3.2 + k * 0.6) * r * 0.5, r: r * 0.3, fill: tone[1] }, g);
+    [[-0.3, -0.36, 0.28], [-0.02, -0.52, 0.18], [-0.52, -0.06, 0.17], [-0.16, -0.12, 0.2]].forEach(([dx, dy, q]) => h('circle', { cx: dx * r, cy: dy * r, r: q * r, fill: tone[2], opacity: 0.9 }, g));
+    if (kind) for (let k = 0; k < 6; k++) h('circle', { cx: Math.cos(k * 1.9 + n) * r * (0.25 + 0.1 * k), cy: Math.sin(k * 1.9 + n) * r * (0.25 + 0.1 * k), r: 2.2, fill: kind === 1 ? '#EF8C34' : '#F4C542' }, g);
   });
   [[215, 58, 1], [385, 44, 0.9], [72, 170, 0.9], [162, 292, 1], [440, 362, 1.05], [552, 328, 0.9]].forEach(([x, y, s]) => {
     const g = pop(x, y, s);
-    h('circle', { cx: 3, cy: 5, r: 24, fill: '#2E4A30', opacity: 0.18 }, g);
-    for (let k = 0; k < 9; k++) h('path', { d: 'M0 0C8-7 21-7 29 0 21 7 8 7 0 0Z', fill: k % 2 ? '#3F8D58' : '#5AA86C', transform: `rotate(${k * 40})` }, g);
-    h('circle', { r: 3.2, fill: '#7A5B3A' }, g);
+    h('circle', { cx: 5, cy: 7, r: 25, fill: '#22402C', opacity: 0.2 }, g);
+    for (let k = 0; k < 11; k++) {
+      const f = h('g', { transform: `rotate(${k * 32.7}) scale(${k % 2 ? 1 : 0.82})` }, g);
+      h('path', { d: 'M0 0C8-7 22-7 31 0 22 7 8 7 0 0Z', fill: k % 2 ? '#3F8D58' : '#5AA86C' }, f);
+      h('path', { d: 'M2 0H29', stroke: '#2B6A4C', 'stroke-width': 0.8, opacity: 0.7 }, f);
+    }
+    h('circle', { r: 4, fill: '#7A5B3A' }, g);
+    h('circle', { cx: 2.4, cy: 1.6, r: 2, fill: '#5E4529' }, g);
   });
 
-  // Flores: heliconias, bugambilias y floripondios.
-  [[135, 262, '#D4442E'], [186, 258, '#EF8C34'], [282, 170, '#C2377A'], [240, 100, '#FFF6E0'], [120, 70, '#C2377A'], [370, 110, '#EF8C34'], [482, 334, '#D4442E'], [372, 344, '#FFF6E0'], [300, 362, '#C2377A'], [58, 248, '#EF8C34'], [458, 184, '#D4442E'], [200, 372, '#EF8C34'], [505, 90, '#FFF6E0'], [330, 280, '#D4442E']].forEach(([x, y, c]) => {
-    const g = pop(x, y);
-    for (let k = 0; k < 5; k++) h('circle', { cx: Math.cos(k * 1.2566) * 4.4, cy: Math.sin(k * 1.2566) * 4.4, r: 3.1, fill: c }, g);
-    h('circle', { r: 2.1, fill: '#F4C542' }, g);
+  // Macizos de flores: heliconias, bugambilias y floripondios.
+  [[135, 266, '#D4442E'], [188, 262, '#EF8C34'], [284, 168, '#C2377A'], [242, 98, '#FFF6E0'], [124, 72, '#C2377A'], [352, 102, '#EF8C34'], [484, 338, '#D4442E'], [374, 346, '#FFF6E0'], [300, 364, '#C2377A'], [56, 250, '#EF8C34'], [462, 182, '#D4442E'], [204, 376, '#EF8C34'], [506, 92, '#FFF6E0'], [334, 284, '#D4442E'], [520, 410, '#C2377A'], [448, 120, '#F6B3BE']].forEach(([x, y, c], n) => {
+    const g = pop(x, y, 1, n * 47);
+    h('path', { d: 'M-9 3C-13-3-7-8-2-5M9 4C13-2 8-8 3-5M0 9C-6 9-8 3-4 0', fill: '#4E8F5A' }, g);
+    [[0, -3, 1], [-7, 4, 0.8], [7, 5, 0.75]].forEach(([fx, fy, fs]) => {
+      for (let k = 0; k < 5; k++) h('circle', { cx: fx + Math.cos(k * 1.2566) * 3.9 * fs, cy: fy + Math.sin(k * 1.2566) * 3.9 * fs, r: 2.8 * fs, fill: c }, g);
+      h('circle', { cx: fx, cy: fy, r: 1.9 * fs, fill: c === '#FFF6E0' ? '#F4C542' : '#FBE3A0' }, g);
+    });
   });
 
-  // Aviario: una cúpula vista desde arriba, con sus aves.
+  // Banca de madera, hamaca entre dos palmeras y fogata con su círculo de piedras.
+  const bench = pop(292, 132, 1, 24);
+  h('rect', { x: -12, y: -3, width: 26, height: 9, rx: 1.5, fill: '#22402C', opacity: 0.2 }, bench);
+  h('rect', { x: -13, y: -5, width: 26, height: 9, rx: 1.5, fill: '#B88655', stroke: '#8A6038', 'stroke-width': 0.9 }, bench);
+  h('path', { d: 'M-13-2h26M-13 1h26', stroke: '#8A6038', 'stroke-width': 0.7 }, bench);
+  const fire = pop(222, 330);
+  h('circle', { r: 15, fill: '#D9CC9C' }, fire);
+  for (let k = 0; k < 9; k++) h('ellipse', { cx: Math.cos(k * 0.698) * 11.5, cy: Math.sin(k * 0.698) * 11.5, rx: 3.6, ry: 2.8, fill: k % 2 ? '#A9A698' : '#8F8D80', transform: `rotate(${k * 40} ${Math.cos(k * 0.698) * 11.5} ${Math.sin(k * 0.698) * 11.5})` }, fire);
+  h('circle', { r: 6.5, fill: '#4A3A2E' }, fire);
+  h('path', { d: 'M0-5C3-2 4 1 0 4-4 1-3-2 0-5Z', fill: '#F0703A' }, fire);
+  h('path', { d: 'M0-2C1.4-0.5 2 1 0 2.6-2 1-1.4-0.5 0-2Z', fill: '#F4C542' }, fire);
+
+  // Aviario: quiosco octogonal con techo de cobre y malla, y sus aves.
   const av = pop(542, 166);
-  h('circle', { cx: 3, cy: 5, r: 31, fill: '#2E4A30', opacity: 0.18 }, av);
-  h('circle', { r: 31, fill: '#F3EACD', stroke: '#A05A33', 'stroke-width': 2.2 }, av);
-  for (let k = 0; k < 6; k++) h('path', { d: 'M-31 0H31', stroke: '#A05A33', 'stroke-width': 1, transform: `rotate(${k * 30})` }, av);
-  h('circle', { r: 12, fill: '#F3EACD', stroke: '#A05A33', 'stroke-width': 1.4 }, av);
-  [[-15, -9, '#F2C230', 20], [12, -15, '#3F8FC0', 150], [6, 16, '#D4442E', -40]].forEach(([x, y, c, r]) => {
+  const oct = (r) => Array.from({ length: 8 }, (_, k) => `${(Math.cos(k * 0.7854 + 0.3927) * r).toFixed(1)} ${(Math.sin(k * 0.7854 + 0.3927) * r).toFixed(1)}`);
+  h('path', { d: `M${oct(35).join('L')}Z`, fill: '#22402C', opacity: 0.22, transform: 'translate(5 7)' }, av);
+  h('path', { d: `M${oct(35).join('L')}Z`, fill: '#EDE2C2', stroke: '#8A6038', 'stroke-width': 2, 'stroke-linejoin': 'round' }, av);
+  h('path', { d: 'M-32-12h64M-34 0h68M-32 12h64M-12-32v64M0-34v68M12-32v64', stroke: '#8A6038', 'stroke-width': 0.5, opacity: 0.55 }, av);
+  const o24 = oct(24);
+  o24.forEach((p, k) => h('path', { d: `M0 0L${p}L${o24[(k + 1) % 8]}Z`, fill: k % 2 ? '#B5622F' : '#C97B45', stroke: '#8A4A22', 'stroke-width': 0.7, 'stroke-linejoin': 'round' }, av));
+  h('circle', { r: 3.2, fill: '#F4D58D', stroke: '#8A4A22', 'stroke-width': 0.8 }, av);
+  [[-27, -9, '#F2C230', 20], [26, -14, '#3F8FC0', 150], [10, 29, '#D4442E', -40], [-20, 22, '#5FA35F', 70]].forEach(([x, y, c, r]) => {
     const b = at(av, x, y, 1, r);
-    h('path', { d: 'M-8 0L-3-2V2Z', fill: c }, b);
-    h('ellipse', { rx: 4.2, ry: 2.8, fill: c }, b);
+    h('path', { d: 'M-9 0L-3-2.4V2.4Z', fill: c }, b);
+    h('ellipse', { rx: 4.4, ry: 2.9, fill: c }, b);
+    h('path', { d: 'M3.6-0.8L6 0 3.6 0.8Z', fill: '#14302E' }, b);
   });
 
-  [[300, 122, 1.5], [328, 106, 1.3], [354, 128, 1.1]].forEach(([x, y, s]) => h('path', { class: 'bird', d: 'M-8-2Q-4-8 0 0 4-8 8-2', fill: 'none', stroke: '#14302E', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, at(svg, x, y, s)));
+  // Mariposas y aves en vuelo.
+  [[330, 300, 20], [96, 200, -30], [470, 140, 60]].forEach(([x, y, r]) => {
+    const g = h('g', { class: 'bird' }, at(svg, x, y, 1, r));
+    h('path', { d: 'M0 0C-6-7-10-3-7 1-10 4-5 7 0 0ZM0 0C6-7 10-3 7 1 10 4 5 7 0 0Z', fill: '#EF8C34', stroke: '#14302E', 'stroke-width': 0.7 }, g);
+    h('path', { d: 'M0-3V3', stroke: '#14302E', 'stroke-width': 1.3, 'stroke-linecap': 'round' }, g);
+  });
+  [[300, 96, 1.5], [330, 80, 1.3], [356, 102, 1.1]].forEach(([x, y, s]) => h('path', { class: 'bird', d: 'M-8-2Q-4-8 0 0 4-8 8-2', fill: 'none', stroke: '#14302E', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, at(svg, x, y, s)));
 }
 
-// ───────────── 1.5 h desde CDMX: mapa con la ruta real ─────────────
+// ───────────── 1.5 h desde CDMX: mapa con relieve y carreteras reales ─────────────
 // Proyección: lon −99.60…−98.52 → x 0…600, lat 19.51…18.76 → y 0…440 (unos 5.3 px por km).
-// Ruta por carretera (OpenStreetMap/OSRM) del Zócalo a Av. de los Doctores, Jiutepec: 84 km.
-const ROUTE = 'M259.3 45.8L252.4 93.4 256.7 110.9 251.5 127 243.8 132.7 240.7 137.9 242.4 140.5 241.1 145.6 246.4 150.4 246.9 153.2 250.1 155.7 253.8 163.9 252.9 167.6 257 168.5 258.2 165.8 260 165.2 261.7 167.3 261.6 169.2 258.7 174.3 256.8 181.6 253 182 245.2 186.3 250.1 200.8 247.7 202.9 247.6 205.8 240.8 219.7 233.2 228.3 229.2 235.9 215.8 243.9 211.5 249.1 204.8 250.7 200.9 258.8 199.3 269.2 197.1 267.7 193.2 273.3 190.3 273.7 186.9 276.1 186.9 279.6 184.3 282.9 186.6 288.7 186 291.8 188.2 293.3 189.3 298.2 190.7 298.9 188.9 301.4 191.2 305.2 190.5 308.1 192.4 309.4 191.9 311.2 193.4 315.4 196.1 319.6 200.9 318.2 205.7 322.4 204.9 326.9 207.8 327.7 210.8 339.5 210.1 343.2 212 349.4 216.5 354.2 219.4 355.1 221.4 362.9 223.5 365.2 226.7 364.1 229 365.3 230.7 364.9 232.8 367.8 229.4 368.4 226.8 372.7';
-const HERE = [226.8, 372.7];
-
 function buildMap(svg) {
-  const art = $('.fm-art', svg);
-  const defs = h('defs', {}, art);
-  const pat = h('pattern', { id: 'fm-grid', width: 9, height: 9, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(18)' }, defs);
-  h('rect', { width: 9, height: 9, fill: '#DEC9B0' }, pat);
-  h('path', { d: 'M0 0H9M0 0V9', fill: 'none', stroke: '#C7AB8E', 'stroke-width': 1.1 }, pat);
-  const land = (d, fill, extra = {}) => h('path', { class: 'fm-land', d, fill, ...extra }, art);
+  const art = $('.fm-art', svg), defs = h('defs', {}, art);
+  const pat = h('pattern', { id: 'fm-grid', width: 7, height: 7, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(14)' }, defs);
+  h('path', { d: 'M0 0H7M0 0V7', fill: 'none', stroke: '#B08A6C', 'stroke-width': 0.9 }, pat);
 
-  // Valles cálidos de Morelos al sur; sierras boscosas que rodean la cuenca de México.
-  land('M0 318C110 296 220 300 300 306S470 300 600 340V440H0Z', '#E7DDA6');
-  land('M120 0C100 60 110 120 140 170 150 220 130 260 110 300 170 300 230 285 290 300 350 312 420 290 470 300 500 330 540 345 585 330 600 280 590 170 560 90 545 60 520 50 500 70 490 120 470 170 440 185 380 200 320 200 270 180 230 165 200 120 190 60 186 30 180 10 176 0Z', '#93B686');
-  land('M150 215C210 195 300 215 380 232S450 262 400 270 250 262 190 262 120 240 150 215Z', '#76A175');
-  land('M500 110C530 100 560 150 566 210S560 300 540 318 505 280 500 220 488 140 500 110Z', '#76A175');
-  land('M128 20C150 40 158 110 150 150S120 120 118 80 120 30 128 20Z', '#76A175');
-  land('M20 300C50 285 95 300 100 330S60 372 30 356 0 320 20 300Z', '#93B686');
+  // Relieve: una capa por franja de altitud, de los valles cálidos a la nieve de los volcanes.
+  BANDS.forEach(([fill, d], k) => {
+    h('path', { class: 'fm-band', d, fill, 'fill-rule': 'evenodd' }, art);
+    if (k < BANDS.length - 1) h('path', { class: 'fm-band', d, fill: 'none', stroke: '#14302E', 'stroke-width': 0.5, opacity: 0.13 }, art);
+  });
   // Manchas urbanas: Ciudad de México y Cuernavaca–Jiutepec.
-  land('M176-5C172 40 186 92 222 118 250 140 262 160 290 160 330 160 372 132 382 86 388 50 380 18 374-5Z', 'url(#fm-grid)');
-  land('M190 330C200 322 216 326 224 340 236 352 244 366 238 380 230 392 212 390 204 376 196 364 186 346 190 330Z', 'url(#fm-grid)');
+  ['M176-5C172 40 186 92 222 118 244 136 258 160 284 164 320 168 352 150 372 122 388 96 390 40 384-5Z',
+    'M186 330C196 320 214 324 224 338 236 352 246 366 240 382 232 394 212 392 204 378 196 364 182 346 186 330Z'].forEach((d) => {
+    h('path', { class: 'fm-land', d, fill: '#D9B79A', opacity: 0.6 }, art);
+    h('path', { class: 'fm-land', d, fill: 'url(#fm-grid)', opacity: 0.75 }, art);
+  });
   // Agua: Texcoco, Xochimilco y las lagunas de Zempoala.
-  [[352, 30, 14, 9, 0], [290, 143, 12, 4, -15], [156, 269, 3.5, 3.5, 0], [163, 275, 3, 3, 0]].forEach(([cx, cy, rx, ry, r]) => h('ellipse', { class: 'fm-land', cx, cy, rx, ry, fill: '#6FB3B5', transform: `rotate(${r} ${cx} ${cy})` }, art));
+  [[352, 30, 14, 9, 0], [290, 143, 12, 4, -15], [156, 269, 3.5, 3.5, 0], [163, 275, 3, 3, 0]].forEach(([cx, cy, rx, ry, r]) => h('ellipse', { class: 'fm-land', cx, cy, rx, ry, fill: '#6FB3B5', stroke: '#4F979B', 'stroke-width': 0.7, transform: `rotate(${r} ${cx} ${cy})` }, art));
+  // Límites estatales y carreteras principales.
+  h('path', { class: 'fm-land', d: BORDERS, fill: 'none', stroke: '#6A4429', 'stroke-width': 1.1, 'stroke-dasharray': '5 2.5 1 2.5', 'stroke-linejoin': 'round', opacity: 0.55 }, art);
+  h('path', { class: 'fm-land', d: ROADS, fill: 'none', stroke: '#FFF9EA', 'stroke-width': 3.4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, art);
+  h('path', { class: 'fm-land', d: ROADS, fill: 'none', stroke: '#C58A5C', 'stroke-width': 1.3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, art);
 
-  // Cerros y los dos volcanes nevados.
-  [[150, 60, 1], [140, 112, 1], [165, 150, 1], [190, 179, 1.6], [215, 216, 1], [258, 250, 1.1], [320, 240, 1], [352, 256, 1], [398, 258, 1], [442, 242, 1], [470, 206, 1], [118, 236, 1], [92, 272, 1], [150, 290, 1], [505, 150, 1], [556, 250, 1], [566, 168, 1], [30, 340, 1], [520, 110, 1]].forEach(([x, y, s]) => h('path', { class: 'fm-peak', d: 'M-8 5 0-7 8 5Z', fill: '#5E8F66', stroke: '#3F6F52', 'stroke-width': 1.1, 'stroke-linejoin': 'round' }, at(art, x, y, s)));
-  const izta = h('g', { class: 'fm-peak' }, at(art, 532, 200));
-  h('path', { d: 'M-28 8-12-10-5-4 4-16 14-6 28 8Z', fill: '#8C8F7E', stroke: '#6B6E60', 'stroke-width': 1.1, 'stroke-linejoin': 'round' }, izta);
-  h('path', { d: 'M-16-5.5-12-10-5-4 4-16 14-6 10-5 4-9-3 0-10-6Z', fill: '#FFFDF5' }, izta);
-  const popo = h('g', { class: 'fm-peak' }, at(art, 540, 292));
-  h('path', { d: 'M4-26c-4-7 4-9 1-15 8 2 7 9 3 14', fill: '#fff', opacity: 0.75 }, popo);
-  h('path', { d: 'M-24 8 0-26 24 8Z', fill: '#8C8F7E', stroke: '#6B6E60', 'stroke-width': 1.1, 'stroke-linejoin': 'round' }, popo);
-  h('path', { d: 'M-8.5-14 0-26 8.5-14 4-17 0-12-4-17Z', fill: '#FFFDF5' }, popo);
-
-  // La carretera: punteada de base; el trazo sólido lo dibuja el scroll.
+  // La ruta: punteada de base; el trazo sólido lo dibuja el scroll.
   const road = { d: ROUTE, fill: 'none', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' };
-  h('path', { ...road, stroke: '#FFF9EA', 'stroke-width': 4.6, opacity: 0.85 }, art);
-  h('path', { ...road, stroke: '#8A7458', 'stroke-width': 1.6, 'stroke-dasharray': '1 4.5' }, art);
+  h('path', { ...road, stroke: '#FFF9EA', 'stroke-width': 5.2 }, art);
+  h('path', { ...road, stroke: '#94512D', 'stroke-width': 1.5, 'stroke-dasharray': '1 4.2', opacity: 0.8 }, art);
   h('path', { ...road, class: 'draw fm-route', pathLength: 1, stroke: '#B5512C', 'stroke-width': 3.4 }, art);
 
-  // Lugares.
-  [[58, 330], [277, 300], [169, 414]].forEach(([x, y]) => h('path', { class: 'fm-land', d: 'M-8 5H8L5.5 1H-5.5ZM-5.5 1-3-3H3L5.5 1Z M-3-3-1.5-6H1.5L3-3Z', fill: '#94512D' }, at(art, x, y)));
-  h('circle', { cx: 203, cy: 345, r: 3.6, fill: '#14302E' }, art);
+  // Lugares: zonas arqueológicas (pirámide), ciudades y cumbres.
+  [[58, 330], [277, 300], [169, 414]].forEach(([x, y]) => {
+    const g = at(art, x, y);
+    h('path', { class: 'fm-land', d: 'M-9 5.5H9L6 1.5H-6ZM-6 1.5-3.4-2.4H3.4L6 1.5ZM-3.4-2.4-1.6-5.6H1.6L3.4-2.4Z', fill: '#94512D', stroke: '#FFF9EA', 'stroke-width': 0.8, 'stroke-linejoin': 'round' }, g);
+  });
+  [[532, 194, 0], [540, 286, 40]].forEach(([x, y, r]) => h('path', { class: 'fm-land', d: 'M-10 2C-11-6-5-12 1-11 8-10 12-4 10 3 8 10-6 10-10 2Z', fill: '#FFFDF5', stroke: '#BCBFB1', 'stroke-width': 0.8, transform: `translate(${x} ${y}) rotate(${r})` }, art)); // nieve
+  [[532, 194], [540, 286], [190, 177]].forEach(([x, y]) => h('path', { class: 'fm-land', d: 'M-5 3.5 0-4.5 5 3.5Z', fill: '#14302E', transform: `translate(${x} ${y})` }, art));
+  [[203, 345, 3.4], [358, 409, 2.6]].forEach(([cx, cy, r]) => h('circle', { class: 'fm-land', cx, cy, r, fill: '#14302E', stroke: '#FFF9EA', 'stroke-width': 1.2 }, art));
   h('circle', { cx: 259.3, cy: 45.8, r: 6.5, fill: '#FFF9EA', stroke: '#14302E', 'stroke-width': 2.4 }, art);
   h('circle', { cx: 259.3, cy: 45.8, r: 2.4, fill: '#14302E' }, art);
 
   const dot = h('g', { class: 'fm-dot' }, art);
   h('circle', { r: 11, fill: '#B5512C', opacity: 0.25 }, dot);
   h('circle', { r: 5, fill: '#B5512C', stroke: '#FFF9EA', 'stroke-width': 1.5 }, dot);
-
   const star = h('g', { class: 'fm-star' }, art);
-  h('circle', { cx: HERE[0], cy: HERE[1], r: 17, fill: '#FFF9EA', stroke: '#94512D', 'stroke-width': 1.2 }, star);
-  h('use', { href: '#star' }, h('svg', { x: HERE[0] - 20, y: HERE[1] - 20, width: 40, height: 40, viewBox: '0 0 200 200' }, star));
+  h('circle', { cx: HERE[0], cy: HERE[1], r: 17, fill: '#FFF9EA', stroke: '#94512D', 'stroke-width': 1.3 }, star);
+  h('use', { href: '#star' }, h('svg', { x: HERE[0] - 15, y: HERE[1] - 15, width: 30, height: 30, viewBox: '0 0 200 200' }, star));
 
   // Escala (20 km) y norte.
-  const key = h('g', { class: 'fm-land', fill: 'none', stroke: '#14302E', 'stroke-width': 1.4, 'stroke-linecap': 'round' }, art);
-  h('path', { d: 'M468 418H573.6M468 413V423M520.8 415V421M573.6 413V423' }, key);
-  h('path', { d: 'M566 46V22M560 30L566 20 572 30' }, key);
+  const key = h('g', { class: 'fm-land' }, art);
+  h('rect', { x: 456, y: 392, width: 132, height: 38, rx: 6, fill: '#FBF6E4', opacity: 0.86 }, key);
+  h('path', { d: 'M468 420H573.6M468 415V425M520.8 417V423M573.6 415V425', fill: 'none', stroke: '#14302E', 'stroke-width': 1.4, 'stroke-linecap': 'round' }, key);
+  h('circle', { cx: 566, cy: 34, r: 17, fill: '#FBF6E4', opacity: 0.86 }, key);
+  h('path', { d: 'M566 21 571 40 566 36 561 40Z', fill: '#14302E' }, key);
 }
 
 /** Genera las tres ilustraciones (una sola vez). */
@@ -223,6 +445,7 @@ export function buildFacts() {
 export function animateFacts(sound) {
   const resets = [];
   const drawn = (dur) => ({ strokeDashoffset: 0, autoRound: false, duration: dur });
+  const grow = (dur, ease) => ({ scale: 0, svgOrigin: '0 0', duration: dur, ease });
   const fact = (id, build, { enter, leave } = {}) => {
     const row = $(id), num = $('[data-count]', row), final = num.textContent;
     const end = parseFloat(num.dataset.count), dec = +num.dataset.dec || 0, c = { v: 0 };
@@ -234,25 +457,36 @@ export function animateFacts(sound) {
   };
 
   fact('#fact-rooms', (tl, row, count) => {
-    tl.from($('.v-sun', row), { y: 80, opacity: 0, duration: 0.4, ease: 'power2.out' }, 0)
-      .from($$('.v-hill', row), { y: 46, opacity: 0, duration: 0.22, stagger: 0.05, ease: 'power2.out' }, 0)
-      .fromTo($('.v-path', row), { strokeDashoffset: 1 }, drawn(0.3), 0.14)
-      .from($$('.grow', row), { scale: 0, transformOrigin: '50% 100%', duration: 0.2, stagger: 0.02, ease: 'back.out(1.6)' }, 0.18)
-      .from($$('.cabin', row), { scale: 0, transformOrigin: '50% 100%', duration: 0.16, stagger: 0.07, ease: 'back.out(1.7)' }, 0.22)
-      .from($$('.cabin__glow', row), { opacity: 0, duration: 0.08, stagger: 0.035 }, 0.34)
-      .from($$('.guest', row), { scale: 0, transformOrigin: '50% 100%', duration: 0.1, stagger: 0.035, ease: 'back.out(3)' }, 0.36);
-    count(0.26, 0.63);
+    const step = 0.078, first = 0.2;
+    tl.from($('.v-sun', row), { y: 90, opacity: 0, duration: 0.4, ease: 'power2.out' }, 0)
+      .from($$('.v-cloud', row), { x: (i) => (i % 2 ? 60 : -60), opacity: 0, duration: 0.4, stagger: 0.06, ease: 'power1.out' }, 0.05)
+      .from($$('.v-hill', row), { y: 46, opacity: 0, duration: 0.2, stagger: 0.02, ease: 'power2.out' }, 0)
+      .from($('.v-tuft', row), { opacity: 0, duration: 0.15 }, 0.14)
+      .fromTo($('.v-path', row), { strokeDashoffset: 1 }, drawn(0.3), 0.12)
+      .from($$('.grow', row), { ...grow(0.18, 'back.out(1.6)'), stagger: 0.03 }, 0.16)
+      .from($$('.v-fg', row), { ...grow(0.25, 'power2.out'), stagger: 0.03 }, 0.1)
+      .from($$('.bird', row), { x: -40, y: 14, opacity: 0, duration: 0.3, stagger: 0.05, ease: 'power1.out' }, 0.5);
+    // Cada casita se levanta, enciende sus ventanas y recibe a sus dos huéspedes antes de la siguiente.
+    $$('.cabin', row).forEach((cab, i) => {
+      const t = first + i * step;
+      tl.from(cab, grow(0.12, 'back.out(1.7)'), t)
+        .from($$('.cabin__glow', cab), { opacity: 0, duration: 0.04 }, t + 0.09)
+        .from($$('.guest', cab), { ...grow(0.07, 'back.out(3)'), stagger: 0.03 }, t + 0.11);
+    });
+    count(first + 0.06 - step, step * 9, 'steps(9)'); // el número sube justo cuando cada casita está en pie
   }, { enter: () => sound.knock(0.1) });
 
   fact('#fact-garden', (tl, row, count) => {
-    const pops = $$('.pop', row).sort((a, b) => a.dataset.x - b.dataset.x);
-    tl.from($$('.g-lawn', row), { scale: 0, opacity: 0, transformOrigin: '50% 50%', duration: 0.3, stagger: 0.04, ease: 'power2.out' }, 0)
-      .fromTo($('.g-path', row), { strokeDashoffset: 1 }, drawn(0.4), 0.04)
-      .fromTo($$('.g-stream', row), { strokeDashoffset: 1 }, drawn(0.55), 0.1)
-      .from($$('.g-pond', row), { scale: 0, transformOrigin: '50% 50%', duration: 0.2, stagger: 0.2, ease: 'power2.out' }, 0.2)
-      .from($$('.g-glint', row), { opacity: 0, duration: 0.15, stagger: 0.03 }, 0.58)
-      .from(pops, { scale: 0, transformOrigin: '50% 50%', duration: 0.14, stagger: { amount: 0.62 }, ease: 'back.out(1.8)' }, 0.16)
-      .from($$('.duck', row), { x: -20, opacity: 0, duration: 0.24, stagger: 0.08, ease: 'power1.out' }, 0.6)
+    const pops = $$('.pop', row).sort((a, b) => a.dataset.x - b.dataset.x), ponds = $$('.g-pond', row);
+    tl.from($$('.g-lawn', row), { opacity: 0, duration: 0.25, stagger: 0.04, ease: 'power2.out' }, 0)
+      .fromTo($('.g-path', row), { strokeDashoffset: 1 }, drawn(0.45), 0.04)
+      .fromTo($$('.g-stream', row), { strokeDashoffset: 1 }, drawn(0.56), 0.06)
+      // cada estanque se llena cuando el arroyo llega a él; las plantas brotan detrás del agua, de izquierda a derecha
+      .from(ponds.slice(0, 2), { scale: 0, transformOrigin: '50% 50%', duration: 0.16, ease: 'power2.out' }, 0.15)
+      .from(ponds.slice(2), { scale: 0, transformOrigin: '50% 50%', duration: 0.16, ease: 'power2.out' }, 0.38)
+      .from($$('.g-glint', row), { opacity: 0, duration: 0.15, stagger: 0.03 }, 0.6)
+      .from(pops, { ...grow(0.12, 'back.out(1.8)'), stagger: { amount: 0.62 } }, 0.1)
+      .from($$('.swim', row), { x: -22, opacity: 0, duration: 0.24, stagger: 0.04, ease: 'power1.out' }, 0.6)
       .from($$('.bird', row), { x: -44, y: 18, opacity: 0, duration: 0.3, stagger: 0.05, ease: 'power1.out' }, 0.66);
     count(0, 1, 'power1.out');
   }, { enter: () => sound.drop() });
@@ -260,17 +494,17 @@ export function animateFacts(sound) {
   fact('#fact-route', (tl, row, count) => {
     const road = $('.fm-route', row), dot = $('.fm-dot', row), len = road.getTotalLength(), p = { t: 0 };
     const place = () => { const pt = road.getPointAtLength(len * p.t); gsap.set(dot, { x: pt.x, y: pt.y }); };
-    tl.from($$('.fm-land', row), { opacity: 0, duration: 0.18, stagger: 0.015 }, 0)
-      .from($$('.fm-peak', row), { scale: 0, transformOrigin: '50% 100%', duration: 0.12, stagger: 0.012, ease: 'back.out(2)' }, 0.04)
-      .from($$('.fm-labels text:not(.fm-here):not(.fm-km)', row), { opacity: 0, duration: 0.14, stagger: 0.03 }, 0.1)
-      .fromTo(road, { strokeDashoffset: 1 }, drawn(0.7), 0.16)
-      .to(p, { t: 1, duration: 0.7, onUpdate: place }, 0.16)
-      .fromTo(dot, { opacity: 0 }, { opacity: 1, duration: 0.04 }, 0.16)
+    tl.from($$('.fm-band', row), { opacity: 0, duration: 0.1, stagger: 0.012 }, 0)
+      .from($$('.fm-land', row), { opacity: 0, duration: 0.14, stagger: 0.012 }, 0.1)
+      .from($$('.fm-labels text:not(.fm-here):not(.fm-km)', row), { opacity: 0, duration: 0.12, stagger: 0.02 }, 0.14)
+      .fromTo(road, { strokeDashoffset: 1 }, drawn(0.66), 0.2)
+      .to(p, { t: 1, duration: 0.66, onUpdate: place }, 0.2)
+      .fromTo(dot, { opacity: 0 }, { opacity: 1, duration: 0.04 }, 0.2)
       .to(dot, { opacity: 0, duration: 0.05 }, 0.85)
-      .from($('.fm-km', row), { opacity: 0, duration: 0.1 }, 0.5)
+      .from($('.fm-km', row), { opacity: 0, duration: 0.1 }, 0.52)
       .from($('.fm-star', row), { scale: 0, rotate: -120, svgOrigin: HERE.join(' '), duration: 0.13, ease: 'back.out(2)' }, 0.84)
       .from($('.fm-here', row), { opacity: 0, duration: 0.1 }, 0.9);
-    count(0.16, 0.7);
+    count(0.2, 0.66);
     place();
   }, { leave: () => sound.bowl(293.66, 0.16, 0.3) });
 
