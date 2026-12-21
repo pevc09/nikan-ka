@@ -126,9 +126,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .stay__what { flex: 1 1 14rem; }
 
 /* ───────── editores de contenido ───────── */
-.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1rem; }
-.pair legend { grid-column: 1 / -1; margin-bottom: .4rem; font-size: 1rem; font-weight: 600; color: var(--ink); }
-.pair--one { grid-template-columns: minmax(0, 16rem); }
+.text > span { font-size: 1rem; font-weight: 600; color: var(--ink); }
+.text--short { max-width: 16rem; }
 .photo { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 1.1rem; align-items: start; }
 .photo figure { aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: #E4E0CC; }
 .photo img { width: 100%; height: 100%; object-fit: cover; }
@@ -176,7 +175,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
   .tabs::-webkit-scrollbar { display: none; }
   .tabs button { flex: none; padding-inline: .75rem; }
   .savebar { left: 0; }
-  .cal, .pair, .inq__edit { grid-template-columns: minmax(0, 1fr); }
+  .cal, .inq__edit { grid-template-columns: minmax(0, 1fr); }
   .inq__when { margin-left: 0; width: 100%; }
   .photo { grid-template-columns: 6.5rem minmax(0, 1fr); }
 }

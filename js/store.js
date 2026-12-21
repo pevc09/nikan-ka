@@ -18,8 +18,8 @@ async function call(route, body, form) {
     else { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(body); }
   }
   let res, data;
-  try { res = await fetch(`${API}?r=${route}`, init); data = await res.json(); } catch { throw Object.assign(new Error('No hay conexión con el servidor'), { offline: true }); }
-  if (!res.ok || data.error) throw Object.assign(new Error(data.error || 'Error del servidor'), { status: res.status });
+  try { res = await fetch(`${API}?r=${route}`, init); data = await res.json(); } catch { throw Object.assign(new Error('Could not reach the server'), { offline: true }); }
+  if (!res.ok || data.error) throw Object.assign(new Error(data.error || 'Server error'), { status: res.status });
   return data;
 }
 
@@ -28,7 +28,7 @@ const demo = {
   patch(fn) {
     const d = this.read();
     fn(d);
-    try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { throw new Error('La demostración se quedó sin espacio en este navegador. Usa fotos más ligeras o restablece la demo en Ajustes.'); }
+    try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { throw new Error('The demo ran out of space in this browser. Use lighter photos or reset the demo in Settings.'); }
   },
 };
 
@@ -94,7 +94,7 @@ export const resetDemo = () => localStorage.removeItem(KEY);
  * Devuelve { src, w, h }. En modo demostración la guarda dentro del navegador.
  */
 export async function uploadImage(file) {
-  const bmp = await createImageBitmap(file).catch(() => { throw new Error('Ese archivo no es una foto que el navegador pueda leer.'); });
+  const bmp = await createImageBitmap(file).catch(() => { throw new Error('That file is not a photo this browser can read.'); });
   const max = mode === 'api' ? 2000 : 1100, k = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const cv = Object.assign(document.createElement('canvas'), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) });
   cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);

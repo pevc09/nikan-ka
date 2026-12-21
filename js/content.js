@@ -5,33 +5,33 @@ const image = (key, sel, label) => ({ key, sel, label });
 
 export const SCHEMA = {
   sanctuary: {
-    label: 'Santuario',
+    label: 'Sanctuary',
     texts: [
-      text('statement', '#sanctuary .statement', 'Frase de bienvenida', 3),
-      text('p1', '.sanctuary__text p:nth-of-type(1)', 'Primer párrafo', 4),
-      text('p2', '.sanctuary__text p:nth-of-type(2)', 'Segundo párrafo', 4),
-      text('rooms', '#fact-rooms dd:not(.fact__art)', 'Junto al 9: habitaciones', 2),
-      text('garden', '#fact-garden dd:not(.fact__art)', 'Junto al 4,000 m²: jardines', 2),
-      text('route', '#fact-route dd:not(.fact__art)', 'Junto al 1.5 h: distancia', 2),
+      text('statement', '#sanctuary .statement', 'Welcome phrase', 3),
+      text('p1', '.sanctuary__text p:nth-of-type(1)', 'First paragraph', 4),
+      text('p2', '.sanctuary__text p:nth-of-type(2)', 'Second paragraph', 4),
+      text('rooms', '#fact-rooms dd:not(.fact__art)', 'Next to “9”: rooms', 2),
+      text('garden', '#fact-garden dd:not(.fact__art)', 'Next to “4,000 m²”: gardens', 2),
+      text('route', '#fact-route dd:not(.fact__art)', 'Next to “1.5 h”: distance', 2),
     ],
-    images: [image('img1', '.sanctuary__arch img', 'Foto en arco'), image('img2', '.sanctuary__side img', 'Foto lateral')],
+    images: [image('img1', '.sanctuary__arch img', 'Arch photo'), image('img2', '.sanctuary__side img', 'Side photo')],
   },
   practices: {
-    label: 'Prácticas',
-    texts: [text('title', '#practices .head h2', 'Título de la sección'), text('lede', '#practices .head__lede', 'Introducción', 3)],
+    label: 'Practices',
+    texts: [text('title', '#practices .head h2', 'Section title'), text('lede', '#practices .head__lede', 'Introduction', 3)],
     list: {
-      one: 'práctica', box: '#index', item: 'li', template: 0,
-      texts: [text('title', 'h3', 'Nombre'), text('text', 'p', 'Descripción', 2)],
-      images: [image('img', 'img', 'Foto')],
+      one: 'practice', box: '#index', item: 'li', template: 0,
+      texts: [text('title', 'h3', 'Name'), text('text', 'p', 'Description', 2)],
+      images: [image('img', 'img', 'Photo')],
     },
   },
   spaces: {
-    label: 'Espacios',
-    texts: [text('title', '.spaces__intro h2', 'Título de la sección'), text('lede', '.spaces__intro p', 'Introducción', 2)],
+    label: 'Spaces',
+    texts: [text('title', '.spaces__intro h2', 'Section title'), text('lede', '.spaces__intro p', 'Introduction', 2)],
     list: {
-      one: 'espacio', box: '.spaces__track', item: 'article.space', template: 1,
-      texts: [text('time', '.time', 'Hora del recorrido'), text('title', 'h3', 'Nombre'), text('text', '.space__copy > p:not(.time)', 'Descripción', 3)],
-      images: [image('img', '.space__big img, .space__ring img', 'Foto principal'), image('img2', '.space__arch img', 'Foto en arco')],
+      one: 'space', box: '.spaces__track', item: 'article.space', template: 1,
+      texts: [text('time', '.time', 'Time of day'), text('title', 'h3', 'Name'), text('text', '.space__copy > p:not(.time)', 'Description', 3)],
+      images: [image('img', '.space__big img, .space__ring img', 'Main photo'), image('img2', '.space__arch img', 'Arch photo')],
     },
   },
 };
@@ -105,14 +105,14 @@ export const today = () => iso(new Date());
 export const addDays = (day, n) => { const d = new Date(`${day}T12:00`); d.setDate(d.getDate() + n); return iso(d); };
 /** Una estancia ocupa las noches de `from` a `to`; el día de salida queda libre para la siguiente. */
 export const overlaps = (a, b) => a.from < b.to && b.from < a.to;
-export const fmtDay = (day, lang = 'es', opts = { day: 'numeric', month: 'short', year: 'numeric' }) => new Date(`${day}T12:00`).toLocaleDateString(lang === 'es' ? 'es-MX' : 'en-US', opts);
-export const fmtRange = (from, to, lang = 'es') => `${fmtDay(from, lang, { day: 'numeric', month: 'short' })} – ${fmtDay(to, lang)}`;
+export const fmtDay = (day, lang = 'en', opts = { day: 'numeric', month: 'short', year: 'numeric' }) => new Date(`${day}T12:00`).toLocaleDateString(lang === 'es' ? 'es-MX' : 'en-US', opts);
+export const fmtRange = (from, to, lang = 'en') => `${fmtDay(from, lang, { day: 'numeric', month: 'short' })} – ${fmtDay(to, lang)}`;
 
 /**
  * Dibuja un mes como cuadrícula de botones (lunes primero).
  * `info(day)` devuelve { cls, title, disabled } para cada día.
  */
-export function monthGrid(year, month, info, lang = 'es') {
+export function monthGrid(year, month, info, lang = 'en') {
   const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
   const first = new Date(year, month, 1), box = el('div', 'cal__month');
   const name = first.toLocaleDateString(lang === 'es' ? 'es-MX' : 'en-US', { month: 'long', year: 'numeric' });

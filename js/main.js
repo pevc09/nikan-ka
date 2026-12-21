@@ -20,15 +20,18 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sound = new Soundscape();
 
 // ───────────── idioma ─────────────
-// Sin preferencia guardada, se sigue el idioma del navegador (así Chrome no traduce por su cuenta).
+// Sin preferencia guardada, se sigue el idioma del navegador. Inglés y español los trae el sitio;
+// en cualquier otro idioma traduce el navegador del visitante (Google Translate en Chrome).
 let lang = (navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en';
 try { lang = localStorage.getItem('nk-lang') || lang; } catch { /* sin almacenamiento */ }
+const browserTranslates = !/^(en|es)\b/i.test(navigator.language || 'en');
 const TEXT = {
   en: { dates: 'Choose an arrival and a departure date.', order: 'Departure has to be after arrival.', mail: 'Your email app is opening with the request.', taken: 'Those dates are no longer available: {range} is already taken.', name: 'Tell us your name.', email: 'Write an email address where we can reply.', sending: 'Sending your request…', sent: 'Request received. We will write to you soon to confirm availability.', error: 'The request could not be sent. Try again, or write to info@nikan-ka.com.', free: 'Available', busy: 'Taken', yours: 'Your dates', prev: 'Previous month', next: 'Next month', pick: 'Tap your arrival day, then your departure day.', news: 'The newsletter is not connected yet. Write to info@nikan-ka.com and we will add you.', subject: 'Stay request', soundOn: 'Turn sound off', soundOff: 'Turn sound on' },
   es: { dates: 'Elige una fecha de llegada y una de salida.', order: 'La salida tiene que ser posterior a la llegada.', mail: 'Se está abriendo tu correo con la solicitud.', taken: 'Esas fechas ya no están disponibles: {range} ya está apartado.', name: 'Dinos tu nombre.', email: 'Escribe un correo donde podamos responderte.', sending: 'Enviando tu solicitud…', sent: 'Solicitud recibida. Te escribiremos pronto para confirmar disponibilidad.', error: 'No se pudo enviar la solicitud. Inténtalo de nuevo o escribe a info@nikan-ka.com.', free: 'Disponible', busy: 'Ocupado', yours: 'Tus fechas', prev: 'Mes anterior', next: 'Mes siguiente', pick: 'Toca tu día de llegada y luego el de salida.', news: 'El boletín aún no está conectado. Escribe a info@nikan-ka.com y te añadimos.', subject: 'Solicitud de estancia', soundOn: 'Apagar el sonido', soundOff: 'Encender el sonido' },
 }[lang];
 if (lang === 'es') {
   root.lang = 'es';
+  $$('option[data-es]').forEach((el) => { el.value = el.textContent; }); // el tipo de estancia llega al panel en inglés
   $$('[data-es]').forEach((el) => { el.textContent = el.dataset.es; });
   $('.news__field input').placeholder = 'tu@correo.com';
 }
@@ -163,9 +166,10 @@ function initScroll() {
     gsap.to('.hero__media img', { scale: 1.12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
     if (heroGL) gsap.to(heroGL.zoom, { value: 1.12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
 
-    // La frase del santuario se enciende línea a línea.
-    SplitText.create('.statement', { type: 'lines', linesClass: 'line', autoSplit: true, onSplit: (self) => gsap.from(self.lines, { opacity: 0.14, stagger: 0.4, ease: 'none', scrollTrigger: { trigger: '.statement', start: 'top 85%', end: 'bottom 48%', scrub: true } }) });
-    SplitText.create('.quote blockquote', { type: 'words', wordsClass: 'word', autoSplit: true, onSplit: (self) => gsap.from(self.words, { opacity: 0.1, stagger: 0.3, ease: 'none', scrollTrigger: { trigger: '.quote', start: 'top 60%', end: 'center 45%', scrub: true } }) });
+    // La frase del santuario se enciende línea a línea. Si va a traducir el navegador, las frases
+    // quedan enteras: partidas en trozos se traducirían palabra por palabra.
+    if (!browserTranslates) SplitText.create('.statement', { type: 'lines', linesClass: 'line', autoSplit: true, onSplit: (self) => gsap.from(self.lines, { opacity: 0.14, stagger: 0.4, ease: 'none', scrollTrigger: { trigger: '.statement', start: 'top 85%', end: 'bottom 48%', scrub: true } }) });
+    if (!browserTranslates) SplitText.create('.quote blockquote', { type: 'words', wordsClass: 'word', autoSplit: true, onSplit: (self) => gsap.from(self.words, { opacity: 0.1, stagger: 0.3, ease: 'none', scrollTrigger: { trigger: '.quote', start: 'top 60%', end: 'center 45%', scrub: true } }) });
 
     // Los tres datos del santuario: cada ilustración se arma y su número cuenta con el scroll.
     const resetFacts = animateFacts(sound);

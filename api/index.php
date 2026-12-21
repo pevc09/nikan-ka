@@ -13,7 +13,7 @@ ini_set('display_errors', '0');
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
-set_exception_handler(function () { out(['error' => 'Error del servidor'], 500); });
+set_exception_handler(function () { out(['error' => 'Server error'], 500); });
 
 // ───────────── utilidades ─────────────
 function out($data, int $code = 200): void {
@@ -22,7 +22,7 @@ function out($data, int $code = 200): void {
   exit;
 }
 function fail(string $msg, int $code = 400): void { out(['error' => $msg], $code); }
-function post_only(): void { if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail('Método no permitido', 405); }
+function post_only(): void { if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail('Method not allowed', 405); }
 
 function data_dir(): void {
   if (is_dir(DATA)) return;
@@ -40,7 +40,7 @@ function load(string $name, $default = null) {
 function save(string $name, $value): void {
   data_dir();
   $json = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-  if ($json === false || file_put_contents(path($name), GUARD . $json, LOCK_EX) === false) fail('No se pudo guardar. Revisa los permisos de la carpeta api/data.', 500);
+  if ($json === false || file_put_contents(path($name), GUARD . $json, LOCK_EX) === false) fail('Could not save. Check the permissions of the api/data folder.', 500);
 }
 /** Lee, cambia y guarda sin que dos peticiones simultáneas se pisen. */
 function with_lock(callable $fn) {
@@ -52,7 +52,7 @@ function with_lock(callable $fn) {
 
 function body(): array {
   $raw = (string) file_get_contents('php://input');
-  if (strlen($raw) > 1000000) fail('Demasiado contenido', 413);
+  if (strlen($raw) > 1000000) fail('Too much content', 413);
   $json = json_decode($raw === '' ? '[]' : $raw, true);
   return is_array($json) ? $json : [];
 }
@@ -79,8 +79,8 @@ function authed(): bool {
   return !empty($_SESSION['admin']);
 }
 function need_admin(): void {
-  if (!authed()) fail('Inicia sesión de nuevo', 401);
-  if ($_SERVER['REQUEST_METHOD'] !== 'GET' && !hash_equals((string) ($_SESSION['csrf'] ?? ''), (string) ($_SERVER['HTTP_X_CSRF'] ?? ''))) fail('Sesión no válida', 403);
+  if (!authed()) fail('Please sign in again', 401);
+  if ($_SERVER['REQUEST_METHOD'] !== 'GET' && !hash_equals((string) ($_SESSION['csrf'] ?? ''), (string) ($_SERVER['HTTP_X_CSRF'] ?? ''))) fail('Invalid session', 403);
 }
 function start_admin(): void {
   session();
@@ -118,8 +118,8 @@ switch ($_GET['r'] ?? '') {
       'message' => str($b['message'] ?? '', 2000), 'lang' => ($b['lang'] ?? '') === 'es' ? 'es' : 'en',
       'status' => 'new', 'note' => '',
     ];
-    if ($q['name'] === '' || !filter_var($q['email'], FILTER_VALIDATE_EMAIL)) fail('Falta el nombre o el correo');
-    if (!is_date($q['arrival']) || !is_date($q['departure']) || $q['departure'] <= $q['arrival']) fail('Fechas no válidas');
+    if ($q['name'] === '' || !filter_var($q['email'], FILTER_VALIDATE_EMAIL)) fail('Name or email is missing');
+    if (!is_date($q['arrival']) || !is_date($q['departure']) || $q['departure'] <= $q['arrival']) fail('Invalid dates');
     with_lock(function () use ($q) {
       // freno contra abusos: 5 solicitudes por hora desde una misma conexión
       $who = hash('sha256', (string) ($_SERVER['REMOTE_ADDR'] ?? ''));
@@ -128,7 +128,7 @@ switch ($_GET['r'] ?? '') {
         $times = array_values(array_filter($times, function ($t) { return $t > time() - 3600; }));
         if ($times) $rate[$k] = $times;
       }
-      if (count($rate[$who] ?? []) >= 5) fail('Demasiadas solicitudes. Inténtalo más tarde.', 429);
+      if (count($rate[$who] ?? []) >= 5) fail('Too many requests. Please try again later.', 429);
       $rate[$who][] = time();
       save('rate', $rate);
       $list = load('inquiries', []);
@@ -138,8 +138,8 @@ switch ($_GET['r'] ?? '') {
     $to = load('settings', [])['email'] ?? '';
     if ($to !== '') { // aviso por correo al administrador
       $host = preg_replace('/[^a-z0-9.\-]/i', '', (string) ($_SERVER['SERVER_NAME'] ?? 'localhost'));
-      $text = "Nueva solicitud desde el sitio\n\n{$q['name']}\n{$q['email']}  {$q['phone']}\n{$q['arrival']} → {$q['departure']} · {$q['guests']} huéspedes · {$q['kind']}\n\n{$q['message']}\n";
-      @mail($to, '=?UTF-8?B?' . base64_encode('Nueva solicitud · Nikan Ká') . '?=', $text,
+      $text = "New request from the website\n\n{$q['name']}\n{$q['email']}  {$q['phone']}\n{$q['arrival']} → {$q['departure']} · {$q['guests']} guests · {$q['kind']}\n\n{$q['message']}\n";
+      @mail($to, '=?UTF-8?B?' . base64_encode('New request · Nikan Ká') . '?=', $text,
         "From: Nikan Ka <no-reply@$host>\r\nReply-To: {$q['email']}\r\nContent-Type: text/plain; charset=UTF-8");
     }
     out(['ok' => true]);
@@ -147,9 +147,9 @@ switch ($_GET['r'] ?? '') {
   // ── acceso ──
   case 'setup': // primera vez: crear la contraseña
     post_only();
-    if (!empty($auth['hash'])) fail('El panel ya tiene contraseña', 409);
+    if (!empty($auth['hash'])) fail('The admin already has a password', 409);
     $pw = (string) (body()['password'] ?? '');
-    if (strlen($pw) < 10) fail('La contraseña necesita al menos 10 caracteres');
+    if (strlen($pw) < 10) fail('The password needs at least 10 characters');
     save('auth', ['hash' => password_hash($pw, PASSWORD_DEFAULT)]);
     start_admin();
 
@@ -157,13 +157,13 @@ switch ($_GET['r'] ?? '') {
     post_only();
     $pw = (string) (body()['password'] ?? '');
     $t = load('throttle', ['n' => 0, 'until' => 0]);
-    if ($t['until'] > time()) fail('Demasiados intentos. Espera 15 minutos.', 429);
+    if ($t['until'] > time()) fail('Too many attempts. Wait 15 minutes.', 429);
     if (empty($auth['hash']) || !password_verify($pw, $auth['hash'])) {
       $t['n']++;
       if ($t['n'] >= 5) $t = ['n' => 0, 'until' => time() + 900];
       save('throttle', $t);
       usleep(400000);
-      fail('Contraseña incorrecta', 401);
+      fail('Wrong password', 401);
     }
     save('throttle', ['n' => 0, 'until' => 0]);
     start_admin();
@@ -182,7 +182,7 @@ switch ($_GET['r'] ?? '') {
   case 'content':
     post_only(); need_admin();
     $c = body()['content'] ?? null;
-    if (!is_array($c)) fail('Contenido no válido');
+    if (!is_array($c)) fail('Invalid content');
     save('content', $c);
     out(['ok' => true]);
 
@@ -227,34 +227,34 @@ switch ($_GET['r'] ?? '') {
   case 'settings':
     post_only(); need_admin();
     $email = str(body()['email'] ?? '', 160);
-    if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) fail('Ese correo no es válido');
+    if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) fail('That email address is not valid');
     save('settings', ['email' => $email]);
     out(['ok' => true]);
 
   case 'password':
     post_only(); need_admin();
     $b = body();
-    if (!password_verify((string) ($b['current'] ?? ''), $auth['hash'] ?? '')) fail('La contraseña actual no coincide', 401);
-    if (strlen((string) ($b['next'] ?? '')) < 10) fail('La contraseña nueva necesita al menos 10 caracteres');
+    if (!password_verify((string) ($b['current'] ?? ''), $auth['hash'] ?? '')) fail('The current password does not match', 401);
+    if (strlen((string) ($b['next'] ?? '')) < 10) fail('The new password needs at least 10 characters');
     save('auth', ['hash' => password_hash((string) $b['next'], PASSWORD_DEFAULT)]);
     out(['ok' => true]);
 
   case 'upload': // fotos: solo imágenes reales, con nombre nuevo al azar
     post_only(); need_admin();
     $f = $_FILES['file'] ?? null;
-    if (!$f || $f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) fail('No llegó la foto');
-    if ($f['size'] > 8 * 1024 * 1024) fail('La foto pesa más de 8 MB', 413);
+    if (!$f || $f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) fail('The photo did not arrive');
+    if ($f['size'] > 8 * 1024 * 1024) fail('The photo is larger than 8 MB', 413);
     $info = @getimagesize($f['tmp_name']);
     $ext = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'][$info[2] ?? 0] ?? null;
-    if (!$ext) fail('Ese archivo no es una foto JPG, PNG o WebP');
+    if (!$ext) fail('That file is not a JPG, PNG or WebP photo');
     if (!is_dir(MEDIA)) {
       mkdir(MEDIA, 0755, true);
       file_put_contents(MEDIA . '/.htaccess', "<FilesMatch \"\\.(php|phtml|phar)$\">\n  Require all denied\n</FilesMatch>\n");
     }
     $name = bin2hex(random_bytes(8)) . ".$ext";
-    if (!move_uploaded_file($f['tmp_name'], MEDIA . "/$name")) fail('No se pudo guardar la foto. Revisa los permisos de la carpeta media.', 500);
+    if (!move_uploaded_file($f['tmp_name'], MEDIA . "/$name")) fail('Could not save the photo. Check the permissions of the media folder.', 500);
     out(['src' => "media/$name", 'w' => $info[0], 'h' => $info[1]]);
 
   default:
-    fail('Ruta desconocida', 404);
+    fail('Unknown route', 404);
 }
