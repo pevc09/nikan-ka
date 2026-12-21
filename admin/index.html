@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="google" content="notranslate">
+<title>Panel · Nikan Ká</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<p id="boot" class="boot">Abriendo el panel…</p>
+
+<!-- Acceso: crear la contraseña la primera vez, o entrar con ella -->
+<main id="gate" class="gate" hidden>
+  <form id="gate-form" class="gate__card">
+    <h1>Panel de Nikan Ká</h1>
+    <p id="gate-lede"></p>
+    <label class="field"><span>Contraseña</span><input type="password" name="password" autocomplete="current-password" required></label>
+    <label class="field" id="gate-repeat" hidden><span>Repite la contraseña</span><input type="password" name="repeat" autocomplete="new-password"></label>
+    <button class="btn btn--solid" id="gate-go">Entrar</button>
+    <p class="msg" id="gate-msg" role="alert"></p>
+  </form>
+</main>
+
+<div id="app" class="app" hidden>
+  <aside class="side">
+    <p class="side__brand">Nikan Ká <span>Panel</span></p>
+    <nav id="tabs" class="tabs" aria-label="Secciones del panel">
+      <button type="button" data-view="inquiries">Consultas <span class="badge" id="badge" hidden></span></button>
+      <button type="button" data-view="calendar">Calendario</button>
+      <button type="button" data-view="sanctuary">Santuario</button>
+      <button type="button" data-view="practices">Prácticas</button>
+      <button type="button" data-view="spaces">Espacios</button>
+      <button type="button" data-view="settings">Ajustes</button>
+    </nav>
+    <a class="side__site" href="../" target="_blank" rel="noopener">Ver el sitio</a>
+  </aside>
+
+  <div class="main">
+    <p id="demo" class="demo" hidden><strong>Modo demostración.</strong> Aquí no hay servidor: lo que cambies se guarda solo en este navegador y no hay contraseña. En el hosting, el panel pide contraseña y publica para todos.</p>
+    <section id="view" class="view"></section>
+  </div>
+
+  <div id="savebar" class="savebar" hidden>
+    <span>Tienes cambios sin publicar</span>
+    <button type="button" class="btn" id="discard">Descartar</button>
+    <button type="button" class="btn btn--solid" id="save">Guardar y publicar</button>
+  </div>
+</div>
+
+<dialog id="dlg" class="dlg"></dialog>
+<p id="toast" class="toast" role="status" aria-live="polite"></p>
+
+<script type="module" src="admin.js"></script>
+</body>
+</html>

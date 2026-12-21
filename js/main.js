@@ -3,9 +3,15 @@
 // ambiente sonoro (data-amb). Al entrar en pantalla, la página entera cambia con él.
 import { Soundscape } from './audio.js';
 import { buildFacts, animateFacts } from './facts.js';
+import { publicData, sendInquiry } from './store.js';
+import { applyContent, overlaps, fmtRange, monthGrid, today as todayISO } from './content.js';
 
 const { gsap, ScrollTrigger, SplitText } = window;
 gsap.registerPlugin(ScrollTrigger, SplitText);
+
+// Lo que se edita en el panel (textos, fotos, listas) se aplica antes de traducir o animar nada.
+const site = await publicData();
+try { applyContent(document, site.content); } catch (err) { console.warn('Contenido del panel no aplicado', err); }
 
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
@@ -18,8 +24,8 @@ const sound = new Soundscape();
 let lang = (navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en';
 try { lang = localStorage.getItem('nk-lang') || lang; } catch { /* sin almacenamiento */ }
 const TEXT = {
-  en: { dates: 'Choose an arrival and a departure date.', order: 'Departure has to be after arrival.', mail: 'Your email app is opening with the request.', news: 'The newsletter is not connected yet. Write to info@nikan-ka.com and we will add you.', subject: 'Stay request', soundOn: 'Turn sound off', soundOff: 'Turn sound on' },
-  es: { dates: 'Elige una fecha de llegada y una de salida.', order: 'La salida tiene que ser posterior a la llegada.', mail: 'Se está abriendo tu correo con la solicitud.', news: 'El boletín aún no está conectado. Escribe a info@nikan-ka.com y te añadimos.', subject: 'Solicitud de estancia', soundOn: 'Apagar el sonido', soundOff: 'Encender el sonido' },
+  en: { dates: 'Choose an arrival and a departure date.', order: 'Departure has to be after arrival.', mail: 'Your email app is opening with the request.', taken: 'Those dates are no longer available: {range} is already taken.', name: 'Tell us your name.', email: 'Write an email address where we can reply.', sending: 'Sending your request…', sent: 'Request received. We will write to you soon to confirm availability.', error: 'The request could not be sent. Try again, or write to info@nikan-ka.com.', free: 'Available', busy: 'Taken', yours: 'Your dates', prev: 'Previous month', next: 'Next month', pick: 'Tap your arrival day, then your departure day.', news: 'The newsletter is not connected yet. Write to info@nikan-ka.com and we will add you.', subject: 'Stay request', soundOn: 'Turn sound off', soundOff: 'Turn sound on' },
+  es: { dates: 'Elige una fecha de llegada y una de salida.', order: 'La salida tiene que ser posterior a la llegada.', mail: 'Se está abriendo tu correo con la solicitud.', taken: 'Esas fechas ya no están disponibles: {range} ya está apartado.', name: 'Dinos tu nombre.', email: 'Escribe un correo donde podamos responderte.', sending: 'Enviando tu solicitud…', sent: 'Solicitud recibida. Te escribiremos pronto para confirmar disponibilidad.', error: 'No se pudo enviar la solicitud. Inténtalo de nuevo o escribe a info@nikan-ka.com.', free: 'Disponible', busy: 'Ocupado', yours: 'Tus fechas', prev: 'Mes anterior', next: 'Mes siguiente', pick: 'Toca tu día de llegada y luego el de salida.', news: 'El boletín aún no está conectado. Escribe a info@nikan-ka.com y te añadimos.', subject: 'Solicitud de estancia', soundOn: 'Apagar el sonido', soundOff: 'Encender el sonido' },
 }[lang];
 if (lang === 'es') {
   root.lang = 'es';
@@ -238,7 +244,7 @@ function initUI() {
       yTo(gsap.utils.clamp(80, innerHeight - prev.offsetHeight - 16, e.clientY - prev.offsetHeight / 2));
     });
     $$('li', index).forEach((li, i) => li.addEventListener('pointerenter', (e) => {
-      pimg.src = `assets/img/${li.dataset.img}.webp`;
+      pimg.src = $('img', li).src;
       gsap.to(prev, { autoAlpha: 1, scale: 1, duration: 0.45, ease: 'power3.out', overwrite: 'auto' });
       sound.bowl(NOTES[i % NOTES.length], 0.13, (e.clientX / innerWidth) * 1.2 - 0.6);
     }));
@@ -259,21 +265,75 @@ function initUI() {
   $$('.btn, .nav__links a').forEach((el) => el.addEventListener('pointerenter', () => sound.knock(0.05)));
   $$('.space__arch, .space__ring').forEach((el) => el.addEventListener('pointerenter', () => { const s = el.closest('.space'); if (s.dataset.foley) sound.play(s.dataset.foley); }));
 
-  // Solicitud de fechas: por ahora sale por correo; la reserva en línea llega en la fase 2.
-  const form = $('#booking'), note = $('#booking-note');
-  const today = new Date().toISOString().slice(0, 10);
+  // Solicitud de fechas: llega al panel de administración (con servidor) y respeta las fechas ya ocupadas.
+  const form = $('#booking'), note = $('#booking-note'), send = $('button', form);
+  const today = todayISO(), busy = site.busy || [];
   form.arrival.min = today; form.departure.min = today;
-  form.addEventListener('submit', (e) => {
+  const takenBy = (from, to) => busy.find((b) => overlaps(b, { from, to }));
+  const fail = (msg, field) => { note.textContent = msg; note.classList.add('is-error'); if (field) field.focus(); };
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const { arrival, departure, guests, kind } = form;
-    const fail = (msg, field) => { note.textContent = msg; note.classList.add('is-error'); field.focus(); };
+    const { arrival, departure, guests, kind, name, email, phone, message, website } = form;
     if (!arrival.value || !departure.value) return fail(TEXT.dates, arrival.value ? departure : arrival);
     if (departure.value <= arrival.value) return fail(TEXT.order, departure);
+    const hit = takenBy(arrival.value, departure.value);
+    if (hit) return fail(TEXT.taken.replace('{range}', fmtRange(hit.from, hit.to, lang)), arrival);
+    if (!name.value.trim()) return fail(TEXT.name, name);
+    if (!email.value.trim() || !email.validity.valid) return fail(TEXT.email, email);
     note.classList.remove('is-error');
-    note.textContent = TEXT.mail;
-    const body = `${kind.value}\n${arrival.value} → ${departure.value}\n${guests.value} ${lang === 'es' ? 'huéspedes' : 'guests'}`;
-    location.href = `mailto:info@nikan-ka.com?subject=${encodeURIComponent(TEXT.subject + ' · Nikan Ká')}&body=${encodeURIComponent(body)}`;
+    note.textContent = TEXT.sending;
+    send.disabled = true;
+    const q = { name: name.value.trim(), email: email.value.trim(), phone: phone.value.trim(), arrival: arrival.value, departure: departure.value, guests: +guests.value || 1, kind: kind.value, message: message.value.trim(), website: website.value, lang };
+    try {
+      const res = await sendInquiry(q);
+      if (res.demo) { // vista previa sin servidor: la solicitud sale por correo, como antes
+        note.textContent = TEXT.mail;
+        const body = `${q.name} · ${q.email} ${q.phone}\n${q.kind}\n${q.arrival} → ${q.departure}\n${q.guests} ${lang === 'es' ? 'huéspedes' : 'guests'}\n\n${q.message}`;
+        location.href = `mailto:info@nikan-ka.com?subject=${encodeURIComponent(TEXT.subject + ' · Nikan Ká')}&body=${encodeURIComponent(body)}`;
+      } else { note.textContent = TEXT.sent; form.reset(); drawAvail(); }
+    } catch { fail(TEXT.error); }
+    send.disabled = false;
   });
+
+  // Disponibilidad: dos meses donde se ven los días ocupados y se eligen llegada y salida con un toque.
+  const avail = $('#avail'), availBody = $('.avail__body', avail);
+  const view = new Date(); view.setDate(1);
+  function drawAvail() {
+    if (!avail.open) return;
+    const a = form.arrival.value, d = form.departure.value;
+    const info = (day) => {
+      if (day < today) return { cls: 'is-past', disabled: true };
+      if (busy.some((b) => b.from <= day && day < b.to)) return { cls: 'is-busy', title: TEXT.busy, disabled: true };
+      const mine = a && (day === a || (d && day > a && day < d));
+      return { cls: mine ? 'is-mine' : '', title: mine ? TEXT.yours : TEXT.free };
+    };
+    const btn = (label, name, step) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'avail__nav'; b.textContent = label; b.setAttribute('aria-label', name); b.addEventListener('click', () => { view.setMonth(view.getMonth() + step); drawAvail(); }); return b; };
+    const prev = btn('←', TEXT.prev, -1);
+    prev.disabled = view <= new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    const hint = document.createElement('p'); hint.className = 'avail__hint'; hint.textContent = TEXT.pick;
+    const months = document.createElement('div'); months.className = 'avail__months';
+    const nextMonth = new Date(view.getFullYear(), view.getMonth() + 1, 1);
+    months.append(monthGrid(view.getFullYear(), view.getMonth(), info, lang), monthGrid(nextMonth.getFullYear(), nextMonth.getMonth(), info, lang));
+    const bar = document.createElement('div'); bar.className = 'avail__bar';
+    bar.append(prev, btn('→', TEXT.next, 1), hint);
+    const legend = document.createElement('p'); legend.className = 'avail__legend';
+    [['', TEXT.free], ['is-busy', TEXT.busy], ['is-mine', TEXT.yours]].forEach(([cls, label]) => { const s = document.createElement('span'); const dot = document.createElement('i'); dot.className = `cal__day ${cls}`; s.append(dot, label); legend.append(s); });
+    availBody.replaceChildren(bar, months, legend);
+  }
+  avail.addEventListener('toggle', drawAvail);
+  availBody.addEventListener('click', (e) => {
+    const b = e.target.closest('.cal__day[data-day]');
+    if (!b) return;
+    const day = b.dataset.day, a = form.arrival.value;
+    if (!a || form.departure.value || day <= a) { form.arrival.value = day; form.departure.value = ''; note.classList.remove('is-error'); note.textContent = TEXT.pick; } else {
+      const hit = takenBy(a, day);
+      if (hit) fail(TEXT.taken.replace('{range}', fmtRange(hit.from, hit.to, lang)));
+      else { form.departure.value = day; note.classList.remove('is-error'); note.textContent = fmtRange(a, day, lang); }
+    }
+    drawAvail();
+  });
+  form.arrival.addEventListener('change', drawAvail);
+  form.departure.addEventListener('change', drawAvail);
   $('#news').addEventListener('submit', (e) => { e.preventDefault(); $('.news__note').textContent = TEXT.news; });
 }
 

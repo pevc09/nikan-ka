@@ -420,9 +420,19 @@
           <option data-es="Otra">Something else</option>
         </select>
       </label>
+      <label><span data-es="Tu nombre">Your name</span><input type="text" name="name" autocomplete="name" maxlength="120" required></label>
+      <label class="booking__wide"><span data-es="Correo">Email</span><input type="email" name="email" autocomplete="email" maxlength="160" required></label>
+      <label><span data-es="Teléfono (opcional)">Phone (optional)</span><input type="tel" name="phone" autocomplete="tel" maxlength="40"></label>
+      <label class="booking__msg"><span data-es="Cuéntanos de tu grupo (opcional)">Tell us about your group (optional)</span><textarea name="message" rows="1" maxlength="2000"></textarea></label>
+      <input class="booking__trap" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <button class="btn btn--solid" type="submit" data-es="Solicitar estas fechas">Request these dates</button>
     </form>
-    <p class="booking__note" id="booking-note" role="status" data-es="La reserva y el pago en línea llegarán pronto. Por ahora, tu solicitud nos llega por correo.">Online booking and payment are coming soon. For now, your request reaches us by email.</p>
+    <p class="booking__note" id="booking-note" role="status" data-es="Envía tu solicitud y te escribimos para confirmar disponibilidad. El pago en línea llegará pronto.">Send your request and we will write back to confirm availability. Online payment is coming soon.</p>
+    <!-- Disponibilidad: la dibuja js/main.js con las fechas que el panel marca como ocupadas. -->
+    <details class="avail" id="avail">
+      <summary data-es="Ver fechas disponibles">See available dates</summary>
+      <div class="avail__body"></div>
+    </details>
   </section>
 </main>
 

@@ -1,0 +1,3 @@
+# Datos privados del panel (consultas, calendario, contraseña) y fotos subidas: viven solo en el hosting.
+api/data/
+media/
