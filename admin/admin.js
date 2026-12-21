@@ -105,6 +105,7 @@ async function start() {
 const VIEWS = {
   inquiries: viewInquiries, calendar: viewCalendar,
   sanctuary: () => viewContent('sanctuary'), practices: () => viewContent('practices'), spaces: () => viewContent('spaces'),
+  testimonials: () => viewContent('testimonials'), journal: () => viewContent('journal'),
   settings: viewSettings,
 };
 function render() {

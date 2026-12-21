@@ -34,6 +34,7 @@ if (lang === 'es') {
   $$('option[data-es]').forEach((el) => { el.value = el.textContent; }); // el tipo de estancia llega al panel en inglés
   $$('[data-es]').forEach((el) => { el.textContent = el.dataset.es; });
   $('.news__field input').placeholder = 'tu@correo.com';
+  $$('.voice__name').forEach((el) => { if (el.textContent === 'Guest name') el.textContent = 'Nombre del huésped'; }); // texto de muestra; los nombres reales no se traducen
 }
 const langBtn = $('#lang-toggle');
 langBtn.textContent = lang === 'es' ? 'EN' : 'ES';
@@ -54,9 +55,13 @@ let entered = false;
 
 const parseMix = (str = '') => Object.fromEntries(str.split(',').filter(Boolean).map((p) => { const [k, v] = p.split(':'); return [k.trim(), parseFloat(v)]; }));
 
+const navLinks = $$('#nav-links a');
 function setScene(el) {
   if (!el || current === el) return;
   current = el;
+  // El menú subraya el apartado en el que se está.
+  const here = el.closest('main > section');
+  navLinks.forEach((a) => { if (here && a.hash === `#${here.id}`) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
   const theme = el.dataset.theme;
   root.dataset.theme = theme;
   const a = AIR[theme] || {};
@@ -185,6 +190,9 @@ function initScroll() {
       const dir = parseFloat(row.dataset.drift);
       gsap.fromTo(row, { x: () => (dir < 0 ? 0 : -d()) }, { x: () => (dir < 0 ? -d() : 0), ease: 'none', scrollTrigger: { trigger: '.gallery', start: 'top bottom', end: 'bottom top', scrub: 0.6, invalidateOnRefresh: true } });
     });
+
+    // Testimonios: cada voz se enciende al acercarse, como quien toma la palabra junto al fuego.
+    $$('.voice').forEach((v) => gsap.from(v, { opacity: 0.18, y: 26, ease: 'none', scrollTrigger: { trigger: v, start: 'top 90%', end: 'top 58%', scrub: true } }));
 
     // Mapa: el camino desde la Ciudad de México se dibuja al llegar.
     gsap.fromTo('.map__route', { strokeDashoffset: 1 }, { strokeDashoffset: 0, autoRound: false, ease: 'none', scrollTrigger: { trigger: '.find__map', start: 'top 78%', end: 'top 22%', scrub: true } });

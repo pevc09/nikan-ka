@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="assets/img/firepit-night.webp">
 <link rel="preload" as="image" href="assets/img/hero-pond.webp">
 <link rel="stylesheet" href="css/styles.css">
 <script type="importmap">
@@ -67,11 +68,14 @@
     <span>Nikan Ká</span>
   </a>
   <nav class="nav__links" id="nav-links" aria-label="Main">
-    <a href="#sanctuary" data-es="Santuario">Sanctuary</a>
-    <a href="#practices" data-es="Prácticas">Practices</a>
-    <a href="#spaces" data-es="Espacios">Spaces</a>
-    <a href="#rooms" data-es="Habitaciones">Rooms</a>
-    <a href="#find" data-es="Cómo llegar">Find us</a>
+    <a href="#top" data-es="Inicio">Home</a>
+    <a href="#sanctuary" data-es="Nosotros">About</a>
+    <a href="#rooms" data-es="Alojamiento">Accommodations</a>
+    <a href="#practices" data-es="Servicios">Services</a>
+    <a href="#gallery" data-es="Galería">Gallery</a>
+    <a href="#testimonials" data-es="Testimonios">Testimonials</a>
+    <a href="#reserve" data-es="Contacto y reservas">Contact &amp; Bookings</a>
+    <a href="#journal" data-es="Blog y noticias">Blog &amp; News</a>
   </nav>
   <div class="nav__tools">
     <span class="clock" id="clock" aria-hidden="true">6:30 am</span>
@@ -213,6 +217,7 @@
     </div>
     <div class="gallery__row" data-drift="-1">
       <img src="assets/img/heliconia.webp" width="1067" height="1600" loading="lazy" alt="Red heliconia and a yellow beehive ginger">
+      <img src="assets/img/firepit.webp" width="1536" height="1024" loading="lazy" alt="Wooden chairs circle the lit fire pit, ringed by tall organ cactus and tropical garden">
       <img src="assets/img/statue-seated.webp" width="1400" height="934" loading="lazy" alt="A seated clay figure on a terracotta plinth among palms">
       <img src="assets/img/spider-lily.webp" width="1400" height="934" loading="lazy" alt="A spider lily in bloom">
       <img src="assets/img/blue-statue.webp" width="1100" height="1650" loading="lazy" alt="A blue painted figure holding a bowl, framed by fan palms">
@@ -308,7 +313,7 @@
       </article>
 
       <article class="space space--fire scene" data-theme="night" data-amb="fire:.75,crickets:.4" data-ember="1">
-        <figure class="space__ring"><img src="assets/img/space-firepit.webp" width="338" height="496" loading="lazy" alt="Wooden chairs circle a burning fire pit at night"></figure>
+        <figure class="space__ring"><img src="assets/img/firepit-ring.webp" width="900" height="900" loading="lazy" alt="Wooden chairs circle the burning fire pit, with a ring of organ cactus behind them"></figure>
         <div class="space__copy">
           <p class="time">9:30 pm</p>
           <h3 data-es="Fogata íntima">Intimate fire pit</h3>
@@ -322,6 +327,32 @@
   <section class="quote scene" data-theme="night" data-time="22:00" data-amb="fire:.3,crickets:.5" data-foley="bowl">
     <svg class="quote__star" viewBox="0 0 200 200" aria-hidden="true"><use href="#star"/></svg>
     <blockquote data-es="La transformación comienza cuando nos reconectamos con nuestra esencia, donde el espíritu y la naturaleza se alinean.">Transformation begins when we reconnect with our essence, where spirit and nature align.</blockquote>
+  </section>
+
+  <!-- 10:20 · Testimonios: lo que cuentan los huéspedes, junto al fuego -->
+  <section class="voices scene pad" id="testimonials" data-theme="night" data-time="22:20" data-amb="fire:.45,crickets:.5" data-ember="0.6">
+    <div class="head">
+      <p class="time">10:20 pm</p>
+      <h2 data-es="Testimonios">Testimonials</h2>
+      <p class="head__lede" data-es="Lo que cuentan, junto al fuego, quienes ya pasaron unos días aquí.">What guests tell, around the fire, after a few days here.</p>
+    </div>
+    <ul class="voices__list" id="voices">
+      <li class="voice">
+        <blockquote data-es="Aquí irá el testimonio de un huésped: dos o tres frases sobre lo que encontró en Nikan Ká.">A guest's testimonial will go here: two or three sentences about what they found at Nikan Ká.</blockquote>
+        <p class="voice__name" translate="no">Guest name</p>
+        <p class="voice__from" data-es="Retiro espiritual · Ciudad de origen">Spiritual retreat · Home city</p>
+      </li>
+      <li class="voice">
+        <blockquote data-es="Un segundo testimonio, quizá de un equipo que vino a un retiro corporativo.">A second testimonial, perhaps from a team that came for a corporate retreat.</blockquote>
+        <p class="voice__name" translate="no">Guest name</p>
+        <p class="voice__from" data-es="Retiro corporativo · Ciudad de origen">Corporate retreat · Home city</p>
+      </li>
+      <li class="voice">
+        <blockquote data-es="Y un tercero, de una familia o de un grupo de amigos.">And a third one, from a family or a group of friends.</blockquote>
+        <p class="voice__name" translate="no">Guest name</p>
+        <p class="voice__from" data-es="Reunión familiar · Ciudad de origen">Family reunion · Home city</p>
+      </li>
+    </ul>
   </section>
 
   <!-- 10:45 · Noche -->
@@ -402,6 +433,35 @@
     </figure>
   </section>
 
+  <!-- 5:30 · Blog y noticias -->
+  <section class="journal scene pad" id="journal" data-theme="predawn" data-time="29:30" data-amb="crickets:.2,wind:.2,birds:.22">
+    <div class="head">
+      <p class="time">5:30 am</p>
+      <h2 data-es="Blog y noticias">Blog &amp; news</h2>
+      <p class="head__lede" data-es="Notas del jardín, de la cocina y de las tradiciones que nos rodean.">Notes from the garden, the kitchen and the traditions around us.</p>
+    </div>
+    <div class="journal__list" id="posts">
+      <article class="post">
+        <figure><img src="assets/img/stela.webp" width="1067" height="1600" loading="lazy" alt="A tall carved stone stela standing among the plants"></figure>
+        <p class="post__tag" data-es="Tradiciones">Traditions</p>
+        <h3 data-es="Qué pasa dentro de un temazcal">What happens inside a temazcal</h3>
+        <p class="post__text" data-es="El temazcal es un baño de vapor prehispánico: las piedras se calientan al fuego, se llevan a una cúpula baja y se rocían con agua de hierbas. El nuestro se usa para la limpieza, la ceremonia y el descanso.">The temazcal is a pre-Hispanic steam bath: stones are heated in a fire, carried into a low dome and doused with herbal water. Ours is used for cleansing, ceremony and rest.</p>
+      </article>
+      <article class="post">
+        <figure><img src="assets/img/chef-flame.webp" width="1400" height="934" loading="lazy" alt="Chef Iván Escalante smiles as flames rise from his pan in the Nikan Ká kitchen"></figure>
+        <p class="post__tag" data-es="La mesa">The table</p>
+        <h3 data-es="Cocinar con el chef Iván Escalante">Cooking with chef Iván Escalante</h3>
+        <p class="post__text" data-es="Clases y cenas con un maestro de la cocina mexicana, alrededor de una mesa para hasta 20 personas. Los menús se diseñan para cada grupo y cada dieta.">Classes and dinners with a master of Mexican cuisine, around a table for up to 20 guests. Menus are designed for each group and each diet.</p>
+      </article>
+      <article class="post">
+        <figure><img src="assets/img/svc-xochicalco.webp" width="800" height="530" loading="lazy" alt="The stone pyramids of Xochicalco"></figure>
+        <p class="post__tag" data-es="El entorno">The land</p>
+        <h3 data-es="Entre Malinalco, el Tepozteco y Xochicalco">Between Malinalco, Tepozteco and Xochicalco</h3>
+        <p class="post__text" data-es="Nikan Ká está dentro del triángulo que dibujan tres sitios antiguos del centro de México. Desde el santuario salen excursiones a Tepoztlán y a Xochicalco.">Nikan Ká sits inside the triangle drawn by three ancient sites of central Mexico. Excursions to Tepoztlán and Xochicalco leave from the sanctuary.</p>
+      </article>
+    </div>
+  </section>
+
   <!-- 6:15 · Reservar -->
   <section class="reserve scene pad" id="reserve" data-theme="dawn" data-time="30:15" data-amb="birds:.5,water:.2,wind:.15">
     <p class="time">6:15 am</p>
@@ -444,12 +504,15 @@
   <div class="footer__cols">
     <nav aria-label="Footer">
       <h2 data-es="El lugar">The place</h2>
-      <a href="#sanctuary" data-es="Sobre nosotros">About us</a>
-      <a href="#spaces" data-es="Instalaciones">Facilities</a>
+      <a href="#sanctuary" data-es="Nosotros">About</a>
+      <a href="#rooms" data-es="Alojamiento">Accommodations</a>
       <a href="#practices" data-es="Servicios">Services</a>
-      <a href="#gatherings" data-es="Actividades">Activities</a>
-      <a href="#rooms" data-es="Habitaciones">Rooms</a>
-      <a href="#reserve" data-es="Reservaciones">Reservations</a>
+      <a href="#spaces" data-es="Espacios comunes">Common spaces</a>
+      <a href="#gallery" data-es="Galería">Gallery</a>
+      <a href="#testimonials" data-es="Testimonios">Testimonials</a>
+      <a href="#journal" data-es="Blog y noticias">Blog &amp; News</a>
+      <a href="#find" data-es="Cómo llegar">Find us</a>
+      <a href="#reserve" data-es="Contacto y reservas">Contact &amp; Bookings</a>
     </nav>
     <div>
       <h2 data-es="Contacto">Contact us</h2>

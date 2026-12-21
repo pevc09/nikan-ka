@@ -34,6 +34,24 @@ export const SCHEMA = {
       images: [image('img', '.space__big img, .space__ring img', 'Main photo'), image('img2', '.space__arch img', 'Arch photo')],
     },
   },
+  testimonials: {
+    label: 'Testimonials',
+    texts: [text('title', '#testimonials .head h2', 'Section title'), text('lede', '#testimonials .head__lede', 'Introduction', 2)],
+    list: {
+      one: 'testimonial', box: '#voices', item: 'li', template: 0,
+      texts: [text('text', 'blockquote', 'What the guest said', 4), text('title', '.voice__name', 'Guest name'), text('from', '.voice__from', 'Kind of stay and where they are from')],
+      images: [],
+    },
+  },
+  journal: {
+    label: 'Blog & News',
+    texts: [text('title', '#journal .head h2', 'Section title'), text('lede', '#journal .head__lede', 'Introduction', 2)],
+    list: {
+      one: 'entry', box: '#posts', item: 'article', template: 0,
+      texts: [text('tag', '.post__tag', 'Topic or date'), text('title', 'h3', 'Title'), text('text', '.post__text', 'Text', 5)],
+      images: [image('img', 'img', 'Photo')],
+    },
+  },
 };
 
 const readText = (el) => ({ en: el.textContent.trim(), es: el.dataset.es ?? null });
