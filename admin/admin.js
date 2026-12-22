@@ -1,8 +1,8 @@
 // Panel de administración de Nikan Ká: consultas, calendario, contenido del sitio y ajustes.
 // Todo el texto que viene de fuera (consultas, contenido) se pinta con textContent, nunca como HTML.
-import * as store from '../js/store.js?v=5';
-import { toSpanish } from '../js/translate.js?v=5';
-import { SCHEMA, VERSION, readContent, srcOf, today, addDays, overlaps, fmtDay, fmtRange, monthGrid } from '../js/content.js?v=5';
+import * as store from '../js/store.js?v=6';
+import { toSpanish } from '../js/translate.js?v=6';
+import { SCHEMA, VERSION, readContent, srcOf, today, addDays, overlaps, fmtDay, fmtRange, monthGrid } from '../js/content.js?v=6';
 
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];

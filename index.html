@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="assets/img/hero-lilypond.webp">
-<link rel="stylesheet" href="css/styles.css?v=5">
+<link rel="stylesheet" href="css/styles.css?v=6">
 <!-- El inicio se anima al cargar; si el script no llega, a los 5 s se muestra igual. -->
 <script>document.documentElement.classList.add('js');setTimeout(function(){document.documentElement.classList.add('is-ready')},5000);</script>
 <script type="importmap">
@@ -302,7 +302,28 @@
     <div class="find" id="find">
       <h3 data-es="A hora y media de la Ciudad de México">An hour and a half from Mexico City</h3>
       <address>Calle de los Doctores 25, Lomas de Jiutepec, Jiutepec, Morelos, México, 62550</address>
-      <p><span data-es="Hay traslados a sus aeropuertos.">Transfers available to its airports.</span> <a class="link" href="https://www.google.com/maps/search/?api=1&amp;query=Calle+de+los+Doctores+25%2C+Lomas+de+Jiutepec%2C+62550+Jiutepec%2C+Morelos" target="_blank" rel="noopener" data-es="Abrir el mapa">Open the map</a></p>
+      <p data-es="Hay traslados a sus aeropuertos.">Transfers available to its airports.</p>
+      <!-- El mapa ilustrado (js/facts.js) queda a la vista; al tocarlo se abre Google Maps. -->
+      <a class="find__map" href="https://www.google.com/maps/search/?api=1&amp;query=Calle+de+los+Doctores+25%2C+Lomas+de+Jiutepec%2C+62550+Jiutepec%2C+Morelos" target="_blank" rel="noopener">
+        <span class="find__art" aria-hidden="true">
+          <svg viewBox="0 0 600 440">
+            <g class="fm-art"></g>
+          <g class="fm-labels">
+            <text class="fm-city" x="274" y="41" data-es="Ciudad de México">Mexico City</text>
+            <text x="193" y="342" text-anchor="end">Cuernavaca</text>
+            <text x="290" y="306">Tepoztlán</text>
+            <text x="500" y="196" text-anchor="end">Iztaccíhuatl</text>
+            <text x="530" y="324" text-anchor="middle">Popocatépetl</text>
+            <text x="60" y="316" text-anchor="middle">Malinalco</text>
+            <text x="158" y="423" text-anchor="end">Xochicalco</text>
+            <text x="190" y="169" text-anchor="middle">Ajusco</text><text x="366" y="405">Cuautla</text><text x="520" y="406" text-anchor="middle">20 km</text>
+            <text class="fm-km" x="266" y="216">84 km</text>
+            <text class="fm-here" x="250" y="380">Nikan Ká</text>
+          </g>
+          </svg>
+        </span>
+        <span class="btn" data-es="Abrir en Google Maps">Open in Google Maps</span>
+      </a>
     </div>
   </section>
 </main>
@@ -386,6 +407,6 @@
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
-<script type="module" src="js/main.js?v=5"></script>
+<script type="module" src="js/main.js?v=6"></script>
 </body>
 </html>

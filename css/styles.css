@@ -207,7 +207,7 @@ html { scrollbar-gutter: stable; } /* abrir un álbum no mueve la página */
 .facts .fact__art { order: -1; width: 100%; max-width: none; margin: 0; container-type: inline-size; }
 .fact__u { font-size: .5em; margin-left: .22em; }
 .fact__art > svg { display: block; width: 100%; height: auto; border-radius: .7rem; }
-.fact__art .draw { stroke-dasharray: 1; }
+.fact__art .draw, .find__art .draw { stroke-dasharray: 1; }
 #fact-rooms .fact__art > svg { background: #F4E9CF; }
 #fact-garden .fact__art > svg { background: #BFD39A; }
 #fact-route .fact__art > svg { background: #EAE3C5; }
@@ -325,7 +325,11 @@ dialog { color: var(--cream); border: 0; padding: 0; }
 .booking { max-width: 68rem; margin-inline: auto; }
 .find { display: grid; justify-items: center; gap: .5rem; max-width: 60rem; margin: clamp(1.8rem, 5vh, 3rem) auto 0; padding-top: clamp(1.6rem, 4vh, 2.4rem); border-top: 1px solid var(--line); }
 .find p, .find address { color: var(--muted); }
-.find .link { color: var(--ink); }
+.find__map { display: grid; justify-items: center; gap: 1.2rem; width: min(100%, 40rem); margin-top: 1rem; color: var(--ink); text-decoration: none; }
+.find__art { display: block; width: 100%; overflow: hidden; border-radius: .7rem; background: #EAE3C5; container-type: inline-size; }
+.find__art > svg { display: block; width: 100%; height: auto; transition: transform .8s cubic-bezier(.2, .7, .2, 1); }
+.find__map:hover .btn { background: color-mix(in srgb, currentColor 12%, transparent); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .find__map:hover .find__art > svg { transform: scale(1.025); } }
 .booking { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; align-items: stretch; border: 1px solid var(--ink); border-radius: 1.2rem; overflow: hidden; background: color-mix(in srgb, var(--cream) 55%, transparent); }
 .booking label { display: grid; gap: .25rem; align-content: start; padding: 1rem 1.3rem; border-right: 1px solid var(--line); border-top: 1px solid var(--line); margin-top: -1px; }
 .booking label:nth-of-type(4), .booking label:nth-of-type(7) { border-right: 0; }

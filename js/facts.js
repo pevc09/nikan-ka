@@ -379,9 +379,9 @@ function buildGarden(svg) {
 
 // ───────────── 1.5 h desde CDMX: mapa con relieve y carreteras reales ─────────────
 // Proyección: lon −99.60…−98.52 → x 0…600, lat 19.51…18.76 → y 0…440 (unos 5.3 px por km).
-function buildMap(svg) {
+function buildMap(svg, grid) {
   const art = $('.fm-art', svg), defs = h('defs', {}, art);
-  const pat = h('pattern', { id: 'fm-grid', width: 7, height: 7, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(14)' }, defs);
+  const pat = h('pattern', { id: grid, width: 7, height: 7, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(14)' }, defs);
   h('path', { d: 'M0 0H7M0 0V7', fill: 'none', stroke: '#B08A6C', 'stroke-width': 0.9 }, pat);
 
   // Relieve: una capa por franja de altitud, de los valles cálidos a la nieve de los volcanes.
@@ -393,7 +393,7 @@ function buildMap(svg) {
   ['M176-5C172 40 186 92 222 118 244 136 258 160 284 164 320 168 352 150 372 122 388 96 390 40 384-5Z',
     'M186 330C196 320 214 324 224 338 236 352 246 366 240 382 232 394 212 392 204 378 196 364 182 346 186 330Z'].forEach((d) => {
     h('path', { class: 'fm-land', d, fill: '#D9B79A', opacity: 0.6 }, art);
-    h('path', { class: 'fm-land', d, fill: 'url(#fm-grid)', opacity: 0.75 }, art);
+    h('path', { class: 'fm-land', d, fill: `url(#${grid})`, opacity: 0.75 }, art);
   });
   // Agua: Texcoco, Xochimilco y las lagunas de Zempoala.
   [[352, 30, 14, 9, 0], [290, 143, 12, 4, -15], [156, 269, 3.5, 3.5, 0], [163, 275, 3, 3, 0]].forEach(([cx, cy, rx, ry, r]) => h('ellipse', { class: 'fm-land', cx, cy, rx, ry, fill: '#6FB3B5', stroke: '#4F979B', 'stroke-width': 0.7, transform: `rotate(${r} ${cx} ${cy})` }, art));
@@ -434,11 +434,29 @@ function buildMap(svg) {
   h('path', { d: 'M566 21 571 40 566 36 561 40Z', fill: '#14302E' }, key);
 }
 
-/** Genera las tres ilustraciones (una sola vez). */
+/** Genera las ilustraciones (una sola vez): los tres datos y el mapa grande de «cómo llegar». */
 export function buildFacts() {
   buildRooms($('#fact-rooms svg'));
   buildGarden($('#fact-garden svg'));
-  buildMap($('#fact-route svg'));
+  buildMap($('#fact-route svg'), 'fm-grid');
+  buildMap($('#find svg'), 'fm-grid-find');
+}
+
+/** El mapa se levanta por franjas y un punto recorre la carretera hasta Nikan Ká. */
+function travel(tl, row) {
+  const road = $('.fm-route', row), dot = $('.fm-dot', row), len = road.getTotalLength(), p = { t: 0 };
+  const place = () => { const pt = road.getPointAtLength(len * p.t); gsap.set(dot, { x: pt.x, y: pt.y }); };
+  tl.from($$('.fm-band', row), { opacity: 0, duration: 0.1, stagger: 0.012 }, 0)
+    .from($$('.fm-land', row), { opacity: 0, duration: 0.14, stagger: 0.012 }, 0.1)
+    .from($$('.fm-labels text:not(.fm-here):not(.fm-km)', row), { opacity: 0, duration: 0.12, stagger: 0.02 }, 0.14)
+    .fromTo(road, { strokeDashoffset: 1 }, { strokeDashoffset: 0, autoRound: false, duration: 0.66 }, 0.2)
+    .to(p, { t: 1, duration: 0.66, onUpdate: place }, 0.2)
+    .fromTo(dot, { opacity: 0 }, { opacity: 1, duration: 0.04 }, 0.2)
+    .to(dot, { opacity: 0, duration: 0.05 }, 0.85)
+    .from($('.fm-km', row), { opacity: 0, duration: 0.1 }, 0.52)
+    .from($('.fm-star', row), { scale: 0, rotate: -120, svgOrigin: HERE.join(' '), duration: 0.13, ease: 'back.out(2)' }, 0.84)
+    .from($('.fm-here', row), { opacity: 0, duration: 0.1 }, 0.9);
+  place();
 }
 
 /** Liga cada ilustración y su número al scroll. Devuelve la función que restaura los números. */
@@ -493,21 +511,15 @@ export function animateFacts(sound) {
   }, { enter: () => sound.drop() });
 
   fact('#fact-route', (tl, row, count) => {
-    const road = $('.fm-route', row), dot = $('.fm-dot', row), len = road.getTotalLength(), p = { t: 0 };
-    const place = () => { const pt = road.getPointAtLength(len * p.t); gsap.set(dot, { x: pt.x, y: pt.y }); };
-    tl.from($$('.fm-band', row), { opacity: 0, duration: 0.1, stagger: 0.012 }, 0)
-      .from($$('.fm-land', row), { opacity: 0, duration: 0.14, stagger: 0.012 }, 0.1)
-      .from($$('.fm-labels text:not(.fm-here):not(.fm-km)', row), { opacity: 0, duration: 0.12, stagger: 0.02 }, 0.14)
-      .fromTo(road, { strokeDashoffset: 1 }, drawn(0.66), 0.2)
-      .to(p, { t: 1, duration: 0.66, onUpdate: place }, 0.2)
-      .fromTo(dot, { opacity: 0 }, { opacity: 1, duration: 0.04 }, 0.2)
-      .to(dot, { opacity: 0, duration: 0.05 }, 0.85)
-      .from($('.fm-km', row), { opacity: 0, duration: 0.1 }, 0.52)
-      .from($('.fm-star', row), { scale: 0, rotate: -120, svgOrigin: HERE.join(' '), duration: 0.13, ease: 'back.out(2)' }, 0.84)
-      .from($('.fm-here', row), { opacity: 0, duration: 0.1 }, 0.9);
+    travel(tl, row);
     count(0.2, 0.66);
-    place();
   }, { leave: () => sound.bowl(293.66, 0.16, 0.3) });
+
+  // El mapa grande, al final de la página, hace el mismo viaje cuando se llega a él.
+  const find = $('#find .find__art');
+  const trip = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: find, start: 'top 72%', once: true }, onComplete: () => sound.bowl(293.66, 0.16, 0.3) });
+  trip.timeScale(0.32);
+  travel(trip, find);
 
   return () => resets.forEach((fn) => fn());
 }

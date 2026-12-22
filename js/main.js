@@ -1,12 +1,12 @@
 // Nikan Ká — un día, del amanecer a la noche.
 // Cada bloque con clase .scene declara su hora, su paleta (data-theme) y su
 // ambiente sonoro (data-amb). Al entrar en pantalla, la página entera cambia con él.
-import { Soundscape } from './audio.js?v=5';
-import { buildFacts, animateFacts } from './facts.js?v=5';
-import { publicData, sendInquiry, sendComment } from './store.js?v=5';
-import { applyContent, overlaps, fmtRange, monthGrid, today as todayISO } from './content.js?v=5';
-import { initAlbums } from './albums.js?v=5';
-import { initCommunity } from './community.js?v=5';
+import { Soundscape } from './audio.js?v=6';
+import { buildFacts, animateFacts } from './facts.js?v=6';
+import { publicData, sendInquiry, sendComment } from './store.js?v=6';
+import { applyContent, overlaps, fmtRange, monthGrid, today as todayISO } from './content.js?v=6';
+import { initAlbums } from './albums.js?v=6';
+import { initCommunity } from './community.js?v=6';
 
 const { gsap, ScrollTrigger, SplitText } = window;
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -376,7 +376,7 @@ async function start() {
   initHero();
   setScene($('#top'));
   try {
-    const gl = await import('./gl.js?v=5');
+    const gl = await import('./gl.js?v=6');
     gl.initAtmosphere($('#atmos'), air, { still: reduce });
     if (!reduce) gl.initHeroWater($('.hero__gl'), $('.hero__media img'), $('.hero'));
   } catch (err) {
