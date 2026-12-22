@@ -8,6 +8,8 @@ import { applyContent, overlaps, fmtRange, monthGrid, today as todayISO } from '
 
 const { gsap, ScrollTrigger, SplitText } = window;
 gsap.registerPlugin(ScrollTrigger, SplitText);
+// En móviles, la barra de direcciones que aparece y desaparece no debe recalcular (y sacudir) el recorrido.
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 // Lo que se edita en el panel (textos, fotos, listas) se aplica antes de traducir o animar nada.
 const site = await publicData();
@@ -51,7 +53,6 @@ const AIR = {
 };
 const air = { day: 0.7, night: 0, ember: 0 };
 let current = null;
-let entered = false;
 
 const parseMix = (str = '') => Object.fromEntries(str.split(',').filter(Boolean).map((p) => { const [k, v] = p.split(':'); return [k.trim(), parseFloat(v)]; }));
 
@@ -68,7 +69,7 @@ function setScene(el) {
   gsap.to(air, { day: a.day || 0, night: a.night || 0, ember: parseFloat(el.dataset.ember) || 0, duration: 1.8, ease: 'sine.inOut', overwrite: true });
   root.style.setProperty('--eye', (a.night || 0) > 0.5 ? 0.08 : 1); // el ojo de la estrella se cierra de noche
   sound.scene(parseMix(el.dataset.amb));
-  if (entered && el.dataset.foley) sound.play(el.dataset.foley);
+  if (el.dataset.foley) sound.play(el.dataset.foley);
 }
 
 // ───────────── reloj ─────────────
@@ -129,7 +130,7 @@ function initScroll() {
   };
 
   // Recorrido horizontal de los espacios (sólo en pantallas anchas y con movimiento permitido).
-  mm.add('(min-width: 900px) and (prefers-reduced-motion: no-preference)', () => {
+  mm.add('(min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)', () => {
     const track = $('.spaces__track');
     const dist = () => Math.max(0, track.scrollWidth - innerWidth);
     const nearest = () => {
@@ -142,7 +143,8 @@ function initScroll() {
     const tween = gsap.to(track, {
       x: () => -dist(), ease: 'none',
       onUpdate: () => spacesTrigger && spacesTrigger.isActive && nearest(), // sigue al movimiento suavizado, no al scroll
-      scrollTrigger: { trigger: '#spaces', pin: true, scrub: 0.8, start: 'top top', end: () => '+=' + dist(), invalidateOnRefresh: true, onToggle: (s) => s.isActive && nearest() },
+      // scrub directo: el recorrido va pegado al scroll. Con retardo, la sección se soltaba mientras las fotos seguían deslizándose.
+      scrollTrigger: { trigger: '#spaces', pin: true, scrub: true, anticipatePin: 1, start: 'top top', end: () => '+=' + dist(), invalidateOnRefresh: true, onToggle: (s) => s.isActive && nearest() },
     });
     spacesTrigger = tween.scrollTrigger;
     ScrollTrigger.create({ trigger: '#spaces', start: 'top 55%', end: 'top top', onEnter: () => setScene(panels[0]) });
@@ -151,7 +153,7 @@ function initScroll() {
     });
     return () => { spacesTrigger = null; nearestSpace = null; };
   });
-  mm.add('(max-width: 899px), (prefers-reduced-motion: reduce)', () => { panels.forEach(sceneTrigger); });
+  mm.add('(max-width: 899px), (max-height: 559px), (prefers-reduced-motion: reduce)', () => { panels.forEach(sceneTrigger); });
 
   // Las fotos del recorrido se piden antes de llegar, para que no entren en blanco.
   new IntersectionObserver((entries, io) => {
@@ -210,14 +212,52 @@ function initScroll() {
 // ───────────── interacciones ─────────────
 function initUI() {
   // Sonido
-  const sBtn = $('#sound-toggle');
-  const paint = () => { sBtn.setAttribute('aria-pressed', String(sound.on)); sBtn.setAttribute('aria-label', sound.on ? TEXT.soundOn : TEXT.soundOff); };
-  sBtn.addEventListener('click', async () => { if (sound.on) sound.disable(); else { await sound.enable(); sound.bowl(220, 0.25); } paint(); });
+  // El sitio abre con el sonido encendido; el botón de arriba lo apaga y la elección se recuerda.
+  // Los navegadores sólo dejan sonar tras un gesto del visitante (clic, toque o tecla; el scroll no cuenta):
+  // se intenta al cargar y, si está bloqueado, arranca con el primer gesto.
+  const sBtn = $('#sound-toggle'), hint = $('#sound-hint');
+  let wantSound = true, greeted = false;
+  try { wantSound = localStorage.getItem('nk-sound') !== 'off'; } catch { /* sin almacenamiento */ }
+  const paint = () => {
+    sBtn.setAttribute('aria-pressed', String(wantSound));
+    sBtn.setAttribute('aria-label', wantSound ? TEXT.soundOn : TEXT.soundOff);
+    sBtn.classList.toggle('is-waiting', wantSound && !sound.on);
+    if (hint && (!wantSound || sound.on)) hint.classList.add('is-off');
+  };
+  const wake = () => {
+    if (!wantSound || sound.on) return;
+    sound.enable().then(() => {
+      if (!wantSound) return sound.disable();
+      if (!greeted) { greeted = true; sound.bowl(146.83, 0.5); sound.bowl(220, 0.22, 0.3); }
+      paint();
+    }).catch(() => { /* audio no disponible: la página sigue en silencio */ });
+  };
+  sBtn.addEventListener('click', () => {
+    wantSound = !wantSound;
+    try { localStorage.setItem('nk-sound', wantSound ? 'on' : 'off'); } catch { /* nada */ }
+    if (wantSound) wake(); else sound.disable();
+    paint();
+  });
+  ['pointerdown', 'pointerup', 'keydown', 'touchend', 'click'].forEach((ev) => addEventListener(ev, wake, { passive: true, capture: true }));
+  wake();
   paint();
+  // Si a los dos segundos el navegador sigue sin dejar sonar, un aviso discreto dice cómo oírlo.
+  setTimeout(() => { if (hint && wantSound && !sound.on) { hint.hidden = false; setTimeout(() => hint.classList.add('is-off'), 9000); } }, 2000);
   document.addEventListener('visibilitychange', () => sound.hush(document.hidden));
   // En móviles el audio puede quedar en pausa al volver a la pestaña: cualquier toque lo reanuda.
   ['touchend', 'click'].forEach((ev) => addEventListener(ev, () => { if (sound.on && sound.ctx && sound.ctx.state !== 'running') sound.ctx.resume(); }, { passive: true }));
-  window.__paintSound = paint;
+
+  // Enlaces internos: se deslizan hasta su apartado. Los espacios, que quedan fijos durante su recorrido, usan el inicio de ese recorrido.
+  const topOf = (el) => (el.id === 'top' ? 0 : el.id === 'spaces' && spacesTrigger ? spacesTrigger.start : el.getBoundingClientRect().top + scrollY);
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#"]:not(.skip)');
+    const target = a && a.hash.length > 1 && document.getElementById(a.hash.slice(1));
+    if (!target) return;
+    e.preventDefault();
+    scrollTo({ top: topOf(target), behavior: reduce ? 'auto' : 'smooth' });
+    history.replaceState(null, '', a.hash);
+  });
+  window.__topOf = topOf;
 
   // Menú en pantallas pequeñas
   const mBtn = $('#menu-toggle'), links = $('#nav-links'), nav = $('#nav');
@@ -349,53 +389,30 @@ function initUI() {
   $('#news').addEventListener('submit', (e) => { e.preventDefault(); $('.news__note').textContent = TEXT.news; });
 }
 
-// ───────────── umbral de entrada ─────────────
+// ───────────── entrada ─────────────
+// Sin pantalla previa: la página abre en el inicio y el título se compone al cargar.
 let heroGL = null;
-function initGate() {
-  const gate = $('#gate');
+function initIntro() {
   history.scrollRestoration = 'manual';
   scrollTo(0, 0);
-  document.body.classList.add('is-locked');
   root.classList.add('on-hero');
-
+  const old = $('#gate'); // una copia en caché del HTML anterior aún trae la pantalla de entrada
+  if (old) old.remove();
   const title = SplitText.create('.hero__title', { type: 'chars', charsClass: 'char' });
-  if (!reduce) {
-    gsap.set(title.chars, { yPercent: 45, autoAlpha: 0 });
-    gsap.set(['.hero__tag', '.hero__lede', '.hero__cue', '.nav'], { autoAlpha: 0 });
-    gsap.timeline({ defaults: { ease: 'power2.out' } })
-      .to('.gate__star .draw', { strokeDashoffset: 0, autoRound: false, duration: 1.5, stagger: 0.18, ease: 'power2.inOut' })
-      .to('.gate__dots circle', { opacity: 1, duration: 0.3, stagger: 0.05 }, '-=0.7')
-      .to('.gate__pupil', { opacity: 1, duration: 0.3 }, '-=0.3')
-      .to('.gate__name', { opacity: 1, duration: 0.9 }, '-=0.5')
-      .to(['.gate__line', '.gate__actions'], { opacity: 1, duration: 0.7, stagger: 0.15 }, '-=0.4');
-  }
-  $('[data-enter="sound"]').focus({ preventScroll: true });
-
-  const enter = async (withSound) => {
-    if (entered) return;
-    entered = true;
-    if (withSound) {
-      try { await sound.enable(); sound.bowl(146.83, 0.5); sound.bowl(220, 0.22, 0.3); } catch { /* audio bloqueado: seguimos en silencio */ }
-      window.__paintSound();
-    }
-    const done = () => { gate.remove(); document.body.classList.remove('is-locked'); };
-    gate.classList.add('is-out');
-    if (reduce) return done();
-    gsap.timeline({ defaults: { ease: 'power3.out' } })
-      .to('.gate > *', { autoAlpha: 0, y: -16, duration: 0.5, stagger: 0.04, ease: 'power2.in' })
-      .to(gate, { clipPath: 'inset(0 0 100% 0)', duration: 1.2, ease: 'power3.inOut' }, '-=0.1')
-      .fromTo('.hero__media', { scale: 1.18 }, { scale: 1, duration: 2.6, ease: 'power2.out' }, '<')
-      .to(title.chars, { yPercent: 0, autoAlpha: 1, duration: 1.3, stagger: 0.07 }, '-=1.9')
-      .to(['.hero__tag', '.hero__lede', '.nav', '.hero__cue'], { autoAlpha: 1, duration: 1, stagger: 0.12 }, '-=1')
-      .add(done, '-=1.4');
-  };
-  gate.style.clipPath = 'inset(0 0 0% 0)';
-  $$('[data-enter]').forEach((b) => b.addEventListener('click', () => enter(b.dataset.enter === 'sound')));
+  if (reduce) return root.classList.add('is-ready');
+  gsap.set(title.chars, { yPercent: 45, autoAlpha: 0 });
+  gsap.set(['.hero__tag', '.hero__lede', '.hero__cue', '.nav'], { autoAlpha: 0 });
+  root.classList.add('is-ready');
+  gsap.timeline({ defaults: { ease: 'power3.out' } })
+    .fromTo('.hero__media', { scale: 1.18 }, { scale: 1, duration: 2.6, ease: 'power2.out' })
+    .to(title.chars, { yPercent: 0, autoAlpha: 1, duration: 1.3, stagger: 0.07 }, 0.25)
+    .to('.nav', { autoAlpha: 1, duration: 0.9 }, 0.4)
+    .to(['.hero__tag', '.hero__lede', '.hero__cue'], { autoAlpha: 1, duration: 1, stagger: 0.12 }, 0.9);
 }
 
 // ───────────── arranque ─────────────
 async function start() {
-  initGate();
+  initIntro();
   initUI();
   setScene($('#top'));
   try {
@@ -405,7 +422,12 @@ async function start() {
   } catch (err) {
     console.warn('WebGL no disponible; la página sigue sin la capa de atmósfera.', err);
   }
-  const go = () => initScroll();
+  const go = () => {
+    initScroll();
+    // Si la dirección trae un apartado (#reserve…), se abre ahí.
+    const target = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    if (target) scrollTo(0, window.__topOf(target));
+  };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); else go();
 }
 start();

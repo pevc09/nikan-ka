@@ -30,7 +30,9 @@
 :root[data-theme="predawn"] { --bg: #0D242C; --ink: #E9E3D1; --accent: #EDB98F; }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+/* Sin scroll-behavior: smooth: descoloca las medidas de ScrollTrigger. Los enlaces internos se deslizan desde main.js. */
+html { -webkit-text-size-adjust: 100%; }
+.js:not(.is-ready) .hero__copy, .js:not(.is-ready) .hero__cue, .js:not(.is-ready) .nav { visibility: hidden; }
 body {
   margin: 0;
   background: var(--bg);
@@ -94,28 +96,6 @@ p { max-width: 62ch; text-wrap: pretty; }
 .link { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: .3em; text-decoration-thickness: 1px; transition: text-underline-offset .3s; }
 .link:hover { text-underline-offset: .5em; }
 
-/* ───────── Umbral ───────── */
-.gate {
-  position: fixed; inset: 0; z-index: 100;
-  display: grid; place-content: center; justify-items: center; gap: 1.1rem;
-  padding: 2rem; text-align: center;
-  color: #E9E3D1;
-  --accent: #F29B62; --bg: #06151A;
-  /* --k es el ancho con que se pinta la foto (cover); el óvalo oscuro se mide con él para caer siempre sobre su centro. */
-  --k: max(100vw, 177.7svh);
-  background:
-    radial-gradient(ellipse calc(var(--k) * .27) calc(var(--k) * .33) at 50% calc(50% + var(--k) * .045), #06151A 47%, rgba(6, 21, 26, .93) 58%, rgba(6, 21, 26, .74) 76%, rgba(6, 21, 26, .52) 100%),
-    url("../assets/img/firepit-night.webp") center / cover no-repeat #06151A;
-}
-.gate__star { width: clamp(7rem, 18vw, 11rem); color: var(--copper); margin-bottom: .6rem; }
-.gate__star .draw { stroke-dasharray: 1; stroke-dashoffset: 1; }
-.gate__pupil, .gate__dots circle { opacity: 0; }
-.gate__name { font: 400 clamp(2.4rem, 7vw, 4.2rem)/1 var(--font-display); letter-spacing: .14em; text-transform: uppercase; padding-left: .14em; }
-.gate__line { color: color-mix(in srgb, #E9E3D1 72%, transparent); max-width: 30ch; }
-.gate__actions { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: center; margin-top: 1.4rem; }
-.gate__name, .gate__line, .gate__actions { opacity: 0; }
-.gate.is-out { pointer-events: none; }
-
 /* ───────── Navegación ───────── */
 .nav {
   position: fixed; inset: 0 0 auto 0; z-index: 50;
@@ -150,6 +130,9 @@ p { max-width: 62ch; text-wrap: pretty; }
 .bars { display: flex; align-items: center; gap: 2px; height: 14px; }
 .bars i { width: 2px; height: 3px; background: currentColor; border-radius: 1px; }
 [aria-pressed="true"] .bars i { animation: bar 1.1s ease-in-out infinite; }
+.tool.is-waiting .bars i { animation-play-state: paused; opacity: .55; }
+.sound-hint { position: absolute; right: var(--gutter); top: calc(100% + .1rem); font-size: .82rem; padding: .35rem .8rem; border-radius: 99px; background: color-mix(in srgb, #06151A 62%, transparent); color: var(--cream); pointer-events: none; transition: opacity .6s; }
+.sound-hint.is-off { opacity: 0; }
 .bars i:nth-child(2) { animation-delay: -.35s; } .bars i:nth-child(3) { animation-delay: -.7s; } .bars i:nth-child(4) { animation-delay: -.2s; }
 @keyframes bar { 0%, 100% { height: 3px; } 50% { height: 14px; } }
 
@@ -248,26 +231,38 @@ p { max-width: 62ch; text-wrap: pretty; }
 
 /* ───────── Espacios (recorrido horizontal) ───────── */
 .spaces { position: relative; }
-.spaces__track { display: flex; align-items: center; gap: clamp(4rem, 9vw, 11rem); padding: 0 var(--gutter); height: 100svh; min-height: 40rem; width: max-content; will-change: transform; }
+/* El recorrido deja libre la franja del menú y sus medidas siguen el alto de la pantalla, para que nada quede debajo del menú ni se corte abajo. */
+.spaces__track { display: flex; align-items: center; gap: clamp(4rem, 9vw, 11rem); padding: 5rem var(--gutter) 1.5rem; height: 100svh; width: max-content; will-change: transform; }
 .spaces__intro { width: min(30rem, 80vw); display: grid; gap: 1.4rem; }
 .spaces__intro p { color: var(--muted); font-size: 1.15em; }
 .space { display: grid; grid-template-columns: auto minmax(16rem, 24rem); gap: clamp(1.5rem, 3.5vw, 4rem); align-items: center; }
-.space__big { height: min(64vh, 40rem); aspect-ratio: 3 / 2; border-radius: 4px; overflow: hidden; }
-.space--tall .space__big { aspect-ratio: 2 / 3; height: min(72vh, 44rem); }
+.space__big { height: min(64svh, 100svh - 12rem, 40rem); aspect-ratio: 3 / 2; border-radius: 4px; overflow: hidden; }
+.space--tall .space__big { aspect-ratio: 2 / 3; height: min(72svh, 100svh - 9rem, 44rem); }
 .space__big img { transform: scale(1.12); }
 .space__copy { display: grid; gap: 1rem; }
 .space__copy p:not(.time) { color: var(--muted); }
-.space__arch { width: clamp(8.5rem, 11vw, 11rem); aspect-ratio: 3 / 4.2; margin-top: 1rem; }
-.space:nth-of-type(even) .space__copy { align-self: end; padding-bottom: 6vh; }
-.space:nth-of-type(odd) .space__copy { align-self: start; padding-top: 10vh; }
+.space__arch { width: min(clamp(8.5rem, 11vw, 11rem), 18.5svh); aspect-ratio: 3 / 4.2; margin-top: 1rem; }
+.space:nth-of-type(even) .space__copy { align-self: end; padding-bottom: 5svh; }
+.space:nth-of-type(odd) .space__copy { align-self: start; padding-top: 7svh; }
 .space--fire { grid-template-columns: auto minmax(16rem, 24rem); padding-right: 12vw; }
-.space__ring { width: min(62vh, 34rem); aspect-ratio: 1; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ember) 50%, transparent), 0 0 120px 10px color-mix(in srgb, var(--ember) 38%, transparent); animation: flicker 3.2s ease-in-out infinite; }
+.space__ring { width: min(62svh, 100svh - 12rem, 34rem); aspect-ratio: 1; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ember) 50%, transparent), 0 0 120px 10px color-mix(in srgb, var(--ember) 38%, transparent); animation: flicker 3.2s ease-in-out infinite; }
 .space__ring img { width: 100%; height: 100%; object-fit: cover; }
 .space--fire .space__copy { align-self: center; padding: 0; }
 @keyframes flicker { 0%, 100% { box-shadow: 0 0 0 1px rgba(240, 112, 58, .5), 0 0 120px 10px rgba(240, 112, 58, .34); } 38% { box-shadow: 0 0 0 1px rgba(240, 112, 58, .55), 0 0 150px 22px rgba(240, 112, 58, .46); } 61% { box-shadow: 0 0 0 1px rgba(240, 112, 58, .45), 0 0 100px 6px rgba(240, 112, 58, .28); } }
 
 /* ───────── Cita ───────── */
-.quote { min-height: 100svh; display: grid; place-content: center; justify-items: center; gap: 2.5rem; padding: 6rem var(--gutter); text-align: center; }
+.quote { position: relative; overflow: hidden; min-height: 100svh; display: grid; place-content: center; justify-items: center; gap: 2.5rem; padding: 6rem var(--gutter); text-align: center; color: #EFE9D8; }
+.quote > * { position: relative; }
+/* La foto se pinta como «cover» con unidades del contenedor: así el óvalo oscuro se mide sobre la propia foto y cae siempre encima de su centro. */
+.quote > .quote__bg { position: absolute; inset: 0; container-type: size; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent); }
+.quote__bg i { position: absolute; left: 50%; top: 50%; width: max(100cqw, 177.7cqh); aspect-ratio: 2000 / 1126; transform: translate(-50%, -50%);
+  background:
+    radial-gradient(ellipse 30% 62% at 50% 57%, #06151A 46%, rgba(6, 21, 26, .93) 58%, rgba(6, 21, 26, .8) 78%, rgba(6, 21, 26, .62) 100%),
+    url("../assets/img/firepit-night.webp") center / 100% 100% no-repeat #06151A; }
+/* En vertical el centro de la foto es casi todo logotipo: se muestra el arco izquierdo de sillas y órganos, con un velo parejo. */
+@media (max-aspect-ratio: 1/1) {
+  .quote__bg i { left: 0; transform: translate(-9%, -50%); background: linear-gradient(rgba(6, 21, 26, .5), rgba(6, 21, 26, .74)), url("../assets/img/firepit-night.webp") center / 100% 100% no-repeat #06151A; }
+}
 .quote__star { width: 5rem; color: var(--accent); --eye: .08; }
 .quote blockquote { font: 400 clamp(1.9rem, 1rem + 3.8vw, 4.6rem)/1.12 var(--font-display); max-width: 20em; text-wrap: balance; }
 .quote .word { display: inline-block; }
@@ -434,7 +429,8 @@ p { max-width: 62ch; text-wrap: pretty; }
   .table__main, .table__copy { grid-column: 1 / -1; }
   .table__arch { grid-column: 1 / 7; }
   .table__small { grid-column: 7 / 13; margin-top: 4rem; }
-  .spaces__track { flex-direction: column; align-items: stretch; width: auto; height: auto; min-height: 0; gap: 5rem; padding: 5rem var(--gutter); }
+  .spaces__track { flex-direction: column; align-items: stretch; width: auto; height: auto; gap: 5rem; padding: 5rem var(--gutter); }
+  .space__arch { width: clamp(8.5rem, 11vw, 11rem); }
   .space, .space--fire { grid-template-columns: 1fr; padding-right: 0; }
   .space__big, .space--tall .space__big { height: auto; width: 100%; }
   .space--tall .space__big { aspect-ratio: 4 / 5; }
@@ -459,8 +455,17 @@ p { max-width: 62ch; text-wrap: pretty; }
   .footer__cols { grid-template-columns: 1fr 1fr; }
   .news { grid-column: 1 / -1; }
 }
+@media (min-width: 900px) and (max-height: 559.98px) {
+  .spaces__track { flex-direction: column; align-items: stretch; width: auto; height: auto; gap: 5rem; padding: 5rem var(--gutter); }
+  .space, .space--fire { padding-right: 0; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .space__big, .space--tall .space__big { height: auto; width: 100%; aspect-ratio: 3 / 2; }
+  .space__arch { width: 8.5rem; }
+  .space:nth-of-type(n) .space__copy { padding: 0; align-self: center; }
+  .space__ring { width: min(100%, 20rem); justify-self: center; }
+}
 @media (max-width: 640px) {
   .nav__reserve { display: none; }
+  .sound-hint { right: auto; left: var(--gutter); }
 }
 @media (max-width: 520px) {
   .nav__brand span { display: none; }
@@ -469,9 +474,6 @@ p { max-width: 62ch; text-wrap: pretty; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
   :root { transition: none; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-  .gate__star .draw { stroke-dashoffset: 0; }
-  .gate__pupil, .gate__dots circle, .gate__name, .gate__line, .gate__actions { opacity: 1; }
 }
