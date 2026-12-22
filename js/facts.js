@@ -450,7 +450,8 @@ export function animateFacts(sound) {
     const row = $(id), num = $('[data-count]', row), final = num.textContent;
     const end = parseFloat(num.dataset.count), dec = +num.dataset.dec || 0, c = { v: 0 };
     const show = () => { num.textContent = dec ? c.v.toFixed(dec) : Math.round(c.v).toLocaleString('en-US'); };
-    const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: row, start: 'top 84%', end: 'top 20%', scrub: 0.7, onEnter: enter, onLeave: leave } });
+    const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: row, start: 'top 82%', once: true, onEnter: enter }, onComplete: leave });
+    tl.timeScale(0.36); // unos 2,8 s: se ve completo sin alargar el recorrido
     build(tl, row, (pos, dur, ease = 'none') => tl.to(c, { v: end, duration: dur, ease, onUpdate: show }, pos));
     show();
     resets.push(() => { num.textContent = final; });

@@ -1,0 +1,184 @@
+// Álbumes: cada tarjeta (.card) es la portada de un álbum de fotos y videos.
+// Las fotos se listan en data-album; la portada siempre es la primera.
+import { mediaOf } from './content.js?v=5';
+
+/** Qué se ve en cada foto que solo aparece dentro de un álbum: [inglés, español]. */
+const CAPTIONS = {
+  'yoga-terrace': ['Yoga mats on the covered terrace, open to the garden', 'Tapetes de yoga en la terraza techada, abierta al jardín'],
+  'gym-terrace': ['The exercise terrace in the shade', 'La terraza de ejercicio a la sombra'],
+  gym: ['Exercise room with mats and weights', 'Sala de ejercicio con tapetes y pesas'],
+  'garden-chairs': ['Two chairs in a sunlit corner of the garden', 'Dos sillas en un rincón soleado del jardín'],
+  'torch-ginger': ['A red torch ginger flower', 'Una flor roja de bastón del emperador'],
+  pool: ['The pool at dusk, with the lounge lit above it', 'La alberca al atardecer, con el lounge encendido arriba'],
+  'pool-night': ['The pool lit at night, seen from the terrace', 'La alberca iluminada de noche, desde la terraza'],
+  'pool-serpent': ['A carved stone serpent at the edge of the pool', 'Una serpiente de piedra tallada al borde de la alberca'],
+  'hero-fire': ['The fire pit lit, circled by wooden chairs and organ cactus', 'La fogata encendida, rodeada de sillas de madera y órganos'],
+  'firepit-aerial': ['The ring of chairs from above', 'El círculo de sillas desde arriba'],
+  firepit: ['The fire pit by day', 'La fogata de día'],
+  lilypond: ['Lily pads cover the pond', 'Los nenúfares cubren el estanque'],
+  'statue-seated': ['A seated clay figure among palms', 'Una figura de barro sentada entre palmas'],
+  'clay-cups': ['Carved black clay cups', 'Vasos de barro negro calado'],
+  'clay-vessel': ['A painted clay vessel with a face, against bamboo', 'Una vasija de barro pintada con un rostro, frente al bambú'],
+  'gather-ceremony': ['A night ceremony in the garden', 'Una ceremonia nocturna en el jardín'],
+  temazcal: ['The temazcal at night, with a path of petals', 'El temazcal de noche, con un camino de pétalos'],
+  'temazcal-garden': ['The temazcal among bamboo and palms', 'El temazcal entre bambúes y palmas'],
+  guardian: ['A clay figure watches over the dining terrace', 'Una figura de barro vigila la terraza del comedor'],
+  herbs: ['Fresh herbs from the garden', 'Hierbas frescas del jardín'],
+  airplant: ['An air plant on a tree trunk', 'Una planta aérea sobre un tronco'],
+  jars: ['Jars of chillies and spices', 'Frascos de chiles y especias'],
+  flowers: ['Heliconias and beehive ginger just cut', 'Heliconias y maracas recién cortadas'],
+  'chef-plating': ['Chef Iván Escalante prepares a dish', 'El chef Iván Escalante prepara un plato'],
+  'pan-flame': ['Flames under the pan', 'Llamas bajo el sartén'],
+  molcajete: ['A volcanic stone molcajete', 'Un molcajete de piedra volcánica'],
+  'kitchen-bar': ['The kitchen seen through the flowers', 'La cocina entre las flores'],
+  fountain: ['The lotus fountain, with the temazcal behind it', 'La fuente de loto, con el temazcal al fondo'],
+  'waterfall-idol': ['A stone figure watches over the waterfall', 'Una figura de piedra cuida la cascada'],
+  stela: ['A carved stela among the plants', 'Una estela tallada entre las plantas'],
+  'clay-shelf': ['Clay figures on a shelf', 'Figuras de barro en una repisa'],
+  'dining-long': ['A table for twenty', 'Una mesa para veinte'],
+  dining: ['The table under woven lamps', 'La mesa bajo las lámparas tejidas'],
+  'dining-kitchen': ['The table, beside the open kitchen', 'La mesa, junto a la cocina abierta'],
+  'dining-table': ['The table dressed with tropical flowers', 'La mesa vestida con flores tropicales'],
+  dessert: ['Dessert with mole', 'Postre con mole'],
+  lounge: ['The lounge at night', 'El lounge de noche'],
+  bar: ['The bar and its library', 'El bar y su biblioteca'],
+  masks: ['Painted masks and a lantern', 'Máscaras pintadas y un farol'],
+  'pond-bar': ['The bar above the pond and its waterfall', 'El bar sobre el estanque y su cascada'],
+  cards: ['One card reads: leave room for miracles you cannot explain', 'Una tarjeta dice: deja espacio para milagros que no puedes explicar'],
+  'pond-idol': ['A stone idol overlooks the pond', 'Un ídolo de piedra mira el estanque'],
+  'planter-skulls': ['A clay planter in the garden', 'Una maceta de barro en el jardín'],
+  'svc-cooking': ['A cooking class at the counter', 'Una clase de cocina en la barra'],
+  'room-fuego': ['The Fuego house from outside', 'La casa Fuego por fuera'],
+  'room-tierra': ['The Tierra house from outside', 'La casa Tierra por fuera'],
+  'room-agua': ['The Agua house from outside', 'La casa Agua por fuera'],
+  'fuego-living': ['A living room', 'Una sala'], 'fuego-tv': ['A sitting room with built-in shelves', 'Una sala con libreros'],
+  'fuego-kitchen': ['The full kitchen', 'La cocina completa'], 'fuego-terrace': ['The terrace, open to the garden', 'La terraza, abierta al jardín'],
+  'fuego-suns': ['A table under a wall of suns', 'Una mesa bajo un muro de soles'], 'fuego-bed2': ['A bedroom in warm tones', 'Una recámara en tonos cálidos'],
+  'tierra-bed2': ['A bedroom with a slatted wood wall', 'Una recámara con muro de duelas'], 'tierra-window': ['Desk and window to the garden', 'Escritorio y ventana al jardín'],
+  'tierra-desk': ['A desk facing the trees', 'Un escritorio frente a los árboles'], 'tierra-bath': ['An en-suite bathroom', 'Un baño privado'],
+  'agua-bed': ['A bedroom with its sitting area', 'Una recámara con su sala de estar'], 'agua-window': ['Windows onto the treetops', 'Ventanales hacia las copas de los árboles'],
+  'agua-deck': ['A wooden deck with a hanging chair', 'Una terraza de madera con silla colgante'], 'agua-sofa': ['Armchairs by the bed', 'Sillones junto a la cama'],
+  // galería: aquí el texto es el título de cada foto
+  heliconia: ['Red heliconia and beehive ginger', 'Heliconia roja y maraca amarilla'], 'blue-statue': ['The blue figure among the palms', 'La figura azul entre las palmas'],
+  aerial: ['The sanctuary among the treetops', 'El santuario entre las copas de los árboles'], 'dog-sun': ['A nap in the sun', 'Una siesta al sol'],
+  'waterfall-close': ['Water beneath a stone face', 'Agua bajo un rostro de piedra'], 'mask-stairs': ['Masks along the stairway', 'Máscaras en la escalera'],
+  'spider-lily': ['A spider lily in bloom', 'Un lirio araña en flor'], ducks: ['The ducks, at the top of the waterfall', 'Los patos, en lo alto de la cascada'],
+};
+
+const nameOf = (src) => src.split('/').pop().replace(/\.\w+$/, '').replace(/-poster$/, '');
+const isVideo = (src) => /\.mp4($|\?)/.test(src);
+/** Una portada «algo-poster.webp» es el primer cuadro de assets/video/algo.mp4. */
+const clipOf = (src) => (/-poster\.webp$/.test(src) ? src.replace('/img/', '/video/').replace('-poster.webp', '.mp4') : '');
+const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+const clip = (src) => { const v = el('video'); Object.assign(v, { src, muted: true, loop: true, playsInline: true, preload: 'metadata' }); v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); return v; };
+
+export function initAlbums({ sound, lang, reduce, T }) {
+  const dlg = document.querySelector('#album'), q = (s) => dlg.querySelector(s);
+  const track = q('.album__track'), thumbs = q('.album__thumbs');
+  const caption = (src) => (CAPTIONS[nameOf(src)] || [])[lang === 'es' ? 1 : 0] || '';
+  q('.album__close').setAttribute('aria-label', T.close);
+  q('.album__nav--prev').setAttribute('aria-label', T.before);
+  q('.album__nav--next').setAttribute('aria-label', T.after);
+  let at = 0, captions = null, opener = null;
+
+  /** Fotos de una tarjeta: su portada (o el video de su portada) y las de data-album. */
+  function photosOf(card) {
+    const img = card.querySelector('.shot img');
+    const cover = img ? [{ src: clipOf(img.getAttribute('src')) || img.getAttribute('src'), poster: img.getAttribute('src'), alt: img.alt }] : [];
+    const seen = new Set(cover.map((c) => c.src));
+    const rest = (card.dataset.album || '').split(/\s+/).filter(Boolean).map((t) => ({ src: mediaOf(t) })).filter((m) => !seen.has(m.src));
+    return [...cover, ...rest];
+  }
+
+  const mark = (i) => {
+    at = i;
+    [...thumbs.children].forEach((b, k) => { if (k === i) { b.setAttribute('aria-current', 'true'); b.scrollIntoView({ block: 'nearest', inline: 'center' }); } else b.removeAttribute('aria-current'); });
+    [...track.children].forEach((s, k) => { const v = s.querySelector('video'); if (v) { if (k === i && !reduce) v.play().catch(() => {}); else v.pause(); } });
+    q('.album__nav--prev').disabled = i === 0;
+    q('.album__nav--next').disabled = i === track.children.length - 1;
+    if (captions) q('#album-title').textContent = captions[i];
+  };
+  const show = (i, smooth = true) => {
+    const n = Math.max(0, Math.min(track.children.length - 1, i));
+    track.scrollTo({ left: n * track.clientWidth, behavior: smooth && !reduce ? 'smooth' : 'auto' });
+    mark(n);
+  };
+
+  function open(photos, { title = '', text = '', start = 0, titles = null, foley = '' } = {}) {
+    if (!photos.length) return;
+    opener = document.activeElement;
+    captions = titles;
+    q('#album-title').textContent = titles ? titles[start] : title;
+    q('.album__text').textContent = text;
+    q('.album__text').hidden = !text;
+    track.replaceChildren(...photos.map((p, i) => {
+      const f = el('figure', 'album__slide');
+      const m = isVideo(p.src) ? clip(p.src) : el('img');
+      if (m.tagName === 'IMG') { m.loading = Math.abs(i - start) < 2 ? 'eager' : 'lazy'; m.src = p.src; m.alt = p.alt || caption(p.src) || title; } else { m.setAttribute('aria-label', p.alt || caption(p.src) || title); m.controls = reduce; }
+      f.append(m);
+      return f;
+    }));
+    thumbs.hidden = photos.length < 2;
+    thumbs.replaceChildren(...photos.map((p, i) => {
+      const b = el('button');
+      b.type = 'button';
+      b.setAttribute('aria-label', `${i + 1} / ${photos.length}`);
+      const im = el('img');
+      im.src = isVideo(p.src) ? p.poster || p.src.replace('/video/', '/img/').replace('.mp4', '-poster.webp') : p.src;
+      im.alt = ''; im.loading = 'lazy';
+      b.append(im);
+      b.addEventListener('click', () => show(i));
+      return b;
+    }));
+    dlg.showModal();
+    document.body.classList.add('is-locked');
+    show(start, false);
+    if (foley) sound.play(foley);
+  }
+
+  let t;
+  track.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => { const i = Math.round(track.scrollLeft / track.clientWidth); if (i !== at) { mark(i); sound.knock(0.05); } }, 90); }, { passive: true });
+  q('.album__nav--prev').addEventListener('click', () => show(at - 1));
+  q('.album__nav--next').addEventListener('click', () => show(at + 1));
+  dlg.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') { e.preventDefault(); show(at - 1); } if (e.key === 'ArrowRight') { e.preventDefault(); show(at + 1); } });
+  addEventListener('resize', () => { if (dlg.open) show(at, false); });
+  q('.album__close').addEventListener('click', () => dlg.close());
+  // Tocar fuera de la foto cierra el álbum.
+  dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.classList.contains('album__slide')) dlg.close(); });
+  dlg.addEventListener('close', () => { document.body.classList.remove('is-locked'); track.replaceChildren(); if (opener) opener.focus({ preventScroll: true }); });
+
+  // Cada portada anuncia cuántas fotos guarda; las que tienen video lo reproducen al estar a la vista.
+  const eye = new IntersectionObserver((es) => es.forEach(({ target, isIntersecting }) => { if (isIntersecting) target.play().catch(() => {}); else target.pause(); }), { rootMargin: '120px' });
+  function dress(card) {
+    const btn = card.querySelector('.shot');
+    if (!btn) return;
+    const n = card.closest('#photos') ? 1 : (card.__photos || photosOf(card)).length;
+    const name = card.querySelector('h3, .voice__name');
+    const label = name ? name.textContent : caption(card.querySelector('img')?.getAttribute('src') || '');
+    btn.setAttribute('aria-label', n > 1 ? `${label}. ${T.photos.replace('{n}', n)}` : label);
+    if (n > 1) btn.append(el('span', 'shot__n', T.photos.replace('{n}', n)));
+    const img = btn.querySelector('img'), src = img && clipOf(img.getAttribute('src'));
+    if (src && !reduce && !navigator.connection?.saveData) {
+      const v = clip(src);
+      v.setAttribute('aria-hidden', 'true');
+      v.preload = 'none';
+      v.addEventListener('playing', () => v.classList.add('is-on'), { once: true });
+      img.after(v);
+      eye.observe(v);
+    }
+  }
+  document.querySelectorAll('.card').forEach(dress);
+
+  document.addEventListener('click', (e) => {
+    const card = e.target.closest('.card');
+    if (!card || e.target.closest('a')) return;
+    if (card.closest('#photos')) {
+      const all = [...card.parentNode.children], photos = all.map((c) => photosOf(c)[0]);
+      return open(photos, { start: all.indexOf(card), titles: photos.map((p) => caption(p.src) || p.alt) });
+    }
+    if (card.__photos && !card.__photos.length) return; // comentario sin fotos
+    const text = card.querySelector('.card__text, blockquote');
+    open(card.__photos || photosOf(card), { title: (card.querySelector('h3, .voice__name') || {}).textContent, text: text ? text.textContent : '', foley: card.dataset.foley });
+  });
+  return { open, dress };
+}

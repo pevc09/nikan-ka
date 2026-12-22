@@ -65,6 +65,47 @@ function is_date($s): bool {
     && checkdate((int) substr($s, 5, 2), (int) substr($s, 8, 2), (int) substr($s, 0, 4));
 }
 
+/** Freno contra abusos: como máximo $max envíos por hora desde una misma conexión. Se llama dentro de with_lock. */
+function rate_limit(string $name, int $max): void {
+  $who = hash('sha256', (string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+  $rate = [];
+  foreach (load($name, []) as $k => $times) {
+    $times = array_values(array_filter($times, function ($t) { return $t > time() - 3600; }));
+    if ($times) $rate[$k] = $times;
+  }
+  if (count($rate[$who] ?? []) >= $max) fail('Too many requests. Please try again later.', 429);
+  $rate[$who][] = time();
+  save($name, $rate);
+}
+/** Extensión de una foto subida, si de verdad es una imagen permitida y no pesa demasiado. */
+function photo_ext(array $f): string {
+  if ($f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) fail('The photo did not arrive');
+  if ($f['size'] > 8 * 1024 * 1024) fail('The photo is larger than 8 MB', 413);
+  $info = @getimagesize($f['tmp_name']);
+  $ext = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'][$info[2] ?? 0] ?? null;
+  if (!$ext) fail('That file is not a JPG, PNG or WebP photo');
+  return $ext;
+}
+/** Guarda una foto en media/ con un nombre nuevo al azar y devuelve su ruta. */
+function keep_photo(array $f): string {
+  $ext = photo_ext($f);
+  if (!is_dir(MEDIA)) {
+    mkdir(MEDIA, 0755, true);
+    file_put_contents(MEDIA . '/.htaccess', "<FilesMatch \"\\.(php|phtml|phar)$\">\n  Require all denied\n</FilesMatch>\n");
+  }
+  $name = bin2hex(random_bytes(8)) . ".$ext";
+  if (!move_uploaded_file($f['tmp_name'], MEDIA . "/$name")) fail('Could not save the photo. Check the permissions of the media folder.', 500);
+  return "media/$name";
+}
+/** Aviso por correo al administrador, si dejó una dirección en Ajustes. */
+function notify(string $subject, string $text, string $reply = ''): void {
+  $to = load('settings', [])['email'] ?? '';
+  if ($to === '') return;
+  $host = preg_replace('/[^a-z0-9.\-]/i', '', (string) ($_SERVER['SERVER_NAME'] ?? 'localhost'));
+  @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $text,
+    "From: Nikan Ka <no-reply@$host>\r\n" . ($reply !== '' ? "Reply-To: $reply\r\n" : '') . 'Content-Type: text/plain; charset=UTF-8');
+}
+
 // ───────────── sesión ─────────────
 function session(): void {
   if (session_status() === PHP_SESSION_ACTIVE) return;
@@ -104,7 +145,34 @@ switch ($_GET['r'] ?? '') {
   case 'public': // lo que el sitio necesita: textos y fotos, y las fechas ocupadas (sin nombres ni notas)
     $busy = [];
     foreach (load('calendar', []) as $e) $busy[] = ['from' => $e['from'], 'to' => $e['to']];
-    out(['content' => load('content'), 'busy' => $busy]);
+    $voices = [];
+    foreach (load('comments', []) as $c) {
+      if ($c['status'] === 'approved' && count($voices) < 60) $voices[] = ['id' => $c['id'], 'at' => $c['at'], 'name' => $c['name'], 'text' => $c['text'], 'photos' => $c['photos']];
+    }
+    out(['content' => load('content'), 'busy' => $busy, 'comments' => $voices]);
+
+  case 'comment': // la comunidad: nombre, unas palabras y hasta 4 fotos, sin cuenta; espera aprobación en el panel
+    post_only();
+    if (!$_POST) fail('The photos are too large for this server', 413); // PHP descarta todo el envío si supera post_max_size
+    $c = [
+      'id' => bin2hex(random_bytes(6)), 'at' => gmdate('c'), 'name' => str($_POST['name'] ?? '', 60), 'text' => str($_POST['text'] ?? '', 800),
+      'lang' => ($_POST['lang'] ?? '') === 'es' ? 'es' : 'en', 'photos' => [], 'status' => 'new',
+    ];
+    if (str($_POST['website'] ?? '', 20) !== '' || (int) ($_POST['ms'] ?? 0) < 2500) out(['ok' => true, 'comment' => $c]); // bots: campo trampa o envío instantáneo
+    if ($c['name'] === '' || strlen($c['text']) < 3) fail('Name or message is missing');
+    $files = [];
+    for ($i = 0; $i < 4; $i++) if (isset($_FILES["photo$i"]) && is_string($_FILES["photo$i"]['tmp_name'])) { photo_ext($_FILES["photo$i"]); $files[] = $_FILES["photo$i"]; }
+    with_lock(function () use (&$c, $files) {
+      $list = load('comments', []);
+      $waiting = count(array_filter($list, function ($x) { return $x['status'] === 'new'; }));
+      if ($waiting >= 200) fail('Too many messages are waiting for review. Please try again later.', 429);
+      rate_limit('rate-comments', 4);
+      foreach ($files as $f) $c['photos'][] = keep_photo($f);
+      array_unshift($list, $c);
+      save('comments', $list);
+    });
+    notify('New comment · Nikan Ká', "New comment waiting for your approval\n\n{$c['name']}\n\n{$c['text']}\n\nPhotos: " . count($c['photos']) . "\n");
+    out(['ok' => true, 'comment' => $c]);
 
   case 'inquiry': // el formulario de «Solicitar estas fechas»
     post_only();
@@ -121,27 +189,13 @@ switch ($_GET['r'] ?? '') {
     if ($q['name'] === '' || !filter_var($q['email'], FILTER_VALIDATE_EMAIL)) fail('Name or email is missing');
     if (!is_date($q['arrival']) || !is_date($q['departure']) || $q['departure'] <= $q['arrival']) fail('Invalid dates');
     with_lock(function () use ($q) {
-      // freno contra abusos: 5 solicitudes por hora desde una misma conexión
-      $who = hash('sha256', (string) ($_SERVER['REMOTE_ADDR'] ?? ''));
-      $rate = [];
-      foreach (load('rate', []) as $k => $times) {
-        $times = array_values(array_filter($times, function ($t) { return $t > time() - 3600; }));
-        if ($times) $rate[$k] = $times;
-      }
-      if (count($rate[$who] ?? []) >= 5) fail('Too many requests. Please try again later.', 429);
-      $rate[$who][] = time();
-      save('rate', $rate);
+      rate_limit('rate', 5);
       $list = load('inquiries', []);
       array_unshift($list, $q);
       save('inquiries', array_slice($list, 0, 3000));
     });
-    $to = load('settings', [])['email'] ?? '';
-    if ($to !== '') { // aviso por correo al administrador
-      $host = preg_replace('/[^a-z0-9.\-]/i', '', (string) ($_SERVER['SERVER_NAME'] ?? 'localhost'));
-      $text = "New request from the website\n\n{$q['name']}\n{$q['email']}  {$q['phone']}\n{$q['arrival']} → {$q['departure']} · {$q['guests']} guests · {$q['kind']}\n\n{$q['message']}\n";
-      @mail($to, '=?UTF-8?B?' . base64_encode('New request · Nikan Ká') . '?=', $text,
-        "From: Nikan Ka <no-reply@$host>\r\nReply-To: {$q['email']}\r\nContent-Type: text/plain; charset=UTF-8");
-    }
+    notify('New request · Nikan Ká',
+      "New request from the website\n\n{$q['name']}\n{$q['email']}  {$q['phone']}\n{$q['arrival']} → {$q['departure']} · {$q['guests']} guests · {$q['kind']}\n\n{$q['message']}\n", $q['email']);
     out(['ok' => true]);
 
   // ── acceso ──
@@ -177,7 +231,7 @@ switch ($_GET['r'] ?? '') {
   // ── panel (requieren sesión) ──
   case 'state':
     need_admin();
-    out(['content' => load('content'), 'inquiries' => load('inquiries', []), 'calendar' => load('calendar', []), 'settings' => load('settings', ['email' => ''])]);
+    out(['content' => load('content'), 'inquiries' => load('inquiries', []), 'calendar' => load('calendar', []), 'comments' => load('comments', []), 'settings' => load('settings', ['email' => ''])]);
 
   case 'content':
     post_only(); need_admin();
@@ -206,6 +260,31 @@ switch ($_GET['r'] ?? '') {
     $id = body()['id'] ?? '';
     with_lock(function () use ($id) {
       save('inquiries', array_values(array_filter(load('inquiries', []), function ($q) use ($id) { return $q['id'] !== $id; })));
+    });
+    out(['ok' => true]);
+
+  case 'comment-update':
+    post_only(); need_admin();
+    $b = body();
+    if (!in_array($b['status'] ?? '', ['new', 'approved', 'hidden'], true)) fail('Invalid status');
+    with_lock(function () use ($b) {
+      $list = load('comments', []);
+      foreach ($list as &$c) if ($c['id'] === ($b['id'] ?? '')) $c['status'] = $b['status'];
+      unset($c);
+      save('comments', $list);
+    });
+    out(['ok' => true]);
+
+  case 'comment-delete': // borra también sus fotos
+    post_only(); need_admin();
+    $id = body()['id'] ?? '';
+    with_lock(function () use ($id) {
+      $keep = [];
+      foreach (load('comments', []) as $c) {
+        if ($c['id'] !== $id) { $keep[] = $c; continue; }
+        foreach ($c['photos'] as $src) if (preg_match('~^media/([a-f0-9]{16}\.(?:jpg|png|webp))$~', $src, $m)) @unlink(MEDIA . '/' . $m[1]);
+      }
+      save('comments', $keep);
     });
     out(['ok' => true]);
 
@@ -242,18 +321,10 @@ switch ($_GET['r'] ?? '') {
   case 'upload': // fotos: solo imágenes reales, con nombre nuevo al azar
     post_only(); need_admin();
     $f = $_FILES['file'] ?? null;
-    if (!$f || $f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) fail('The photo did not arrive');
-    if ($f['size'] > 8 * 1024 * 1024) fail('The photo is larger than 8 MB', 413);
-    $info = @getimagesize($f['tmp_name']);
-    $ext = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'][$info[2] ?? 0] ?? null;
-    if (!$ext) fail('That file is not a JPG, PNG or WebP photo');
-    if (!is_dir(MEDIA)) {
-      mkdir(MEDIA, 0755, true);
-      file_put_contents(MEDIA . '/.htaccess', "<FilesMatch \"\\.(php|phtml|phar)$\">\n  Require all denied\n</FilesMatch>\n");
-    }
-    $name = bin2hex(random_bytes(8)) . ".$ext";
-    if (!move_uploaded_file($f['tmp_name'], MEDIA . "/$name")) fail('Could not save the photo. Check the permissions of the media folder.', 500);
-    out(['src' => "media/$name", 'w' => $info[0], 'h' => $info[1]]);
+    if (!$f || !is_string($f['tmp_name'])) fail('The photo did not arrive');
+    photo_ext($f);
+    $size = getimagesize($f['tmp_name']);
+    out(['src' => keep_photo($f), 'w' => $size[0], 'h' => $size[1]]);
 
   default:
     fail('Unknown route', 404);

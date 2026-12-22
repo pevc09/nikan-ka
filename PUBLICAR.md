@@ -15,13 +15,24 @@ que traen casi todos los hostings (Hostinger, cPanel, etc.). No usa base de dato
 
 | Qué | Dónde |
 |---|---|
-| Textos, consultas, calendario, contraseña (cifrada) | `api/data/` (se crea sola) |
-| Fotos subidas desde el panel | `media/` (se crea sola) |
+| Textos, consultas, comentarios, calendario, contraseña (cifrada) | `api/data/` (se crea sola) |
+| Fotos subidas desde el panel y en los comentarios | `media/` (se crea sola) |
 
 Si el panel avisa que no puede guardar, da permiso de escritura a las carpetas `api/` y a la raíz del sitio
 (o crea `api/data/` y `media/` a mano con permiso de escritura).
 
 **Copia de seguridad:** descarga `api/data/` y `media/`. Al subir una versión nueva del sitio, no las borres.
+
+## Comentarios de la comunidad
+
+Cualquiera puede dejar su nombre, un texto y hasta cuatro fotos en «Alrededor del fuego», sin cuenta. Nada se publica
+hasta que lo apruebas en **Comments**. Mientras no haya ninguno aprobado, el sitio enseña tres tarjetas marcadas como «Ejemplo».
+Hay un límite de 4 mensajes por hora desde una misma conexión. Al borrar un comentario se borran también sus fotos.
+
+## Videos
+
+Los cuatro clips están en `assets/video/` (cuadrados, sin sonido, en bucle). Para cambiar uno, reemplaza `nombre.mp4` y su
+primer cuadro `assets/img/nombre-poster.webp`, con los mismos nombres.
 
 ## Idiomas
 

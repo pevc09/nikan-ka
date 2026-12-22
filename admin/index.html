@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin.css">
+<link rel="stylesheet" href="admin.css?v=5">
 </head>
 <body>
 
@@ -33,10 +33,14 @@
     <nav id="tabs" class="tabs" aria-label="Admin sections">
       <button type="button" data-view="inquiries">Inquiries <span class="badge" id="badge" hidden></span></button>
       <button type="button" data-view="calendar">Calendar</button>
+      <button type="button" data-view="comments">Comments <span class="badge" id="badge-comments" hidden></span></button>
       <button type="button" data-view="sanctuary">Sanctuary</button>
       <button type="button" data-view="practices">Practices</button>
+      <button type="button" data-view="gatherings">Gatherings</button>
       <button type="button" data-view="spaces">Spaces</button>
+      <button type="button" data-view="gallery">Gallery</button>
       <button type="button" data-view="testimonials">Testimonials</button>
+      <button type="button" data-view="rooms">Rooms</button>
       <button type="button" data-view="journal">Blog &amp; News</button>
       <button type="button" data-view="settings">Settings</button>
     </nav>
@@ -58,6 +62,6 @@
 <dialog id="dlg" class="dlg"></dialog>
 <p id="toast" class="toast" role="status" aria-live="polite"></p>
 
-<script type="module" src="admin.js"></script>
+<script type="module" src="admin.js?v=5"></script>
 </body>
 </html>

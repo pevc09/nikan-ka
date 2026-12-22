@@ -3,6 +3,14 @@
 const text = (key, sel, label, rows = 1) => ({ key, sel, label, rows });
 const image = (key, sel, label) => ({ key, sel, label });
 
+/** Las fotos de un álbum van en data-album, separadas por espacios: un nombre corto de assets o una ruta completa. */
+export const mediaOf = (t) => (/[/:]/.test(t) ? t : t.endsWith('.mp4') ? `assets/video/${t}` : `assets/img/${t}.webp`);
+const cards = (one, box, texts) => ({ one, box, item: 'li', template: 0, texts, images: [image('img', '.shot img', 'Cover photo')], album: true });
+const NAME = text('title', 'h3', 'Name');
+const ABOUT = text('text', '.card__text', 'Description', 3);
+
+/** Versión de la estructura: lo guardado con un diseño anterior no se aplica sobre el actual. */
+export const VERSION = 2;
 export const SCHEMA = {
   sanctuary: {
     label: 'Sanctuary',
@@ -13,44 +21,42 @@ export const SCHEMA = {
       text('rooms', '#fact-rooms dd:not(.fact__art)', 'Next to “9”: rooms', 2),
       text('garden', '#fact-garden dd:not(.fact__art)', 'Next to “4,000 m²”: gardens', 2),
       text('route', '#fact-route dd:not(.fact__art)', 'Next to “1.5 h”: distance', 2),
+      text('quote', '.footer__quote', 'Closing phrase, at the end of the page', 2),
     ],
-    images: [image('img1', '.sanctuary__arch img', 'Arch photo'), image('img2', '.sanctuary__side img', 'Side photo')],
   },
   practices: {
     label: 'Practices',
     texts: [text('title', '#practices .head h2', 'Section title'), text('lede', '#practices .head__lede', 'Introduction', 3)],
-    list: {
-      one: 'practice', box: '#index', item: 'li', template: 0,
-      texts: [text('title', 'h3', 'Name'), text('text', 'p', 'Description', 2)],
-      images: [image('img', 'img', 'Photo')],
-    },
+    list: cards('practice', '#index', [NAME, ABOUT]),
+  },
+  gatherings: {
+    label: 'Gatherings & table',
+    texts: [text('title', '#gatherings .head h2', 'Section title')],
+    list: cards('gathering', '#events', [NAME, ABOUT]),
   },
   spaces: {
     label: 'Spaces',
-    texts: [text('title', '.spaces__intro h2', 'Section title'), text('lede', '.spaces__intro p', 'Introduction', 2)],
-    list: {
-      one: 'space', box: '.spaces__track', item: 'article.space', template: 1,
-      texts: [text('time', '.time', 'Time of day'), text('title', 'h3', 'Name'), text('text', '.space__copy > p:not(.time)', 'Description', 3)],
-      images: [image('img', '.space__big img, .space__ring img', 'Main photo'), image('img2', '.space__arch img', 'Arch photo')],
-    },
+    texts: [text('title', '#spaces .head h2', 'Section title'), text('lede', '#spaces .head__lede', 'Introduction', 2)],
+    list: cards('space', '#places', [text('time', '.card__time', 'Time of day'), NAME, ABOUT]),
+  },
+  gallery: {
+    label: 'Gallery',
+    texts: [text('title', '#gallery .head h2', 'Section title')],
+    list: { ...cards('photo', '#photos', []), album: false },
   },
   testimonials: {
-    label: 'Testimonials',
+    label: 'Testimonials section',
     texts: [text('title', '#testimonials .head h2', 'Section title'), text('lede', '#testimonials .head__lede', 'Introduction', 2)],
-    list: {
-      one: 'testimonial', box: '#voices', item: 'li', template: 0,
-      texts: [text('text', 'blockquote', 'What the guest said', 4), text('title', '.voice__name', 'Guest name'), text('from', '.voice__from', 'Kind of stay and where they are from')],
-      images: [],
-    },
+  },
+  rooms: {
+    label: 'Rooms',
+    texts: [text('title', '#rooms .head h2', 'Section title')],
+    list: cards('house', '#houses', [NAME, text('el', '.house__el', 'Element'), ABOUT]),
   },
   journal: {
     label: 'Blog & News',
-    texts: [text('title', '#journal .head h2', 'Section title'), text('lede', '#journal .head__lede', 'Introduction', 2)],
-    list: {
-      one: 'entry', box: '#posts', item: 'article', template: 0,
-      texts: [text('tag', '.post__tag', 'Topic or date'), text('title', 'h3', 'Title'), text('text', '.post__text', 'Text', 5)],
-      images: [image('img', 'img', 'Photo')],
-    },
+    texts: [text('title', '#journal .head h2', 'Section title')],
+    list: cards('entry', '#posts', [text('tag', '.post__tag', 'Topic or date'), text('title', 'h3', 'Title'), text('text', '.card__text', 'Text', 5)]),
   },
 };
 
@@ -59,6 +65,7 @@ const readImage = (el) => ({ src: el.getAttribute('src'), alt: el.getAttribute('
 function readFields(root, def, into) {
   (def.texts || []).forEach((f) => { const el = root.querySelector(f.sel); if (el) into[f.key] = readText(el); });
   (def.images || []).forEach((f) => { const el = root.querySelector(f.sel); if (el) into[f.key] = readImage(el); });
+  if (def.album) into.album = (root.dataset.album || '').split(/\s+/).filter(Boolean).map(mediaOf);
   return into;
 }
 
@@ -89,11 +96,12 @@ function applyFields(root, def, values) {
     el.setAttribute('alt', v.alt || '');
     if (v.w && v.h) { el.setAttribute('width', v.w); el.setAttribute('height', v.h); }
   });
+  if (def.album && Array.isArray(values.album)) root.dataset.album = values.album.join(' ');
 }
 
 /** Aplica al sitio el contenido guardado en el panel. Debe correr antes de animar o traducir la página. */
 export function applyContent(doc, content) {
-  if (!content) return;
+  if (!content || content.v !== VERSION) return;
   for (const [name, sec] of Object.entries(SCHEMA)) {
     const values = content[name];
     if (!values) continue;

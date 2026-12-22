@@ -1,10 +1,12 @@
 // Nikan Ká — un día, del amanecer a la noche.
 // Cada bloque con clase .scene declara su hora, su paleta (data-theme) y su
 // ambiente sonoro (data-amb). Al entrar en pantalla, la página entera cambia con él.
-import { Soundscape } from './audio.js';
-import { buildFacts, animateFacts } from './facts.js';
-import { publicData, sendInquiry } from './store.js';
-import { applyContent, overlaps, fmtRange, monthGrid, today as todayISO } from './content.js';
+import { Soundscape } from './audio.js?v=5';
+import { buildFacts, animateFacts } from './facts.js?v=5';
+import { publicData, sendInquiry, sendComment } from './store.js?v=5';
+import { applyContent, overlaps, fmtRange, monthGrid, today as todayISO } from './content.js?v=5';
+import { initAlbums } from './albums.js?v=5';
+import { initCommunity } from './community.js?v=5';
 
 const { gsap, ScrollTrigger, SplitText } = window;
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -28,15 +30,34 @@ let lang = (navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 
 try { lang = localStorage.getItem('nk-lang') || lang; } catch { /* sin almacenamiento */ }
 const browserTranslates = !/^(en|es)\b/i.test(navigator.language || 'en');
 const TEXT = {
-  en: { dates: 'Choose an arrival and a departure date.', order: 'Departure has to be after arrival.', mail: 'Your email app is opening with the request.', taken: 'Those dates are no longer available: {range} is already taken.', name: 'Tell us your name.', email: 'Write an email address where we can reply.', sending: 'Sending your request…', sent: 'Request received. We will write to you soon to confirm availability.', error: 'The request could not be sent. Try again, or write to info@nikan-ka.com.', free: 'Available', busy: 'Taken', yours: 'Your dates', prev: 'Previous month', next: 'Next month', pick: 'Tap your arrival day, then your departure day.', news: 'The newsletter is not connected yet. Write to info@nikan-ka.com and we will add you.', subject: 'Stay request', soundOn: 'Turn sound off', soundOff: 'Turn sound on' },
-  es: { dates: 'Elige una fecha de llegada y una de salida.', order: 'La salida tiene que ser posterior a la llegada.', mail: 'Se está abriendo tu correo con la solicitud.', taken: 'Esas fechas ya no están disponibles: {range} ya está apartado.', name: 'Dinos tu nombre.', email: 'Escribe un correo donde podamos responderte.', sending: 'Enviando tu solicitud…', sent: 'Solicitud recibida. Te escribiremos pronto para confirmar disponibilidad.', error: 'No se pudo enviar la solicitud. Inténtalo de nuevo o escribe a info@nikan-ka.com.', free: 'Disponible', busy: 'Ocupado', yours: 'Tus fechas', prev: 'Mes anterior', next: 'Mes siguiente', pick: 'Toca tu día de llegada y luego el de salida.', news: 'El boletín aún no está conectado. Escribe a info@nikan-ka.com y te añadimos.', subject: 'Solicitud de estancia', soundOn: 'Apagar el sonido', soundOff: 'Encender el sonido' },
+  en: { dates: 'Choose an arrival and a departure date.', order: 'Departure has to be after arrival.', mail: 'Your email app is opening with the request.', taken: 'Those dates are no longer available: {range} is already taken.', name: 'Tell us your name.', email: 'Write an email address where we can reply.', sending: 'Sending your request…', sent: 'Request received. We will write to you soon to confirm availability.', error: 'The request could not be sent. Try again, or write to info@nikan-ka.com.', free: 'Available', busy: 'Taken', yours: 'Your dates', prev: 'Previous month', next: 'Next month', pick: 'Tap your arrival day, then your departure day.', news: 'The newsletter is not connected yet. Write to info@nikan-ka.com and we will add you.', subject: 'Stay request', soundOn: 'Turn sound off', soundOff: 'Turn sound on',
+    photos: '{n} photos', close: 'Close', before: 'Previous photo', after: 'Next photo',
+    seat: 'Empty seat: share your story', read: 'Read what {name} shared', photoBy: 'Photo shared by {name}', sample: 'Example', pending: 'Waiting for approval. Only you can see it',
+    empty: 'These three are examples. The first real stories will take their place.', thanks: 'Thank you for sitting with us. Your story will be public as soon as we read it.',
+    needName: 'Tell us your name.', needText: 'Write a few words before sharing.', sending2: 'Bringing it to the fire…', failed: 'It could not be shared. Try again in a moment.', badPhoto: 'One of the photos could not be read. Remove it or choose a JPG or PNG.',
+    pick: 'Add photos', unpick: 'Remove photo {n}',
+    samples: [
+      { name: 'Guest name', text: 'A guest will tell here, in a few lines, what they found at Nikan Ká.', photos: ['assets/img/lilypond.webp', 'assets/img/garden-chairs.webp', 'assets/img/temazcal.webp'] },
+      { name: 'Guest name', text: 'Here, a team that came for a few days of work and long dinners.', photos: ['assets/img/dining-long.webp', 'assets/img/lounge.webp'] },
+      { name: 'Guest name', text: 'And here a family, with the photos from their own album.', photos: ['assets/img/pool.webp', 'assets/img/dog-sun.webp', 'assets/img/hero-fire.webp', 'assets/img/fountain.webp'] },
+    ] },
+  es: { dates: 'Elige una fecha de llegada y una de salida.', order: 'La salida tiene que ser posterior a la llegada.', mail: 'Se está abriendo tu correo con la solicitud.', taken: 'Esas fechas ya no están disponibles: {range} ya está apartado.', name: 'Dinos tu nombre.', email: 'Escribe un correo donde podamos responderte.', sending: 'Enviando tu solicitud…', sent: 'Solicitud recibida. Te escribiremos pronto para confirmar disponibilidad.', error: 'No se pudo enviar la solicitud. Inténtalo de nuevo o escribe a info@nikan-ka.com.', free: 'Disponible', busy: 'Ocupado', yours: 'Tus fechas', prev: 'Mes anterior', next: 'Mes siguiente', pick: 'Toca tu día de llegada y luego el de salida.', news: 'El boletín aún no está conectado. Escribe a info@nikan-ka.com y te añadimos.', subject: 'Solicitud de estancia', soundOn: 'Apagar el sonido', soundOff: 'Encender el sonido',
+    photos: '{n} fotos', close: 'Cerrar', before: 'Foto anterior', after: 'Foto siguiente',
+    seat: 'Asiento libre: comparte tu historia', read: 'Leer lo que compartió {name}', photoBy: 'Foto compartida por {name}', sample: 'Ejemplo', pending: 'En revisión. Por ahora solo tú lo ves',
+    empty: 'Estas tres son de ejemplo. Las primeras historias reales tomarán su lugar.', thanks: 'Gracias por sentarte con nosotros. Tu historia será pública en cuanto la leamos.',
+    needName: 'Dinos tu nombre.', needText: 'Escribe unas palabras antes de compartir.', sending2: 'Llevándolo al fuego…', failed: 'No se pudo compartir. Inténtalo de nuevo en un momento.', badPhoto: 'Una de las fotos no se pudo leer. Quítala o elige una JPG o PNG.',
+    pick: 'Añadir fotos', unpick: 'Quitar la foto {n}',
+    samples: [
+      { name: 'Nombre del huésped', text: 'Aquí un huésped contará, en unas líneas, lo que encontró en Nikan Ká.', photos: ['assets/img/lilypond.webp', 'assets/img/garden-chairs.webp', 'assets/img/temazcal.webp'] },
+      { name: 'Nombre del huésped', text: 'Aquí, un equipo que vino a trabajar unos días y a cenar sin prisa.', photos: ['assets/img/dining-long.webp', 'assets/img/lounge.webp'] },
+      { name: 'Nombre del huésped', text: 'Y aquí una familia, con las fotos de su propio álbum.', photos: ['assets/img/pool.webp', 'assets/img/dog-sun.webp', 'assets/img/hero-fire.webp', 'assets/img/fountain.webp'] },
+    ] },
 }[lang];
 if (lang === 'es') {
   root.lang = 'es';
   $$('option[data-es]').forEach((el) => { el.value = el.textContent; }); // el tipo de estancia llega al panel en inglés
   $$('[data-es]').forEach((el) => { el.textContent = el.dataset.es; });
   $('.news__field input').placeholder = 'tu@correo.com';
-  $$('.voice__name').forEach((el) => { if (el.textContent === 'Guest name') el.textContent = 'Nombre del huésped'; }); // texto de muestra; los nombres reales no se traducen
 }
 const langBtn = $('#lang-toggle');
 langBtn.textContent = lang === 'es' ? 'EN' : 'ES';
@@ -81,21 +102,11 @@ const fmt = (min) => {
   return `${h % 12 || 12}:${mm} ${h < 12 ? 'am' : 'pm'}`;
 };
 const toMin = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
-let spacesTrigger = null;
+let hour = null; // hora que marca una tarjeta de «Espacios» mientras se mira
 function buildAnchors() {
   const vh = innerHeight;
   heroEnd = $('.hero').offsetHeight * 0.88;
-  anchors = [];
-  $$('[data-time]').forEach((el) => {
-    if (el.id === 'spaces') {
-      const top = spacesTrigger ? spacesTrigger.start : el.getBoundingClientRect().top + scrollY - vh * 0.45;
-      const end = spacesTrigger ? spacesTrigger.end : el.getBoundingClientRect().bottom + scrollY - vh;
-      anchors.push({ y: top, min: toMin(el.dataset.time) }, { y: end, min: toMin(el.dataset.timeEnd) });
-    } else {
-      anchors.push({ y: Math.max(0, el.getBoundingClientRect().top + scrollY - vh * 0.45), min: toMin(el.dataset.time) });
-    }
-  });
-  anchors.sort((a, b) => a.y - b.y);
+  anchors = $$('[data-time]').map((el) => ({ y: Math.max(0, el.getBoundingClientRect().top + scrollY - vh * 0.45), min: toMin(el.dataset.time) })).sort((a, b) => a.y - b.y);
   updateClock();
 }
 function updateClock() {
@@ -105,7 +116,7 @@ function updateClock() {
   while (i < anchors.length - 1 && anchors[i + 1].y <= y) i++;
   const a = anchors[i], b = anchors[Math.min(i + 1, anchors.length - 1)];
   const k = b.y > a.y ? gsap.utils.clamp(0, 1, (y - a.y) / (b.y - a.y)) : 0;
-  clock.textContent = fmt(a.min + (b.min - a.min) * k);
+  clock.textContent = hour || fmt(a.min + (b.min - a.min) * k);
   root.classList.toggle('on-hero', y < heroEnd);
 }
 
@@ -113,100 +124,62 @@ function updateClock() {
 function initScroll() {
   const mm = gsap.matchMedia();
   buildFacts();
-  const scenes = $$('.scene');
-  const panels = $$('.space');
-  const sceneTriggers = [];
-  let nearestSpace = null;
-  const sceneTrigger = (el) => sceneTriggers.push(ScrollTrigger.create({ trigger: el, start: 'top 55%', end: 'bottom 55%', onToggle: (s) => s.isActive && setScene(el) }));
-  // Tras un refresh (cambio de tamaño, fuentes) se vuelve a fijar la escena que toca.
-  // y al terminar un salto de scroll (enlaces del menú, arrastre de la barra).
+  const sceneTriggers = $$('.scene').map((el) => ScrollTrigger.create({ trigger: el, start: 'top 55%', end: 'bottom 55%', onToggle: (s) => s.isActive && setScene(el) }));
+  // Tras un cambio de tamaño o un salto (enlaces del menú) se vuelve a fijar la escena que toca.
   const syncScene = () => {
-    const y = scrollY;
-    if (spacesTrigger && nearestSpace && y >= spacesTrigger.start && y <= spacesTrigger.end) return nearestSpace();
-    const marks = sceneTriggers.map((t) => ({ y: t.start, el: t.trigger }));
-    if (spacesTrigger) marks.push({ y: spacesTrigger.start - innerHeight * 0.55, el: panels[0] }, { y: spacesTrigger.end, el: panels[panels.length - 1] });
-    const live = marks.filter((m) => m.y <= y).sort((a, b) => a.y - b.y).pop();
-    if (live) setScene(live.el);
+    const live = sceneTriggers.filter((t) => t.start <= scrollY).pop();
+    if (live) setScene(live.trigger);
   };
-
-  // Recorrido horizontal de los espacios (sólo en pantallas anchas y con movimiento permitido).
-  mm.add('(min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)', () => {
-    const track = $('.spaces__track');
-    const dist = () => Math.max(0, track.scrollWidth - innerWidth);
-    const nearest = () => {
-      const mid = innerWidth / 2;
-      let best = panels[0], d = Infinity;
-      panels.forEach((p) => { const r = p.getBoundingClientRect(); const dd = Math.abs(r.left + r.width / 2 - mid); if (dd < d) { d = dd; best = p; } });
-      setScene(best);
-    };
-    nearestSpace = nearest;
-    const tween = gsap.to(track, {
-      x: () => -dist(), ease: 'none',
-      onUpdate: () => spacesTrigger && spacesTrigger.isActive && nearest(), // sigue al movimiento suavizado, no al scroll
-      // scrub directo: el recorrido va pegado al scroll. Con retardo, la sección se soltaba mientras las fotos seguían deslizándose.
-      scrollTrigger: { trigger: '#spaces', pin: true, scrub: true, anticipatePin: 1, start: 'top top', end: () => '+=' + dist(), invalidateOnRefresh: true, onToggle: (s) => s.isActive && nearest() },
-    });
-    spacesTrigger = tween.scrollTrigger;
-    ScrollTrigger.create({ trigger: '#spaces', start: 'top 55%', end: 'top top', onEnter: () => setScene(panels[0]) });
-    $$('.space__big img').forEach((img) => {
-      gsap.fromTo(img, { xPercent: -5 }, { xPercent: 5, ease: 'none', scrollTrigger: { trigger: img.parentNode, containerAnimation: tween, start: 'left right', end: 'right left', scrub: true } });
-    });
-    return () => { spacesTrigger = null; nearestSpace = null; };
-  });
-  mm.add('(max-width: 899px), (max-height: 559px), (prefers-reduced-motion: reduce)', () => { panels.forEach(sceneTrigger); });
-
-  // Las fotos del recorrido se piden antes de llegar, para que no entren en blanco.
-  new IntersectionObserver((entries, io) => {
-    if (!entries.some((e) => e.isIntersecting)) return;
-    $$('#spaces img').forEach((img) => { img.loading = 'eager'; });
-    io.disconnect();
-  }, { rootMargin: '150% 0px' }).observe($('#spaces'));
-
-  scenes.filter((el) => !el.classList.contains('space')).forEach(sceneTrigger);
   ScrollTrigger.create({ start: 0, end: 'max', onUpdate: updateClock });
   ScrollTrigger.addEventListener('refresh', () => { buildAnchors(); requestAnimationFrame(syncScene); });
   ScrollTrigger.addEventListener('scrollEnd', syncScene);
+  addEventListener('nk:resize', () => ScrollTrigger.refresh());
 
   mm.add('(prefers-reduced-motion: no-preference)', () => {
     // Inicio: el texto se retira y la foto se acerca.
-    gsap.to(['.hero__copy', '.hero__cue'], { yPercent: -14, autoAlpha: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom 35%', scrub: true } });
-    gsap.to('.hero__media img', { scale: 1.12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
-    if (heroGL) gsap.to(heroGL.zoom, { value: 1.12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+    gsap.to('.hero__copy', { yPercent: -14, autoAlpha: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom 35%', scrub: true } });
+    gsap.to('.hero__slide', { scale: 1.1, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
 
-    // La frase del santuario se enciende línea a línea. Si va a traducir el navegador, las frases
-    // quedan enteras: partidas en trozos se traducirían palabra por palabra.
-    if (!browserTranslates) SplitText.create('.statement', { type: 'lines', linesClass: 'line', autoSplit: true, onSplit: (self) => gsap.from(self.lines, { opacity: 0.14, stagger: 0.4, ease: 'none', scrollTrigger: { trigger: '.statement', start: 'top 85%', end: 'bottom 48%', scrub: true } }) });
-    if (!browserTranslates) SplitText.create('.quote blockquote', { type: 'words', wordsClass: 'word', autoSplit: true, onSplit: (self) => gsap.from(self.words, { opacity: 0.1, stagger: 0.3, ease: 'none', scrollTrigger: { trigger: '.quote', start: 'top 60%', end: 'center 45%', scrub: true } }) });
-
-    // Los tres datos del santuario: cada ilustración se arma y su número cuenta con el scroll.
+    // Los tres datos del santuario se arman solos, una vez, al llegar.
     const resetFacts = animateFacts(sound);
 
-    $$('[data-parallax]').forEach((el) => {
-      const v = parseFloat(el.dataset.parallax);
-      gsap.fromTo(el, { yPercent: v }, { yPercent: -v, ease: 'none', scrollTrigger: { trigger: el.parentNode, start: 'top bottom', end: 'bottom top', scrub: true } });
+    // Las fotos de cada apartado se abren del centro hacia los lados, siempre en simetría.
+    $$('.cards').forEach((grid) => {
+      if (grid.id === 'voices') return;
+      gsap.from(grid.children, { autoAlpha: 0, scale: 0.9, duration: 0.8, ease: 'power3.out', stagger: { amount: 0.35, from: 'center' }, clearProps: 'transform,opacity,visibility', scrollTrigger: { trigger: grid, start: 'top 88%', once: true } });
     });
-
-    // Galería: dos filas que derivan en sentidos opuestos.
-    $$('.gallery__row').forEach((row) => {
-      const d = () => Math.max(0, row.scrollWidth - innerWidth);
-      const dir = parseFloat(row.dataset.drift);
-      gsap.fromTo(row, { x: () => (dir < 0 ? 0 : -d()) }, { x: () => (dir < 0 ? -d() : 0), ease: 'none', scrollTrigger: { trigger: '.gallery', start: 'top bottom', end: 'bottom top', scrub: 0.6, invalidateOnRefresh: true } });
-    });
-
-    // Testimonios: cada voz se enciende al acercarse, como quien toma la palabra junto al fuego.
-    $$('.voice').forEach((v) => gsap.from(v, { opacity: 0.18, y: 26, ease: 'none', scrollTrigger: { trigger: v, start: 'top 90%', end: 'top 58%', scrub: true } }));
-
-    // Mapa: el camino desde la Ciudad de México se dibuja al llegar.
-    gsap.fromTo('.map__route', { strokeDashoffset: 1 }, { strokeDashoffset: 0, autoRound: false, ease: 'none', scrollTrigger: { trigger: '.find__map', start: 'top 78%', end: 'top 22%', scrub: true } });
-    gsap.from('.map__star', { scale: 0, rotate: -90, transformOrigin: '50% 50%', duration: 1, ease: 'back.out(1.6)', scrollTrigger: { trigger: '.find__map', start: 'top 30%' } });
 
     // La estrella del menú gira con el día.
     gsap.to('.nav__star', { rotate: 360, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: 1 } });
     return resetFacts;
   });
 
-  ScrollTrigger.sort();
   ScrollTrigger.refresh();
+}
+
+// ───────────── inicio: primero las fotos ─────────────
+function initHero() {
+  const slides = $$('.hero__slide'), thumbs = $$('#hero-thumbs button');
+  let at = 0, timer = 0;
+  const go = (i) => {
+    const img = $('img', slides[i]);
+    if (img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; }
+    const swap = () => {
+      at = i;
+      slides.forEach((s, k) => s.classList.toggle('is-on', k === i));
+      thumbs.forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    };
+    if (img.complete) swap(); else img.addEventListener('load', swap, { once: true });
+  };
+  const next = () => { if (!document.hidden && scrollY < innerHeight * 0.6) go((at + 1) % slides.length); };
+  thumbs.forEach((b, i) => {
+    b.addEventListener('click', () => { clearInterval(timer); go(i); sound.play(['drop', 'splash', 'clink', 'steam', 'flare'][i]); }); // al elegir una, dejan de pasar solas
+    b.addEventListener('pointerenter', () => sound.bowl([146.83, 196, 220, 293.66, 392][i], 0.1, i * 0.3 - 0.6));
+  });
+  if (!reduce) timer = setInterval(next, 6500);
+  // Las siguientes fotos se piden cuando la página ya cargó, para no frenar la primera.
+  const warm = () => setTimeout(() => slides.forEach((s) => { const img = $('img', s); if (img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; } }), 1200);
+  if (document.readyState === 'complete') warm(); else addEventListener('load', warm, { once: true });
 }
 
 // ───────────── interacciones ─────────────
@@ -247,8 +220,8 @@ function initUI() {
   // En móviles el audio puede quedar en pausa al volver a la pestaña: cualquier toque lo reanuda.
   ['touchend', 'click'].forEach((ev) => addEventListener(ev, () => { if (sound.on && sound.ctx && sound.ctx.state !== 'running') sound.ctx.resume(); }, { passive: true }));
 
-  // Enlaces internos: se deslizan hasta su apartado. Los espacios, que quedan fijos durante su recorrido, usan el inicio de ese recorrido.
-  const topOf = (el) => (el.id === 'top' ? 0 : el.id === 'spaces' && spacesTrigger ? spacesTrigger.start : el.getBoundingClientRect().top + scrollY);
+  // Enlaces internos: se deslizan hasta su apartado.
+  const topOf = (el) => (el.id === 'top' ? 0 : el.getBoundingClientRect().top + scrollY);
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="#"]:not(.skip)');
     const target = a && a.hash.length > 1 && document.getElementById(a.hash.slice(1));
@@ -271,51 +244,38 @@ function initUI() {
   links.addEventListener('click', (e) => { if (e.target.closest('a')) closeMenu(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
 
-  // Prácticas: cada fila hace sonar un cuenco y muestra su imagen junto al cursor.
+  // Servicios: cada cuadro hace sonar un cuenco, con el cursor o, en táctil, al cruzar el centro de la pantalla.
   const NOTES = [146.83, 164.81, 196, 220, 246.94, 293.66, 329.63, 392, 440, 493.88, 587.33, 659.25];
-  const index = $('#index'), prev = $('#preview'), pimg = $('img', prev);
-  if (matchMedia('(hover: none), (pointer: coarse)').matches) {
-    // Táctil: la fila que cruza el centro de la pantalla suena al desplazar, y también al tocarla.
-    const rows = $$('li', index);
-    let last = 0;
-    const ring = (li) => {
-      rows.forEach((x) => x.classList.toggle('is-active', x === li));
+  const touch = matchMedia('(hover: none), (pointer: coarse)').matches;
+  const rows = $$('#index .card');
+  const ring = (li, vel) => { const i = rows.indexOf(li); sound.bowl(NOTES[i % NOTES.length], vel, (i % 6) * 0.24 - 0.6); };
+  if (touch) {
+    let wait = 0;
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
       const now = performance.now();
-      if (now - last < 70) return;
-      last = now;
-      const i = rows.indexOf(li);
-      sound.bowl(NOTES[i % NOTES.length], 0.2, (i / rows.length) * 1.2 - 0.6);
-    };
-    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && ring(e.target)), { rootMargin: '-50% 0px -50% 0px' });
-    rows.forEach((li) => { io.observe(li); li.addEventListener('pointerdown', () => ring(li)); });
-  } else {
-    gsap.set(prev, { xPercent: 0, scale: 0.9 });
-    const xTo = gsap.quickTo(prev, 'x', { duration: 0.6, ease: 'power3' }), yTo = gsap.quickTo(prev, 'y', { duration: 0.6, ease: 'power3' });
-    index.addEventListener('pointermove', (e) => {
-      xTo(Math.min(e.clientX + 32, innerWidth - prev.offsetWidth - 16));
-      yTo(gsap.utils.clamp(80, innerHeight - prev.offsetHeight - 16, e.clientY - prev.offsetHeight / 2));
-    });
-    $$('li', index).forEach((li, i) => li.addEventListener('pointerenter', (e) => {
-      pimg.src = $('img', li).src;
-      gsap.to(prev, { autoAlpha: 1, scale: 1, duration: 0.45, ease: 'power3.out', overwrite: 'auto' });
-      sound.bowl(NOTES[i % NOTES.length], 0.13, (e.clientX / innerWidth) * 1.2 - 0.6);
-    }));
-    index.addEventListener('pointerleave', () => gsap.to(prev, { autoAlpha: 0, scale: 0.9, duration: 0.35, overwrite: 'auto' }));
-  }
+      wait = Math.max(now, wait + 130); // dos cuadros de una misma fila suenan uno tras otro
+      setTimeout(() => ring(e.target, 0.2), wait - now);
+    }), { rootMargin: '-50% 0px -50% 0px' });
+    rows.forEach((li) => { io.observe(li); li.addEventListener('pointerdown', () => ring(li, 0.2)); });
+  } else rows.forEach((li) => li.addEventListener('pointerenter', () => ring(li, 0.13)));
+
+  // Espacios: al acercarse a uno, la página suena como ese lugar y el reloj marca su hora.
+  $$('#places .card').forEach((c) => {
+    const on = () => { if (hour) return; hour = $('.card__time', c).textContent; updateClock(); sound.scene(parseMix(c.dataset.amb)); sound.play(c.dataset.foley); };
+    const off = () => { if (!hour) return; hour = null; updateClock(); if (current) sound.scene(parseMix(current.dataset.amb)); };
+    if (!touch) { c.addEventListener('pointerenter', on); c.addEventListener('pointerleave', off); }
+  });
 
   // Casas: cada elemento responde con su sonido.
   const ELEMENT = { fire: () => sound.flare(), earth: () => sound.drum(0.3), water: () => sound.splash() };
-  $$('.house').forEach((h) => {
-    const on = () => { if (h.classList.contains('is-active')) return; $$('.house').forEach((x) => x.classList.toggle('is-active', x === h)); ELEMENT[h.dataset.element](); };
-    h.addEventListener('pointerenter', on);
-    h.addEventListener('focus', on);
-    h.addEventListener('pointerleave', () => h.classList.remove('is-active'));
-    h.addEventListener('blur', () => h.classList.remove('is-active'));
-  });
+  $$('.house').forEach((h) => h.addEventListener(touch ? 'pointerdown' : 'pointerenter', () => ELEMENT[h.dataset.element]?.()));
 
-  $$('[data-hover-sound]').forEach((el) => el.addEventListener('pointerenter', () => sound.play(el.dataset.hoverSound)));
   $$('.btn, .nav__links a').forEach((el) => el.addEventListener('pointerenter', () => sound.knock(0.05)));
-  $$('.space__arch, .space__ring').forEach((el) => el.addEventListener('pointerenter', () => { const s = el.closest('.space'); if (s.dataset.foley) sound.play(s.dataset.foley); }));
+
+  // Álbumes y comunidad
+  const albums = initAlbums({ sound, lang, reduce, T: TEXT });
+  initCommunity({ comments: site.comments, send: sendComment, sound, lang, reduce, albums, T: { ...TEXT, sending: TEXT.sending2 } });
 
   // Solicitud de fechas: llega al panel de administración (con servidor) y respeta las fechas ya ocupadas.
   const form = $('#booking'), note = $('#booking-note'), send = $('button', form);
@@ -391,7 +351,6 @@ function initUI() {
 
 // ───────────── entrada ─────────────
 // Sin pantalla previa: la página abre en el inicio y el título se compone al cargar.
-let heroGL = null;
 function initIntro() {
   history.scrollRestoration = 'manual';
   scrollTo(0, 0);
@@ -401,24 +360,25 @@ function initIntro() {
   const title = SplitText.create('.hero__title', { type: 'chars', charsClass: 'char' });
   if (reduce) return root.classList.add('is-ready');
   gsap.set(title.chars, { yPercent: 45, autoAlpha: 0 });
-  gsap.set(['.hero__tag', '.hero__lede', '.hero__cue', '.nav'], { autoAlpha: 0 });
+  gsap.set(['.hero__tag', '.hero__lede', '.hero__cta', '.hero__thumbs', '.nav'], { autoAlpha: 0 });
   root.classList.add('is-ready');
   gsap.timeline({ defaults: { ease: 'power3.out' } })
     .fromTo('.hero__media', { scale: 1.18 }, { scale: 1, duration: 2.6, ease: 'power2.out' })
     .to(title.chars, { yPercent: 0, autoAlpha: 1, duration: 1.3, stagger: 0.07 }, 0.25)
     .to('.nav', { autoAlpha: 1, duration: 0.9 }, 0.4)
-    .to(['.hero__tag', '.hero__lede', '.hero__cue'], { autoAlpha: 1, duration: 1, stagger: 0.12 }, 0.9);
+    .to(['.hero__tag', '.hero__lede', '.hero__cta', '.hero__thumbs'], { autoAlpha: 1, duration: 1, stagger: 0.12 }, 0.9);
 }
 
 // ───────────── arranque ─────────────
 async function start() {
   initIntro();
   initUI();
+  initHero();
   setScene($('#top'));
   try {
-    const gl = await import('./gl.js');
+    const gl = await import('./gl.js?v=5');
     gl.initAtmosphere($('#atmos'), air, { still: reduce });
-    if (!reduce) heroGL = gl.initHeroWater($('.hero__gl'), $('.hero__media img'), $('.hero'));
+    if (!reduce) gl.initHeroWater($('.hero__gl'), $('.hero__media img'), $('.hero'));
   } catch (err) {
     console.warn('WebGL no disponible; la página sigue sin la capa de atmósfera.', err);
   }

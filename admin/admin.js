@@ -1,8 +1,8 @@
 // Panel de administración de Nikan Ká: consultas, calendario, contenido del sitio y ajustes.
 // Todo el texto que viene de fuera (consultas, contenido) se pinta con textContent, nunca como HTML.
-import * as store from '../js/store.js';
-import { toSpanish } from '../js/translate.js';
-import { SCHEMA, readContent, srcOf, today, addDays, overlaps, fmtDay, fmtRange, monthGrid } from '../js/content.js';
+import * as store from '../js/store.js?v=5';
+import { toSpanish } from '../js/translate.js?v=5';
+import { SCHEMA, VERSION, readContent, srcOf, today, addDays, overlaps, fmtDay, fmtRange, monthGrid } from '../js/content.js?v=5';
 
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
@@ -27,7 +27,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const STATUS = { new: 'New', replied: 'In conversation', confirmed: 'Confirmed', declined: 'Declined' };
 const KIND = { booked: 'Booked', hold: 'On hold', blocked: 'Blocked' };
 const now = new Date();
-const S = { view: 'inquiries', defaults: null, content: null, saved: '', inquiries: [], calendar: [], settings: { email: '' }, filter: 'open', month: { y: now.getFullYear(), m: now.getMonth() }, pick: null, open: new Set() };
+const S = { view: 'inquiries', defaults: null, content: null, saved: '', inquiries: [], calendar: [], comments: [], settings: { email: '' }, filter: 'open', voices: 'new', month: { y: now.getFullYear(), m: now.getMonth() }, pick: null, open: new Set() };
 
 // ───────────── avisos y diálogos ─────────────
 let toastTimer;
@@ -83,7 +83,8 @@ async function boot() {
 
 const merge = (def, saved) => {
   const out = structuredClone(def);
-  if (saved) for (const k of Object.keys(def)) if (saved[k]) out[k] = { ...out[k], ...structuredClone(saved[k]) };
+  if (saved && saved.v === VERSION) for (const k of Object.keys(def)) if (saved[k]) out[k] = { ...out[k], ...structuredClone(saved[k]) };
+  out.v = VERSION;
   return out;
 };
 
@@ -92,7 +93,7 @@ async function start() {
   S.defaults = readContent(new DOMParser().parseFromString(html, 'text/html'));
   S.content = merge(S.defaults, data.content);
   S.saved = JSON.stringify(S.content);
-  Object.assign(S, { inquiries: data.inquiries, calendar: data.calendar, settings: data.settings });
+  Object.assign(S, { inquiries: data.inquiries, calendar: data.calendar, comments: data.comments, settings: data.settings });
   $('#app').hidden = false;
   $('#tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
   $('#save').addEventListener('click', publish);
@@ -103,9 +104,8 @@ async function start() {
 
 // ───────────── navegación ─────────────
 const VIEWS = {
-  inquiries: viewInquiries, calendar: viewCalendar,
-  sanctuary: () => viewContent('sanctuary'), practices: () => viewContent('practices'), spaces: () => viewContent('spaces'),
-  testimonials: () => viewContent('testimonials'), journal: () => viewContent('journal'),
+  inquiries: viewInquiries, calendar: viewCalendar, comments: viewComments,
+  ...Object.fromEntries(Object.keys(SCHEMA).map((k) => [k, () => viewContent(k)])),
   settings: viewSettings,
 };
 function render() {
@@ -113,6 +113,9 @@ function render() {
   const fresh = S.inquiries.filter((q) => q.status === 'new').length;
   $('#badge').hidden = !fresh;
   $('#badge').textContent = fresh;
+  const waiting = S.comments.filter((c) => c.status === 'new').length;
+  $('#badge-comments').hidden = !waiting;
+  $('#badge-comments').textContent = waiting;
 }
 function go(name) {
   S.view = VIEWS[name] ? name : 'inquiries';
@@ -193,6 +196,31 @@ async function sampleInquiry() {
   await run(() => store.sendInquiry({ name: 'Jane Sample', email: 'jane@example.com', phone: '+1 555 000 0000', arrival, departure: addDays(arrival, 4), guests: 12, kind: 'Spiritual retreat', message: 'We are a yoga group looking for four nights with meals included. Are these dates free?', lang: 'en' }));
   S.inquiries = (await store.load()).inquiries;
   render();
+}
+
+// ───────────── comentarios de la comunidad ─────────────
+const VOICES = { new: 'Waiting for approval', approved: 'Published', hidden: 'Hidden' };
+function viewComments() {
+  const list = S.comments.filter((c) => c.status === S.voices);
+  const set = async (c, status, done) => { if (await run(() => store.updateComment(c.id, status), done)) c.status = status; render(); };
+  return [
+    head('Comments', 'What guests share “around the fire”. Nothing appears on the website until you publish it.'),
+    h('div', { class: 'chips', role: 'group', 'aria-label': 'Filter comments' }, Object.entries(VOICES).map(([k, label]) =>
+      h('button', { type: 'button', class: 'chip', 'aria-pressed': String(S.voices === k), onclick: () => { S.voices = k; render(); } }, `${label} · ${S.comments.filter((c) => c.status === k).length}`))),
+    list.length ? list.map((c) => h('article', { class: 'card inq' },
+      h('header', { class: 'inq__head' }, h('h2', { text: c.name }), h('p', { class: 'inq__when', text: new Date(c.at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) })),
+      h('blockquote', { text: c.text }),
+      c.photos.length > 0 && h('div', { class: 'album' }, c.photos.map((src, i) => h('a', { href: srcOf(src, '../'), target: '_blank', rel: 'noopener', 'aria-label': `Open photo ${i + 1}` }, h('img', { src: srcOf(src, '../'), alt: '' })))),
+      h('div', { class: 'inq__actions' },
+        c.status !== 'approved' && h('button', { type: 'button', class: 'btn btn--solid', onclick: () => set(c, 'approved', 'Published on the website') }, 'Publish'),
+        c.status !== 'hidden' && h('button', { type: 'button', class: 'btn', onclick: () => set(c, 'hidden', 'Hidden from the website') }, 'Hide'),
+        h('button', { type: 'button', class: 'btn btn--quiet', onclick: async () => {
+          if (!await ask(`Delete the comment from ${c.name}${c.photos.length ? ' and its photos' : ''}? This cannot be undone.`, 'Yes, delete')) return;
+          if (await run(() => store.deleteComment(c.id), 'Comment deleted')) S.comments = S.comments.filter((x) => x !== c);
+          render();
+        } }, 'Delete'))))
+      : h('p', { class: 'empty', text: { new: 'Nothing is waiting. When a guest leaves a comment on the website, it will appear here.', approved: 'No published comments yet.', hidden: 'No hidden comments.' }[S.voices] }),
+  ];
 }
 
 // ───────────── calendario ─────────────
@@ -347,16 +375,38 @@ function imageField(f, obj, withAlt = true) {
         h('input', { type: 'text', value: v.alt || '', oninput: (e) => { v.alt = e.target.value; touched(); } }))));
 }
 
+/** Las demás fotos de un álbum: se ven, se quitan y se añaden varias a la vez. */
+function albumField(it) {
+  const box = h('div', { class: 'album' });
+  const poster = (src) => (src.endsWith('.mp4') ? src.replace('/video/', '/img/').replace('.mp4', '-poster.webp') : src);
+  const input = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: async () => {
+    const files = [...input.files];
+    input.value = '';
+    add.disabled = true; add.textContent = 'Uploading…';
+    for (const f of files) await run(async () => { it.album.push((await store.uploadImage(f)).src); });
+    touched(); draw();
+  } });
+  let add;
+  function draw() {
+    add = h('button', { type: 'button', class: 'album__add', onclick: () => input.click() }, 'Add photos');
+    box.replaceChildren(...it.album.map((src, i) => h('button', { type: 'button', class: 'album__one', title: 'Remove from the album', 'aria-label': `Remove photo ${i + 1} from the album`, onclick: () => { it.album.splice(i, 1); touched(); draw(); } },
+      h('img', { src: srcOf(poster(src), '../'), alt: '' }), h('span', { text: '×' }))), add);
+  }
+  draw();
+  return h('div', { class: 'field' }, h('span', { text: 'More photos in its album (click one to remove it)' }), box, input);
+}
+
 function listEditor(name, def, val) {
   const wrap = h('div', { class: 'list' });
-  const nameOf = (it, i) => `${i + 1}. ${it.title?.en || 'Untitled'}`;
+  const nameOf = (it, i) => `${i + 1}. ${it.title?.en || it.img?.alt || 'Untitled'}`;
   const move = (i, d) => { const [it] = val.items.splice(i, 1); val.items.splice(i + d, 0, it); touched(); draw(); };
   const add = () => {
     const t = S.defaults[name].items[def.template], it = { id: `n${uid()}` };
     def.texts.forEach((f) => { if (t[f.key]) it[f.key] = f.key === 'time' ? { ...t[f.key] } : { en: '', es: t[f.key].es === null ? null : '' }; });
     def.images.forEach((f) => { if (t[f.key]) it[f.key] = { ...t[f.key], alt: '' }; });
+    if (def.album) it.album = [];
     val.items.push(it); S.open.add(it.id); touched(); draw();
-    wrap.querySelector('details[open]:last-of-type textarea')?.focus();
+    wrap.querySelector('details[open]:last-of-type :is(textarea, .photo .btn)')?.focus();
   };
   const remove = async (i) => {
     if (val.items.length < 2) return toast(`At least one ${def.one} has to stay.`, true);
@@ -371,7 +421,8 @@ function listEditor(name, def, val) {
         h('summary', {}, thumb, title),
         h('div', { class: 'item__body' },
           def.texts.map((f) => textField(f, it)),
-          def.images.map((f) => imageField(f, it, name !== 'practices')),
+          def.images.map((f) => imageField(f, it)),
+          def.album && albumField(it),
           h('div', { class: 'item__tools' },
             h('button', { type: 'button', class: 'btn', disabled: i === 0, onclick: () => move(i, -1) }, 'Move up'),
             h('button', { type: 'button', class: 'btn', disabled: i === val.items.length - 1, onclick: () => move(i, 1) }, 'Move down'),
