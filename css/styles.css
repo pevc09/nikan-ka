@@ -271,6 +271,37 @@ html { scrollbar-gutter: stable; } /* abrir un álbum no mueve la página */
 .cards--post h3 { margin-top: -.35rem; }
 .cards--post .card__text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
+/* Cada casa vive dentro de su elemento (js/orbs.js). Sin WebGL, la tarjeta sigue siendo su foto. */
+.orb { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.1s ease; pointer-events: none; }
+.shot.has-orb { overflow: visible; background: none; transition: background 1.1s ease; }
+.shot.has-orb .orb { opacity: 1; }
+.shot.has-orb > img, .shot.has-orb > video { opacity: 0; border-radius: .7rem; transition: opacity .9s ease; }
+.shot.has-orb .shot__n { bottom: 0; background: none; border: 1px solid color-mix(in srgb, var(--el) 55%, transparent); color: var(--ink); padding: .42rem 1.1rem; transition: background .4s, color .4s; }
+.house:hover .has-orb .shot__n, .has-orb:focus-visible .shot__n { background: var(--el); color: #06151A; }
+
+/* Dentro de la esfera */
+.in-world { scrollbar-gutter: auto; } /* con la pantalla ya cubierta, se aprovecha el hueco de la barra */
+.world { --el: #6FC3CE; --deep: 4, 26, 31; width: 100vw; height: 100dvh; max-width: none; max-height: none; background: rgba(var(--deep), var(--shade, 0)); overflow: hidden; }
+.world[data-element="fire"] { --el: #F29B62; --deep: 14, 5, 3; }
+.world[data-element="earth"] { --el: #E3BC74; --deep: 15, 9, 5; }
+.world::backdrop { background: none; }
+.world__gl { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.world__gl:active { cursor: grabbing; }
+.world__close, .world__info { opacity: 0; transition: opacity .7s ease, transform .9s var(--ease), background .3s; }
+.world__close { top: .8rem; }
+.world__info { position: absolute; inset: auto 0 0; display: grid; justify-items: center; gap: .55rem; padding: 3.4rem var(--gutter) clamp(1rem, 3vh, 1.8rem); text-align: center; background: linear-gradient(transparent, rgba(var(--deep), .8) 34%, rgba(var(--deep), .93)); transform: translateY(1.4rem); pointer-events: none; }
+.world.is-in .world__close, .world.is-in .world__info { opacity: 1; transform: none; }
+.world.is-in .world__info > * { pointer-events: auto; }
+.world__el { color: var(--el); font-weight: 500; line-height: 1; }
+.world__info h2 { font-size: clamp(1.6rem, 1.2rem + 1.5vw, 2.5rem); }
+.world__text { max-width: 60ch; font-size: .98rem; line-height: 1.5; color: color-mix(in srgb, var(--cream) 88%, transparent); }
+.world__strip { display: flex; gap: .55rem; max-width: 100%; margin: .35rem 0 .2rem; padding: .25rem; overflow-x: auto; scrollbar-width: none; }
+.world__strip::-webkit-scrollbar { display: none; }
+.world__strip button { flex: none; width: clamp(3.4rem, 5.4vw, 4.8rem); aspect-ratio: 1; padding: 0; border: 0; border-radius: .6rem; overflow: hidden; cursor: pointer; box-shadow: 0 0 0 1px rgba(243, 239, 224, .22); transition: box-shadow .3s, transform .4s var(--ease); }
+.world__strip button:hover, .world__strip button:focus-visible { box-shadow: 0 0 0 2px var(--el); transform: translateY(-2px); }
+.world__strip img { width: 100%; height: 100%; object-fit: cover; }
+.world__acts { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; }
+
 /* ───────── Álbum y hoja para compartir ───────── */
 dialog { color: var(--cream); border: 0; padding: 0; }
 .album { width: 100vw; height: 100dvh; max-width: none; max-height: none; background: rgba(5, 17, 21, .97); overflow: hidden; }

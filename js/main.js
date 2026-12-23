@@ -1,15 +1,15 @@
 // Nikan Ká — un día, del amanecer a la noche.
 // Cada bloque con clase .scene declara su hora, su paleta (data-theme) y su
 // ambiente sonoro (data-amb). Al entrar en pantalla, la página entera cambia con él.
-import { Soundscape } from './audio.js?v=7';
-import { buildFacts, animateFacts } from './facts.js?v=7';
-import { publicData, sendComment } from './store.js?v=7';
-import { applyContent } from './content.js?v=7';
-import { initAlbums } from './albums.js?v=7';
-import { initCommunity } from './community.js?v=7';
-import { initPlanner } from './planner.js?v=7';
-import { initExtras } from './extras.js?v=7';
-import { lang, translate, switchLang } from './lang.js?v=7';
+import { Soundscape } from './audio.js?v=8';
+import { buildFacts, animateFacts } from './facts.js?v=8';
+import { publicData, sendComment } from './store.js?v=8';
+import { applyContent } from './content.js?v=8';
+import { initAlbums } from './albums.js?v=8';
+import { initCommunity } from './community.js?v=8';
+import { initPlanner } from './planner.js?v=8';
+import { initExtras } from './extras.js?v=8';
+import { lang, translate, switchLang } from './lang.js?v=8';
 
 const { gsap, ScrollTrigger, SplitText } = window;
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -94,6 +94,7 @@ const fmt = (min) => {
   return `${h % 12 || 12}:${mm} ${h < 12 ? 'am' : 'pm'}`;
 };
 const toMin = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+let albumsApi = null;
 let hour = null; // hora que marca una tarjeta de «Espacios» mientras se mira
 function buildAnchors() {
   const vh = innerHeight;
@@ -266,7 +267,7 @@ function initUI() {
   $$('.btn, .nav__links a').forEach((el) => el.addEventListener('pointerenter', () => sound.knock(0.05)));
 
   // Álbumes y comunidad
-  const albums = initAlbums({ sound, lang, reduce, T: TEXT });
+  const albums = (albumsApi = initAlbums({ sound, lang, reduce, T: TEXT }));
   initCommunity({ comments: site.comments, send: sendComment, sound, lang, reduce, albums, T: { ...TEXT, sending: TEXT.sending2 } });
 
   // Estancia, retiros, artículos, preguntas y boletín
@@ -294,6 +295,24 @@ function initIntro() {
     .to(['.hero__tag', '.hero__lede', '.hero__cta', '.hero__now', '.hero__thumbs'], { autoAlpha: 1, duration: 1, stagger: 0.12 }, 0.9);
 }
 
+// ───────────── esferas de Fuego, Tierra y Agua ─────────────
+// Se cargan cuando el visitante se acerca a las casas. Mientras tanto, o si no hay WebGL, cada tarjeta es su foto con su álbum.
+function initHouses() {
+  const box = $('#houses'), seen = new Set();
+  // Una casa añadida desde el panel no tiene modelo: conserva su foto.
+  const cards = $$('.house[data-element][data-house]', box).filter((c) => /^o\d+$/.test(c.dataset.id || 'o0') && !seen.has(c.dataset.house) && seen.add(c.dataset.house));
+  if (!cards.length) return;
+  new IntersectionObserver(async (es, io) => {
+    if (!es.some((e) => e.isIntersecting)) return;
+    io.disconnect();
+    try {
+      const { initOrbs } = await import('./orbs.js?v=8');
+      const orbs = await initOrbs({ cards, albums: albumsApi, sound, lang, reduce, onLeave: () => current && sound.scene(parseMix(current.dataset.amb)) });
+      if (new URLSearchParams(location.search).has('orbs')) window.__orbs = orbs; // para pruebas
+    } catch (err) { console.warn('Esferas no disponibles; quedan las fotos.', err); }
+  }, { rootMargin: '900px' }).observe(box);
+}
+
 // ───────────── arranque ─────────────
 async function start() {
   initIntro();
@@ -301,17 +320,22 @@ async function start() {
   initHero();
   setScene($('#top'));
   try {
-    const gl = await import('./gl.js?v=7');
+    const gl = await import('./gl.js?v=8');
     gl.initAtmosphere($('#atmos'), air, { still: reduce });
     if (!reduce) gl.initHeroWater($('.hero__gl'), $('.hero__media img'), $('.hero'));
   } catch (err) {
     console.warn('WebGL no disponible; la página sigue sin la capa de atmósfera.', err);
   }
   const go = () => {
+    // Las animaciones se crean con la página arriba: si el navegador ya saltó a un apartado, las de una sola vez
+    // se borran mientras se construyen y GSAP detiene todo el arranque. Después se vuelve a donde estaba.
+    const y = scrollY;
+    if (y) { scrollTo(0, 0); ScrollTrigger.update(); }
     initScroll();
+    initHouses();
     // Si la dirección trae un apartado (#reserve…), se abre ahí.
     const target = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
-    if (target) scrollTo(0, window.__topOf(target));
+    if (target) scrollTo(0, window.__topOf(target)); else if (y) scrollTo(0, y);
   };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); else go();
 }

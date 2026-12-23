@@ -71,5 +71,5 @@ solo en el navegador donde se usa y no pide contraseña. **Load sample data** lo
 
 ## Si cambias el código
 
-Los archivos se piden con `?v=7`. Al cambiar un `.js` o `.css`, sube ese número en todos los `.html` y `.js` a la vez,
+Los archivos se piden con `?v=8`. Al cambiar un `.js` o `.css`, sube ese número en todos los `.html` y `.js` a la vez,
 para que los navegadores no mezclen versiones.

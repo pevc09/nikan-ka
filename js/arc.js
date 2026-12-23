@@ -1,7 +1,7 @@
 // El arco del día: del amanecer (izquierda) a la noche (derecha). Cada experiencia se posa a su hora.
-import { sun, moonAge, moonPath, moonName } from './astro.js?v=7';
-import { toMin } from './plan.js?v=7';
-import { t, lang } from './lang.js?v=7';
+import { sun, moonAge, moonPath, moonName } from './astro.js?v=8';
+import { toMin } from './plan.js?v=8';
+import { t, lang } from './lang.js?v=8';
 
 const NS = 'http://www.w3.org/2000/svg';
 const s = (tag, attrs = {}, ...kids) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); n.append(...kids); return n; };

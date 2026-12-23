@@ -1,6 +1,6 @@
 // Datos de muestra para enseñar el panel. Solo en modo demostración y siempre marcados como «Sample».
-import { seedDemo, uid, newKey, codeOf } from '../js/store.js?v=7';
-import { addDays, today } from '../js/content.js?v=7';
+import { seedDemo, uid, newKey, codeOf } from '../js/store.js?v=8';
+import { addDays, today } from '../js/content.js?v=8';
 
 const X = { yoga: ['practices:o0', 'Outdoor yoga', 'Yoga al aire libre', 'svc-yoga', '07:00'], watsu: ['practices:o2', 'Watsu, water therapy', 'Watsu, terapia en el agua', 'svc-watsu', '15:00'], sound: ['practices:o3', 'Sound bath meditation', 'Meditación con baño de sonido', 'svc-soundbath', '20:00'], cook: ['practices:o8', 'Cooking and dining', 'Cocina y mesa', 'svc-cooking', '12:30'], walk: ['practices:o9', 'Garden walks', 'Caminatas por el jardín', 'svc-walks', '08:30'], temazcal: ['spaces:o2', 'Traditional Aztec temazcal', 'Temazcal azteca tradicional', 'space-temazcal', '17:30'], fire: ['spaces:o5', 'Fire pit', 'Fogata íntima', 'space-firepit', '21:30'] };
 export function seed() {

@@ -58,7 +58,9 @@ export class Soundscape {
     comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.3;
     this.master = ctx.createGain();
     this.master.gain.value = 0;
-    this.master.connect(comp).connect(ctx.destination);
+    // Filtro general: bajo el agua o la tierra, todo lo demás se oye apagado.
+    this.veil = ctx.createBiquadFilter(); this.veil.type = 'lowpass'; this.veil.frequency.value = 20000; this.veil.Q.value = 0.4;
+    this.master.connect(this.veil).connect(comp).connect(ctx.destination);
 
     // Reverberación generada (cola de ruido que decae): da aire de jardín.
     this.reverb = ctx.createConvolver();
@@ -358,6 +360,34 @@ export class Soundscape {
     g.gain.setValueAtTime(vel, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
     o.connect(g).connect(out); o.start(t); o.stop(t + 0.1);
+  }
+
+  /** Filtro general: cuánto dejan pasar el agua o la tierra. */
+  _muffle(freq, tau) { this.veil.frequency.cancelScheduledValues(this.ctx.currentTime); this.veil.frequency.setTargetAtTime(freq, this.ctx.currentTime, tau); }
+
+  /** Entrar a una esfera: zambullida, llamarada o hundirse en la tierra. */
+  enter(kind) {
+    if (!this._ready()) return;
+    const at = (ms, fn) => setTimeout(() => this._ready() && fn(), ms);
+    if (kind === 'water') {
+      this._sweep(500, 2600, 0.7, 0.1, 0, 0.5);
+      at(620, () => { this.splash(); this._sweep(2600, 180, 1.5, 0.34, 0, 0.5); this.drum(0.5); this._muffle(850, 0.25); });
+      for (let i = 0; i < 16; i++) at(850 + i * 85 + Math.random() * 60, () => this.drop(Math.random() * 1.4 - 0.7, 0.2));
+    } else if (kind === 'fire') {
+      this._sweep(180, 900, 1.1, 0.24, 0, 0.35);
+      at(600, () => { this._sweep(260, 3400, 1.3, 0.42, 0, 0.35); this.drum(0.45); this._muffle(9000, 0.3); });
+      at(500, () => { const t = this.ctx.currentTime, out = this._out(0, 0.35); for (let i = 0; i < 46; i++) this._crackle(t + Math.random() * 1.9, out, 700, 5200, 0.85); });
+    } else {
+      this.drum(0.3); at(330, () => this.drum(0.42)); at(700, () => { this.drum(0.62); this._sweep(700, 90, 1.7, 0.5, 0, 0.4); this._muffle(2600, 0.35); });
+      at(420, () => { const t = this.ctx.currentTime, out = this._out(0, 0.25); for (let i = 0; i < 60; i++) this._crackle(t + Math.pow(Math.random(), 0.8) * 1.7, out, 250, 1500, 0.8); });
+    }
+  }
+
+  /** Volver a la superficie. */
+  leave() {
+    if (!this.ctx) return;
+    this._muffle(20000, 0.3);
+    if (this._ready()) this._sweep(300, 1900, 0.9, 0.14, 0, 0.4);
   }
 
   /** Paso de una escena a otra. */
