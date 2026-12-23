@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8"><title>Relieve de la pared</title>
+<!-- Genera assets/tex/pared.webp (normal en rojo y verde, altura en azul). Abrir desde el servidor local y guardar la imagen. -->
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }</script>
+<a id="save" download="pared.webp">Guardar pared.webp</a><br><canvas id="c" width="1024" height="1024"></canvas>
+<script type="module">
+import * as THREE from 'three';
+const NOISE = /* glsl */`
+  float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float pn(vec2 p, vec2 per){ vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    vec2 a = mod(i, per), b = mod(i + 1.0, per);
+    return mix(mix(hash(a), hash(vec2(b.x, a.y)), f.x), mix(hash(vec2(a.x, b.y)), hash(b), f.x), f.y); }
+  float fb(vec2 u, float n){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * pn(u * n + float(i) * 7.0, vec2(n)); n *= 2.0; a *= 0.5; } return s; }`;
+
+const size = 1024, renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), preserveDrawingBuffer: true });
+const mat = new THREE.ShaderMaterial({ depthTest: false, uniforms: { uE: { value: 1 / size } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `varying vec2 vUv; uniform float uE; ${NOISE}
+      float H(vec2 u){
+        vec2 w = vec2(fb(u + 0.31, 3.0), fb(u + 0.77, 3.0)) - 0.5;
+        float broad = fb(u + w * 0.12, 4.0);
+        vec2 q = u + w * 0.34;
+        vec2 q2 = u - w.yx * 0.5;
+        float stroke = pn(q * vec2(3.0, 17.0), vec2(3.0, 17.0)) * 0.6 + pn(q2.yx * vec2(4.0, 23.0) + 9.0, vec2(4.0, 23.0)) * 0.4;
+        float grain = pn(u * 170.0, vec2(170.0)) * 0.6 + pn(u * 340.0, vec2(340.0)) * 0.4;
+        float pit = smoothstep(0.86, 0.96, pn(u * 90.0, vec2(90.0)));
+        return broad * 0.8 + stroke * 0.12 * smoothstep(0.25, 0.65, broad) + grain * 0.012 - pit * 0.02;
+      }
+      void main(){
+        float h = H(vUv), hx = H(vUv + vec2(uE * 1.5, 0.0)), hy = H(vUv + vec2(0.0, uE * 1.5));
+        vec2 n = vec2(h - hx, h - hy) / (uE * 1.5) * 0.05;
+        gl_FragColor = vec4(clamp(n * 0.5 + 0.5, 0.0, 1.0), clamp(h * 0.9, 0.0, 1.0), 1.0);
+      }` });
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat), s = new THREE.Scene(); s.add(q); q.frustumCulled = false;
+  renderer.render(s, new THREE.Camera());
+window.__url = document.getElementById('save').href = renderer.domElement.toDataURL('image/webp', 0.9);
+</script>

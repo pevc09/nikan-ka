@@ -1,8 +1,8 @@
 // Esferas de Fuego, Tierra y Agua: cada casa vive dentro de su elemento.
 // Un solo contexto WebGL dibuja las tres tarjetas (se copia a un lienzo 2D por tarjeta) y, al entrar, la pantalla completa.
 import * as THREE from 'three';
-import { MATTER, QUAD_VS } from './orb-shaders.js?v=8';
-import { buildWorld, loadKit } from './orb-world.js?v=8';
+import { MATTER, QUAD_VS } from './orb-shaders.js?v=9';
+import { buildWorld, loadKit } from './orb-world.js?v=9';
 
 const TXT = {
   en: { water: 'Enter the water', fire: 'Enter the fire', earth: 'Enter the earth', leave: 'Leave', photo: 'See photo {n}', album: 'See the {n} photos' },
@@ -278,5 +278,11 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
   const drop = (o, err) => { failed.push(o); o.cv.remove(); console.warn('Esfera no disponible; queda la foto.', err); };
   for (const o of orbs) { await prepare(o).catch((err) => drop(o, err)); await pause(); }
   for (const o of orbs) if (!failed.includes(o)) { try { reveal(o); } catch (err) { drop(o, err); } await pause(); }
-  return { enter, leave, orbs, state: s, stats: () => ({ quality, slow, W, H, failed: failed.length }) };
+  const GLOW = { fire: [1, 0.36, 0.08], earth: [0.70, 0.56, 0.20], water: [0.06, 0.72, 0.8] };
+  /** Las esferas a la vista como focos: posición en pantalla, color y fuerza (el fuego titila, el agua respira). */
+  const lights = () => orbs.filter((o) => o.ready && o.seen).map((o) => {
+    const r = o.shot.getBoundingClientRect(), t = reduce ? 0 : now;
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, color: GLOW[o.kind], power: { fire: 1.5 + 0.16 * Math.sin(t * 11.3) * Math.sin(t * 7.1) + 0.1 * Math.sin(t * 23.7), earth: 0.75, water: 1.1 + 0.1 * Math.sin(t * 1.3) }[o.kind] };
+  });
+  return { lights, enter, leave, orbs, state: s, stats: () => ({ quality, slow, W, H, failed: failed.length }) };
 }

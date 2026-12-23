@@ -3,7 +3,7 @@
 
 @property --bg     { syntax: '<color>'; inherits: true; initial-value: #E4E0CC; }
 @property --ink    { syntax: '<color>'; inherits: true; initial-value: #14302E; }
-@property --accent { syntax: '<color>'; inherits: true; initial-value: #94512D; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #874621; }
 
 :root {
   --cream: #F3EFE0;
@@ -14,15 +14,15 @@
   --font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --gutter: clamp(1.25rem, 5vw, 5rem);
   --ease: cubic-bezier(.22, .8, .24, 1);
-  --muted: color-mix(in srgb, var(--ink) 68%, transparent);
+  --muted: color-mix(in srgb, var(--ink) 82%, transparent);
   --line: color-mix(in srgb, var(--ink) 22%, transparent);
   transition: --bg 1.4s ease, --ink 1.4s ease, --accent 1.4s ease;
 }
 
-:root[data-theme="dawn"]    { --bg: #E4E0CC; --ink: #14302E; --accent: #94512D; }
-:root[data-theme="morning"] { --bg: #F1EDDF; --ink: #14302E; --accent: #94512D; }
-:root[data-theme="midday"]  { --bg: #F6F2E4; --ink: #123330; --accent: #94512D; }
-:root[data-theme="day"]     { --bg: #2F6B72; --ink: #F3EFE0; --accent: #F6CDA6; }
+:root[data-theme="dawn"]    { --bg: #E4E0CC; --ink: #14302E; --accent: #874621; }
+:root[data-theme="morning"] { --bg: #F1EDDF; --ink: #14302E; --accent: #874621; }
+:root[data-theme="midday"]  { --bg: #F6F2E4; --ink: #123330; --accent: #874621; }
+:root[data-theme="day"]     { --bg: #2F6B72; --ink: #F3EFE0; --accent: #FBE0C6; --muted: color-mix(in srgb, var(--ink) 94%, transparent); }
 :root[data-theme="noon"]    { --bg: #1C4A50; --ink: #F3EFE0; --accent: #F4BE8E; }
 :root[data-theme="dusk"]    { --bg: #173A40; --ink: #F2E7D2; --accent: #F0AC78; }
 :root[data-theme="evening"] { --bg: #0F2A2F; --ink: #F0E4CE; --accent: #F2A166; }
@@ -56,7 +56,8 @@ address { font-style: normal; }
 .skip:focus { top: 1rem; }
 
 main, .footer { position: relative; z-index: 1; }
-.atmos { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.atmos { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s; }
+.atmos.is-ready { opacity: 1; }
 
 h2 {
   font: 400 clamp(2rem, 1.3rem + 2.5vw, 3.5rem)/1.08 var(--font-display);

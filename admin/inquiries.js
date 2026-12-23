@@ -1,8 +1,8 @@
 // Solicitudes: respuestas, cotización, conversación, confirmación y exportación.
-import * as store from '../js/store.js?v=8';
-import { fmtDay, fmtRange, addDays, today } from '../js/content.js?v=8';
-import { estimate, money, toMin } from '../js/plan.js?v=8';
-import { h, S, uid, nights, plural, when, STATUS, housesText, modal, ask, run, toast, btn, input, choice, check, csv, copy, head, render, go, VIEWS, clash, clashText } from './ui.js?v=8';
+import * as store from '../js/store.js?v=9';
+import { fmtDay, fmtRange, addDays, today } from '../js/content.js?v=9';
+import { estimate, money, toMin } from '../js/plan.js?v=9';
+import { h, S, uid, nights, plural, when, STATUS, housesText, modal, ask, run, toast, btn, input, choice, check, csv, copy, head, render, go, VIEWS, clash, clashText } from './ui.js?v=9';
 
 export const FILTERS = {
   open: ['Pending', (q) => q.status === 'new' || q.status === 'replied'],

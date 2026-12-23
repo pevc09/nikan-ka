@@ -1,6 +1,6 @@
 // El mundo dentro de cada esfera: la casita (modelada en 3D Builds a partir de las fotos), su suelo, plantas y partículas.
 import * as THREE from 'three';
-import { NOISE } from './orb-shaders.js?v=8';
+import { NOISE } from './orb-shaders.js?v=9';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const FLOOR = -0.43, TURN = 0.64; // giro de la casa: la esquina que se reconoce en su foto queda al frente
@@ -35,7 +35,7 @@ export function loadKit() {
 
 /** Lee una casita empaquetada por herramientas/casitas.mjs: posiciones de 16 bits e índices, por material. */
 async function loadHouse(id) {
-  const res = await fetch(`assets/models/${id}.bin?v=8`);
+  const res = await fetch(`assets/models/${id}.bin?v=9`);
   if (!res.ok) throw new Error(`Modelo ${id}: ${res.status}`);
   const buf = await res.arrayBuffer(), n = new Uint32Array(buf, 0, 1)[0], head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
   const at = 4 + n;
