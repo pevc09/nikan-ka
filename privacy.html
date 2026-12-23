@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midday">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<!-- Texto por revisar con el cliente (y, de preferencia, con su abogado) antes de la publicación final. -->
+<title>Privacy notice | Nikan Ká</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Marcellus&display=swap">
+<link rel="stylesheet" href="css/styles.css?v=7">
+<link rel="stylesheet" href="css/stay.css?v=7">
+</head>
+<body class="guest">
+<header class="nav">
+  <a class="nav__brand" href="./" aria-label="Nikan Ká, home"><img class="nav__star" src="assets/icon.svg" alt=""><span>Nikan Ká</span></a>
+  <div class="nav__tools"><button class="tool tool--text" id="lang" type="button">ES</button></div>
+</header>
+<main class="legal">
+  <h1 data-es="Aviso de privacidad">Privacy notice</h1>
+  <h2 data-es="Quién cuida tus datos">Who looks after your data</h2>
+  <p data-es="Nikan Ká, con domicilio en Calle de los Doctores 25, Lomas de Jiutepec, 62550 Jiutepec, Morelos, México, es responsable de los datos personales que compartes en este sitio. Puedes escribir a info@nikan-ka.com sobre cualquier punto de esta página.">Nikan Ká, at Calle de los Doctores 25, Lomas de Jiutepec, 62550 Jiutepec, Morelos, Mexico, is responsible for the personal data you share on this site. You can write to info@nikan-ka.com about anything on this page.</p>
+  <h2 data-es="Qué te pedimos">What we ask for</h2>
+  <p data-es="Al enviar una solicitud o una pregunta: tu nombre, tu correo, tu teléfono si quieres, tus fechas, tu grupo y lo que nos escribas. Al compartir una historia: el nombre, el texto y las fotos que elijas. Al unirte al boletín: tu correo.">When you send a request or a question: your name, your email, your phone if you wish, your dates, your group and what you write to us. When you share a story: the name, the text and the photos you choose. When you join the newsletter: your email.</p>
+  <p data-es="En tu mensaje puedes mencionar dietas o condiciones de salud. Comparte solo lo que necesitemos para cuidarte.">Your message may mention diets or health conditions. Share only what we need to look after you.</p>
+  <h2 data-es="Para qué los usamos">What we use it for</h2>
+  <p data-es="Para responderte, preparar tu estancia, enviarte su costo y mantenernos en contacto hasta que termine. Las historias se publican solo después de leerlas. El boletín llega solo a quien lo pidió.">To answer you, prepare your stay, send you its cost and stay in touch until it ends. Stories are published only after we read them. The newsletter goes only to those who asked for it.</p>
+  <h2 data-es="Quién los ve">Who sees it</h2>
+  <p data-es="El equipo de Nikan Ká y las personas que lo necesiten para darte un servicio que pediste, como el chef o el conductor. No vendemos tus datos.">The Nikan Ká team, and the people who need it to give you a service you asked for, such as the chef or the driver. We do not sell your data.</p>
+  <p data-es="Si pagas en línea, el pago ocurre en la página del proveedor de pagos. Nosotros no recibimos el número de tu tarjeta.">If you pay online, the payment happens on the page of the payment provider. We do not receive your card number.</p>
+  <h2 data-es="Qué se queda en tu navegador">What stays in your browser</h2>
+  <p data-es="Este sitio no usa cookies de publicidad ni rastreadores. Tu navegador recuerda tu idioma, la estancia que estás diseñando y el enlace a tu solicitud, para que puedas seguir después. Puedes borrarlo eliminando los datos del sitio en tu navegador.">This site uses no advertising cookies or trackers. Your browser remembers your language, the stay you are designing and the link to your request, so you can continue later. You can erase it by clearing the site data in your browser.</p>
+  <p data-es="Las tipografías y algunas herramientas de la página se cargan desde Google Fonts y jsDelivr, que reciben los datos técnicos de cualquier visita, como la dirección IP.">The fonts and some of the tools of the page load from Google Fonts and jsDelivr, which receive the technical data of any visit, such as the IP address.</p>
+  <h2 data-es="Tus derechos">Your rights</h2>
+  <p data-es="Puedes pedirnos en cualquier momento saber qué datos tuyos tenemos, corregirlos, eliminarlos u oponerte a su uso. En México se llaman derechos ARCO. Escribe a info@nikan-ka.com desde el mismo correo que usaste y dinos qué necesitas. Del mismo modo puedes salir del boletín.">You can ask us at any time what data of yours we have, correct it, delete it, or object to its use. In Mexico these are called ARCO rights. Write to info@nikan-ka.com from the same email you used and tell us what you need. You can leave the newsletter the same way.</p>
+  <h2 data-es="Cambios">Changes</h2>
+  <p data-es="Si este aviso cambia, la nueva versión estará en esta página.">If this notice changes, the new version will be on this page.</p>
+  <p><a class="btn" href="./" data-es="Volver al sitio">Back to the site</a></p>
+</main>
+<script type="module">
+import { lang, translate, switchLang } from './js/lang.js?v=7';
+translate();
+if (lang === 'es') document.title = 'Aviso de privacidad | Nikan Ká';
+const b = document.querySelector('#lang');
+b.textContent = lang === 'es' ? 'EN' : 'ES';
+b.addEventListener('click', switchLang);
+</script>
+</body>
+</html>

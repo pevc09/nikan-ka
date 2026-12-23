@@ -8,6 +8,8 @@ export const mediaOf = (t) => (/[/:]/.test(t) ? t : t.endsWith('.mp4') ? `assets
 const cards = (one, box, texts) => ({ one, box, item: 'li', template: 0, texts, images: [image('img', '.shot img', 'Cover photo')], album: true });
 const NAME = text('title', 'h3', 'Name');
 const ABOUT = text('text', '.card__text', 'Description', 3);
+/** Hora a la que «Diseña tu estancia» coloca esa experiencia. Vacía, no se ofrece ahí. */
+const HOUR = [{ key: 'at', attr: 'data-at', type: 'time', label: 'Best time of day, for the stay designer (leave empty to keep it out)' }];
 
 /** Versión de la estructura: lo guardado con un diseño anterior no se aplica sobre el actual. */
 export const VERSION = 2;
@@ -27,7 +29,7 @@ export const SCHEMA = {
   practices: {
     label: 'Practices',
     texts: [text('title', '#practices .head h2', 'Section title'), text('lede', '#practices .head__lede', 'Introduction', 3)],
-    list: cards('practice', '#index', [NAME, ABOUT]),
+    list: { ...cards('practice', '#index', [NAME, ABOUT]), attrs: HOUR },
   },
   gatherings: {
     label: 'Gatherings & table',
@@ -37,7 +39,7 @@ export const SCHEMA = {
   spaces: {
     label: 'Spaces',
     texts: [text('title', '#spaces .head h2', 'Section title'), text('lede', '#spaces .head__lede', 'Introduction', 2)],
-    list: cards('space', '#places', [text('time', '.card__time', 'Time of day'), NAME, ABOUT]),
+    list: { ...cards('space', '#places', [text('time', '.card__time', 'Time of day'), NAME, ABOUT]), attrs: HOUR },
   },
   gallery: {
     label: 'Gallery',
@@ -56,7 +58,12 @@ export const SCHEMA = {
   journal: {
     label: 'Blog & News',
     texts: [text('title', '#journal .head h2', 'Section title')],
-    list: cards('entry', '#posts', [text('tag', '.post__tag', 'Topic or date'), text('title', 'h3', 'Title'), text('text', '.card__text', 'Text', 5)]),
+    list: cards('entry', '#posts', [text('tag', '.post__tag', 'Topic or date'), text('title', 'h3', 'Title'), text('text', '.card__text', 'Summary, on the card', 3), text('body', '.post__body', 'Full article (leave a blank line between paragraphs)', 10)]),
+  },
+  faq: {
+    label: 'Questions',
+    texts: [text('title', '#faq .head h2', 'Section title')],
+    list: { one: 'question', box: '#faq-list', item: 'details', template: 0, texts: [text('title', 'h3', 'Question'), text('text', '.faq__text', 'Answer', 4)], images: [] },
   },
 };
 
@@ -65,6 +72,7 @@ const readImage = (el) => ({ src: el.getAttribute('src'), alt: el.getAttribute('
 function readFields(root, def, into) {
   (def.texts || []).forEach((f) => { const el = root.querySelector(f.sel); if (el) into[f.key] = readText(el); });
   (def.images || []).forEach((f) => { const el = root.querySelector(f.sel); if (el) into[f.key] = readImage(el); });
+  (def.attrs || []).forEach((f) => { into[f.key] = root.getAttribute(f.attr) || ''; });
   if (def.album) into.album = (root.dataset.album || '').split(/\s+/).filter(Boolean).map(mediaOf);
   return into;
 }
@@ -96,11 +104,14 @@ function applyFields(root, def, values) {
     el.setAttribute('alt', v.alt || '');
     if (v.w && v.h) { el.setAttribute('width', v.w); el.setAttribute('height', v.h); }
   });
+  (def.attrs || []).forEach((f) => { const v = values[f.key]; if (v) root.setAttribute(f.attr, v); else if (v === '') root.removeAttribute(f.attr); });
   if (def.album && Array.isArray(values.album)) root.dataset.album = values.album.join(' ');
 }
 
 /** Aplica al sitio el contenido guardado en el panel. Debe correr antes de animar o traducir la página. */
 export function applyContent(doc, content) {
+  // Cada elemento de una lista lleva su id: con él lo reconocen la estancia del huésped y las tarifas.
+  for (const { list } of Object.values(SCHEMA)) if (list) doc.querySelectorAll(`${list.box} > ${list.item}`).forEach((el, i) => { el.dataset.id = `o${i}`; });
   if (!content || content.v !== VERSION) return;
   for (const [name, sec] of Object.entries(SCHEMA)) {
     const values = content[name];
@@ -116,6 +127,7 @@ export function applyContent(doc, content) {
       const n = /^o(\d+)$/.exec(it.id || '');
       let el = n && originals[+n[1]];
       if (!el || used.has(el)) el = template.cloneNode(true);
+      el.dataset.id = it.id;
       used.add(el);
       applyFields(el, sec.list, it);
       box.append(el);
@@ -136,7 +148,7 @@ export const fmtRange = (from, to, lang = 'en') => `${fmtDay(from, lang, { day: 
 
 /**
  * Dibuja un mes como cuadrícula de botones (lunes primero).
- * `info(day)` devuelve { cls, title, disabled } para cada día.
+ * `info(day)` devuelve { cls, title, disabled, moon } para cada día.
  */
 export function monthGrid(year, month, info, lang = 'en') {
   const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
@@ -148,12 +160,13 @@ export function monthGrid(year, month, info, lang = 'en') {
   for (let i = (first.getDay() + 6) % 7; i > 0; i--) grid.append(el('span'));
   const days = new Date(year, month + 1, 0).getDate();
   for (let d = 1; d <= days; d++) {
-    const day = `${year}-${pad(month + 1)}-${pad(d)}`, { cls = '', title = '', disabled = false } = info(day) || {};
+    const day = `${year}-${pad(month + 1)}-${pad(d)}`, { cls = '', title = '', disabled = false, moon = '' } = info(day) || {};
     const b = el('button', `cal__day ${cls}`.trim(), d);
     b.type = 'button';
     b.dataset.day = day;
     b.disabled = disabled;
     if (title) b.title = title;
+    if (moon) b.dataset.moon = moon;
     b.setAttribute('aria-label', `${fmtDay(day, lang)}${title ? `: ${title}` : ''}`);
     grid.append(b);
   }

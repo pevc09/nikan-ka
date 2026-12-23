@@ -1,6 +1,6 @@
 // Álbumes: cada tarjeta (.card) es la portada de un álbum de fotos y videos.
 // Las fotos se listan en data-album; la portada siempre es la primera.
-import { mediaOf } from './content.js?v=6';
+import { mediaOf } from './content.js?v=7';
 
 /** Qué se ve en cada foto que solo aparece dentro de un álbum: [inglés, español]. */
 const CAPTIONS = {
@@ -104,13 +104,14 @@ export function initAlbums({ sound, lang, reduce, T }) {
     mark(n);
   };
 
-  function open(photos, { title = '', text = '', start = 0, titles = null, foley = '' } = {}) {
+  function open(photos, { title = '', text = '', start = 0, titles = null, foley = '', action = null } = {}) {
     if (!photos.length) return;
     opener = document.activeElement;
     captions = titles;
     q('#album-title').textContent = titles ? titles[start] : title;
     q('.album__text').textContent = text;
     q('.album__text').hidden = !text;
+    q('.album__act').replaceChildren(...(action ? [action] : []));
     track.replaceChildren(...photos.map((p, i) => {
       const f = el('figure', 'album__slide');
       const m = isVideo(p.src) ? clip(p.src) : el('img');
@@ -171,14 +172,15 @@ export function initAlbums({ sound, lang, reduce, T }) {
 
   document.addEventListener('click', (e) => {
     const card = e.target.closest('.card');
-    if (!card || e.target.closest('a')) return;
+    if (!card || e.target.closest('a, .pickit, .btn')) return;
+    if (card.__open) return card.__open();
     if (card.closest('#photos')) {
       const all = [...card.parentNode.children], photos = all.map((c) => photosOf(c)[0]);
       return open(photos, { start: all.indexOf(card), titles: photos.map((p) => caption(p.src) || p.alt) });
     }
     if (card.__photos && !card.__photos.length) return; // comentario sin fotos
     const text = card.querySelector('.card__text, blockquote');
-    open(card.__photos || photosOf(card), { title: (card.querySelector('h3, .voice__name') || {}).textContent, text: text ? text.textContent : '', foley: card.dataset.foley });
+    open(card.__photos || photosOf(card), { title: (card.querySelector('h3, .voice__name') || {}).textContent, text: text ? text.textContent : '', foley: card.dataset.foley, action: card.__act && card.__act(() => dlg.close()) });
   });
-  return { open, dress };
+  return { open, dress, photosOf, caption };
 }

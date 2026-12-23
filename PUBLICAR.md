@@ -8,20 +8,44 @@ que traen casi todos los hostings (Hostinger, cPanel, etc.). No usa base de dato
 1. Sube **toda la carpeta** al hosting (por FTP o el administrador de archivos), con HTTPS activo.
 2. Abre `https://tu-dominio/admin/` **enseguida**: la primera visita pide crear la contraseña del panel.
    Hasta que la crees, cualquiera que abra esa dirección podría crearla.
-3. En **Settings**, escribe el correo donde quieres recibir cada consulta nueva.
-4. Antes del lanzamiento, quita de `index.html` la línea `<meta name="robots" content="noindex, nofollow">`.
+3. En **Settings**, escribe el correo donde quieres recibir cada consulta, el WhatsApp y las redes.
+4. Haz una prueba completa: envía una solicitud desde el sitio, comprueba que llega el correo, respóndela en el panel y
+   abre el enlace del huésped. El servidor (`api/index.php`) se probó con un servidor simulado, no con PHP real.
+5. Revisa `privacy.html` con el cliente: es un borrador del aviso de privacidad.
+6. Antes del lanzamiento, quita de `index.html` la línea `<meta name="robots" content="noindex, nofollow">`.
 
 ## Dónde se guarda cada cosa
 
 | Qué | Dónde |
 |---|---|
-| Textos, consultas, comentarios, calendario, contraseña (cifrada) | `api/data/` (se crea sola) |
+| Textos y sus 10 versiones anteriores, solicitudes, comentarios, calendario, retiros, boletín, tarifas, contraseña (cifrada) | `api/data/` (se crea sola) |
 | Fotos subidas desde el panel y en los comentarios | `media/` (se crea sola) |
 
 Si el panel avisa que no puede guardar, da permiso de escritura a las carpetas `api/` y a la raíz del sitio
 (o crea `api/data/` y `media/` a mano con permiso de escritura).
 
 **Copia de seguridad:** descarga `api/data/` y `media/`. Al subir una versión nueva del sitio, no las borres.
+
+## Solicitudes, costo y pago
+
+1. El visitante diseña su estancia (fechas, casa, experiencias por hora) y la envía sin pagar.
+2. Recibe un código y un enlace privado (`stay.html#k=…`). Quien tenga ese enlace ve la solicitud: no se comparte.
+3. En **Inquiries** se le responde y se le manda el costo, con un enlace de pago opcional (Stripe, Mercado Pago, PayPal…).
+   El sitio no cobra ni guarda tarjetas: el pago ocurre en ese servicio y se marca a mano con **Mark as paid**.
+4. El huésped acepta el costo en su página, y **Confirm and reserve dates** aparta las fechas en el calendario.
+
+## Tarifas
+
+En **Rates**. Mientras no se active «Show guests an estimate», el sitio no enseña ningún precio.
+
+## Retiros con fecha
+
+En **Retreats**. El apartado «Próximos retiros» solo aparece en el sitio cuando hay alguno publicado y vigente.
+
+## Otros calendarios
+
+En **Calendar** se importa un `.ics` de Airbnb, Booking o Google, y se copia el enlace del calendario propio para
+pegarlo allá. La importación es manual: hay que repetirla cuando haya reservas nuevas.
 
 ## Comentarios de la comunidad
 
@@ -43,4 +67,9 @@ Los textos originales conservan su traducción cuidada. Para otros idiomas, trad
 ## Sin PHP (vista previa)
 
 En GitHub Pages o al abrir el sitio sin PHP, el panel entra en **modo demostración**: funciona igual, pero guarda
-solo en el navegador donde se usa y no pide contraseña. Sirve para enseñarlo, no para trabajar.
+solo en el navegador donde se usa y no pide contraseña. **Load sample data** lo llena con datos marcados como «Sample». Sirve para enseñarlo, no para trabajar.
+
+## Si cambias el código
+
+Los archivos se piden con `?v=7`. Al cambiar un `.js` o `.css`, sube ese número en todos los `.html` y `.js` a la vez,
+para que los navegadores no mezclen versiones.

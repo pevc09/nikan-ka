@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" color="#C58A5C">
+    <g fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M92.1,74.2 L100.0,6.0 L107.9,74.2 M113.5,76.6 L145.3,54.7 L123.4,86.5 M125.8,92.1 L194.0,100.0 L125.8,107.9 M123.4,113.5 L145.3,145.3 L113.5,123.4 M107.9,125.8 L100.0,194.0 L92.1,125.8 M86.5,123.4 L54.7,145.3 L76.6,113.5 M74.2,107.9 L6.0,100.0 L74.2,92.1 M76.6,86.5 L54.7,54.7 L86.5,76.6"/>
+      <circle cx="100" cy="100" r="24"/>
+      <path d="M78 100H122"/>
+      <g class="star-eye">
+        <path d="M88.5 100a11.5 11.5 0 0 0 23 0"/>
+        <circle cx="100" cy="104.5" r="3" fill="currentColor" stroke="none"/>
+      </g>
+      <g fill="currentColor" stroke="none">
+        <circle cx="115.7" cy="62.1" r="3.2"/><circle cx="137.9" cy="84.3" r="3.2"/><circle cx="137.9" cy="115.7" r="3.2"/><circle cx="115.7" cy="137.9" r="3.2"/><circle cx="84.3" cy="137.9" r="3.2"/><circle cx="62.1" cy="115.7" r="3.2"/><circle cx="62.1" cy="84.3" r="3.2"/><circle cx="84.3" cy="62.1" r="3.2"/>
+      </g>
+    </g>
+  </svg>

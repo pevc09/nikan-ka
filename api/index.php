@@ -97,13 +97,69 @@ function keep_photo(array $f): string {
   if (!move_uploaded_file($f['tmp_name'], MEDIA . "/$name")) fail('Could not save the photo. Check the permissions of the media folder.', 500);
   return "media/$name";
 }
-/** Aviso por correo al administrador, si dejó una dirección en Ajustes. */
-function notify(string $subject, string $text, string $reply = ''): void {
-  $to = load('settings', [])['email'] ?? '';
+function send_mail(string $to, string $subject, string $text, string $reply = ''): void {
   if ($to === '') return;
   $host = preg_replace('/[^a-z0-9.\-]/i', '', (string) ($_SERVER['SERVER_NAME'] ?? 'localhost'));
   @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $text,
     "From: Nikan Ka <no-reply@$host>\r\n" . ($reply !== '' ? "Reply-To: $reply\r\n" : '') . 'Content-Type: text/plain; charset=UTF-8');
+}
+/** Aviso por correo al administrador, si dejó una dirección en Ajustes. */
+function notify(string $subject, string $text, string $reply = ''): void { send_mail(settings()['email'], $subject, $text, $reply); }
+function settings(): array { return load('settings', []) + ['email' => '', 'contact' => [], 'notice' => [], 'rates' => [], 'feed' => '', 'site' => '', 'autoReply' => true]; }
+
+/** Página privada del huésped. La dirección del sitio se guarda cuando el administrador inicia sesión, no la dicta cada visita. */
+function stay_link(array $q): string {
+  $site = settings()['site'];
+  return $site === '' ? '' : $site . 'stay.html#k=' . $q['key'];
+}
+/** Lo que ve el huésped: su solicitud sin las notas internas. */
+function guest_view(array $q): array { unset($q['id'], $q['note'], $q['log'], $q['unread'], $q['ip']); return $q; }
+/** Solicitud completa, aunque se haya guardado con una versión anterior del sitio. */
+function full(array $q): array { return $q + ['type' => 'stay', 'key' => '', 'code' => '', 'event' => '', 'houses' => [], 'items' => [], 'flexible' => false, 'thread' => [], 'log' => [], 'quote' => null, 'paid' => '', 'unread' => false, 'phone' => '', 'note' => '', 'kind' => '', 'arrival' => '', 'departure' => '', 'guests' => 1]; }
+/** Cambia una solicitud y la devuelve. $fn recibe la solicitud por referencia; $by es 'id' o 'key'. */
+function change_inquiry(string $by, string $value, callable $fn): array {
+  $found = null;
+  with_lock(function () use ($by, $value, $fn, &$found) {
+    $list = load('inquiries', []);
+    foreach ($list as &$q) {
+      if ($value === '' || !hash_equals((string) ($q[$by] ?? ''), $value)) continue;
+      $q = full($q);
+      $fn($q);
+      $found = $q;
+      break;
+    }
+    unset($q);
+    if ($found) save('inquiries', $list);
+  });
+  if (!$found) fail('Not found', 404);
+  return $found;
+}
+function houses($v): array { return array_values(array_intersect(['fuego', 'tierra', 'agua'], is_array($v) ? $v : [])); }
+/** ¿Chocan esas fechas y casas con el calendario? Sin casas, se trata del santuario entero. */
+function taken(string $from, string $to, array $houses): bool {
+  foreach (load('calendar', []) as $e) {
+    $theirs = $e['houses'] ?? [];
+    if ($e['from'] < $to && $from < $e['to'] && (!$theirs || !$houses || array_intersect($theirs, $houses))) return true;
+  }
+  return false;
+}
+function two($v, int $max): array { return ['en' => str($v['en'] ?? '', $max), 'es' => str($v['es'] ?? '', $max)]; }
+function amount($v): float { return is_numeric($v) ? round(max(0, min(99999999, (float) $v)), 2) : 0.0; }
+function currency($v): string { return in_array($v, ['USD', 'MXN', 'EUR', 'CAD'], true) ? $v : 'USD'; }
+function https_url($v): string { $u = str($v, 500); return preg_match('~^https://[^\s"<>]+$~i', $u) ? $u : ''; }
+function photo_src($v): string { $u = str($v, 200); return preg_match('~^(assets/img/[\w-]+\.webp|media/[a-f0-9]{16}\.(?:jpg|png|webp))$~', $u) ? $u : ''; }
+/** Retiros visibles, con los lugares que quedan. */
+function open_events(): array {
+  $used = [];
+  foreach (load('inquiries', []) as $q) if (($q['event'] ?? '') !== '' && $q['status'] === 'confirmed') $used[$q['event']] = ($used[$q['event']] ?? 0) + $q['guests'];
+  $list = [];
+  foreach (load('events', []) as $e) {
+    if (!$e['live'] || $e['to'] <= date('Y-m-d')) continue;
+    $e['left'] = $e['spots'] ? max(0, $e['spots'] - ($used[$e['id']] ?? 0)) : null;
+    unset($e['block']);
+    $list[] = $e;
+  }
+  return $list;
 }
 
 // ───────────── sesión ─────────────
@@ -128,6 +184,12 @@ function start_admin(): void {
   session_regenerate_id(true);
   $_SESSION['admin'] = true;
   $_SESSION['csrf'] = bin2hex(random_bytes(16));
+  // Dirección real del sitio, para los enlaces de los correos.
+  $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+  if (preg_match('/^[a-z0-9.\-]+(:\d+)?$/i', $host)) {
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    save('settings', ['site' => ($https ? 'https' : 'http') . "://$host" . rtrim(str_replace('\\', '/', dirname((string) $_SERVER['SCRIPT_NAME'], 2)), '/') . '/'] + settings());
+  }
   out(['ok' => true, 'csrf' => $_SESSION['csrf']]);
 }
 
@@ -144,12 +206,17 @@ switch ($_GET['r'] ?? '') {
 
   case 'public': // lo que el sitio necesita: textos y fotos, y las fechas ocupadas (sin nombres ni notas)
     $busy = [];
-    foreach (load('calendar', []) as $e) $busy[] = ['from' => $e['from'], 'to' => $e['to']];
+    foreach (load('calendar', []) as $e) $busy[] = ['from' => $e['from'], 'to' => $e['to'], 'houses' => $e['houses'] ?? []];
     $voices = [];
     foreach (load('comments', []) as $c) {
       if ($c['status'] === 'approved' && count($voices) < 60) $voices[] = ['id' => $c['id'], 'at' => $c['at'], 'name' => $c['name'], 'text' => $c['text'], 'photos' => $c['photos']];
     }
-    out(['content' => load('content'), 'busy' => $busy, 'comments' => $voices]);
+    $s = settings();
+    $rates = $s['rates'];
+    $show = !empty($rates['show']);
+    unset($rates['show']);
+    out(['content' => load('content'), 'busy' => $busy, 'comments' => $voices, 'events' => open_events(), 'contact' => (object) $s['contact'],
+      'notice' => !empty($s['notice']['on']) ? two($s['notice'], 300) : null, 'rates' => $show ? $rates : null]);
 
   case 'comment': // la comunidad: nombre, unas palabras y hasta 4 fotos, sin cuenta; espera aprobación en el panel
     post_only();
@@ -174,29 +241,113 @@ switch ($_GET['r'] ?? '') {
     notify('New comment · Nikan Ká', "New comment waiting for your approval\n\n{$c['name']}\n\n{$c['text']}\n\nPhotos: " . count($c['photos']) . "\n");
     out(['ok' => true, 'comment' => $c]);
 
-  case 'inquiry': // el formulario de «Solicitar estas fechas»
+  case 'inquiry': // una estancia, un lugar en un retiro o una pregunta
     post_only();
     $b = body();
     if (str($b['website'] ?? '', 20) !== '') out(['ok' => true]); // campo trampa: solo lo rellenan los bots
-    $q = [
-      'id' => bin2hex(random_bytes(6)), 'at' => gmdate('c'),
+    $key = bin2hex(random_bytes(16));
+    $code = 'NK-';
+    for ($i = 0; $i < 10; $i += 2) $code .= 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[hexdec(substr($key, $i, 2)) % 32];
+    $items = [];
+    foreach (array_slice(is_array($b['items'] ?? null) ? $b['items'] : [], 0, 40) as $i) {
+      if (!is_array($i) || !preg_match('/^[a-z]+:\w{1,20}$/', (string) ($i['id'] ?? '')) || !preg_match('/^\d{2}:\d{2}$/', (string) ($i['at'] ?? ''))) continue;
+      $items[] = ['id' => $i['id'], 'day' => max(0, min(60, (int) ($i['day'] ?? 0))), 'at' => $i['at'], 'name' => two($i['name'] ?? [], 120), 'img' => photo_src($i['img'] ?? '')];
+    }
+    $q = full([
+      'id' => bin2hex(random_bytes(6)), 'key' => $key, 'code' => $code, 'at' => gmdate('c'),
+      'type' => in_array($b['type'] ?? '', ['event', 'question'], true) ? $b['type'] : 'stay',
       'name' => str($b['name'] ?? '', 120), 'email' => str($b['email'] ?? '', 160), 'phone' => str($b['phone'] ?? '', 40),
       'arrival' => $b['arrival'] ?? '', 'departure' => $b['departure'] ?? '',
-      'guests' => max(1, min(99, (int) ($b['guests'] ?? 1))), 'kind' => str($b['kind'] ?? '', 80),
+      'guests' => max(1, min(99, (int) ($b['guests'] ?? 1))), 'kind' => str($b['kind'] ?? '', 120),
       'message' => str($b['message'] ?? '', 2000), 'lang' => ($b['lang'] ?? '') === 'es' ? 'es' : 'en',
-      'status' => 'new', 'note' => '',
-    ];
+      'houses' => houses($b['houses'] ?? []), 'items' => $items, 'flexible' => !empty($b['flexible']), 'status' => 'new',
+    ]);
     if ($q['name'] === '' || !filter_var($q['email'], FILTER_VALIDATE_EMAIL)) fail('Name or email is missing');
-    if (!is_date($q['arrival']) || !is_date($q['departure']) || $q['departure'] <= $q['arrival']) fail('Invalid dates');
+    if ($q['type'] === 'question') {
+      if (strlen($q['message']) < 3) fail('The question is missing');
+      $q['arrival'] = $q['departure'] = $q['kind'] = '';
+    } elseif ($q['type'] === 'event') { // las fechas y el nombre los pone el retiro, no el visitante
+      $ev = null;
+      foreach (open_events() as $e) if ($e['id'] === ($b['event'] ?? '')) $ev = $e;
+      if (!$ev) fail('That retreat is no longer open', 409);
+      if ($ev['left'] !== null && $q['guests'] > $ev['left']) fail('There are not enough places left', 409);
+      $q = ['event' => $ev['id'], 'arrival' => $ev['from'], 'departure' => $ev['to'], 'kind' => $ev['title']['en']] + $q;
+    } else {
+      if (!is_date($q['arrival']) || !is_date($q['departure']) || $q['departure'] <= $q['arrival'] || $q['departure'] <= date('Y-m-d')) fail('Invalid dates');
+      if (taken($q['arrival'], $q['departure'], $q['houses'])) fail('Those dates are taken', 409);
+    }
     with_lock(function () use ($q) {
       rate_limit('rate', 5);
       $list = load('inquiries', []);
       array_unshift($list, $q);
       save('inquiries', array_slice($list, 0, 3000));
     });
-    notify('New request · Nikan Ká',
-      "New request from the website\n\n{$q['name']}\n{$q['email']}  {$q['phone']}\n{$q['arrival']} → {$q['departure']} · {$q['guests']} guests · {$q['kind']}\n\n{$q['message']}\n", $q['email']);
+    $plan = '';
+    foreach ($q['items'] as $i) $plan .= 'Day ' . ($i['day'] + 1) . "  {$i['at']}  {$i['name']['en']}\n";
+    notify("New request {$q['code']} · Nikan Ká", "New request from the website\n\n{$q['name']}\n{$q['email']}  {$q['phone']}\n"
+      . ($q['arrival'] !== '' ? "{$q['arrival']} → {$q['departure']} · {$q['guests']} guests · {$q['kind']} · " . ($q['houses'] ? implode(', ', $q['houses']) : 'whole sanctuary') . "\n" : '')
+      . "\n$plan\n{$q['message']}\n", $q['email']);
+    $link = stay_link($q);
+    if (settings()['autoReply'] && $link !== '') { // acuse de recibo; no repite nada que haya escrito el visitante
+      $q['lang'] === 'es'
+        ? send_mail($q['email'], "Recibimos tu solicitud {$q['code']} · Nikan Ká", "Hola:\n\nTu solicitud llegó a Nikan Ká. En esta página verás nuestra respuesta, y puedes escribirnos:\n$link\n\nGuárdala: es solo para ti.\n\nNikan Ká\n", settings()['email'])
+        : send_mail($q['email'], "We have your request {$q['code']} · Nikan Ká", "Hello,\n\nYour request has reached Nikan Ká. On this page you will see our answer, and you can write to us:\n$link\n\nKeep it: it is only for you.\n\nNikan Ká\n", settings()['email']);
+    }
+    out(['ok' => true, 'key' => $q['key'], 'code' => $q['code']]);
+
+  case 'stay': // la página del huésped, con su clave secreta
+    $k = (string) ($_GET['k'] ?? '');
+    foreach (load('inquiries', []) as $q) {
+      if (strlen($k) === 32 && hash_equals((string) ($q['key'] ?? ''), $k)) out(['stay' => guest_view(full($q)), 'contact' => (object) settings()['contact']]);
+    }
+    fail('Not found', 404);
+
+  case 'stay-action': // el huésped escribe o acepta su cotización
+    post_only();
+    $b = body();
+    $text = str($b['text'] ?? '', 2000);
+    $accept = ($b['action'] ?? '') === 'accept';
+    if (!$accept && $text === '') fail('The message is empty');
+    with_lock(function () { rate_limit('rate-stay', 20); });
+    $q = change_inquiry('key', (string) ($b['k'] ?? ''), function (&$q) use ($accept, $text) {
+      if ($accept) {
+        if (!$q['quote'] || !empty($q['quote']['accepted'])) return;
+        $q['quote']['accepted'] = gmdate('c');
+        $q['log'][] = ['at' => gmdate('c'), 'what' => 'Guest accepted the quote'];
+      } else {
+        if (count($q['thread']) >= 200) fail('This conversation is full. Please write an email.', 429);
+        $q['thread'][] = ['by' => 'guest', 'at' => gmdate('c'), 'text' => $text];
+      }
+      $q['unread'] = true;
+    });
+    notify("{$q['code']} · " . ($accept ? 'Quote accepted' : 'New message'), "{$q['name']}\n\n" . ($accept ? 'The guest accepted the quote.' : $text) . "\n", $q['email']);
+    out(['stay' => guest_view($q)]);
+
+  case 'subscribe': // boletín
+    post_only();
+    $b = body();
+    $email = strtolower(str($b['email'] ?? '', 160));
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) fail('That email address is not valid');
+    with_lock(function () use ($email, $b) {
+      rate_limit('rate-news', 5);
+      $list = load('subscribers', []);
+      if (in_array($email, array_column($list, 'email'), true)) return;
+      array_unshift($list, ['id' => bin2hex(random_bytes(6)), 'email' => $email, 'lang' => ($b['lang'] ?? '') === 'es' ? 'es' : 'en', 'at' => gmdate('c')]);
+      save('subscribers', array_slice($list, 0, 20000));
+    });
     out(['ok' => true]);
+
+  case 'ical': // calendario para suscribirse desde Google, Airbnb, etc. Solo fechas, sin nombres
+    $feed = settings()['feed'];
+    if ($feed === '' || !hash_equals($feed, (string) ($_GET['key'] ?? ''))) fail('Not found', 404);
+    header('Content-Type: text/calendar; charset=utf-8');
+    $ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Nikan Ka//Calendar//EN\r\n";
+    foreach (load('calendar', []) as $e) {
+      $ics .= "BEGIN:VEVENT\r\nUID:{$e['id']}@nikan-ka.com\r\nDTSTAMP:" . gmdate('Ymd\THis\Z') . "\r\nDTSTART;VALUE=DATE:" . str_replace('-', '', $e['from']) . "\r\nDTEND;VALUE=DATE:" . str_replace('-', '', $e['to'])
+        . "\r\nSUMMARY:Nikan Ka" . (($e['houses'] ?? []) ? ' (' . implode(' + ', $e['houses']) . ')' : '') . "\r\nEND:VEVENT\r\n";
+    }
+    echo $ics . "END:VCALENDAR\r\n";
+    exit;
 
   // ── acceso ──
   case 'setup': // primera vez: crear la contraseña
@@ -231,28 +382,75 @@ switch ($_GET['r'] ?? '') {
   // ── panel (requieren sesión) ──
   case 'state':
     need_admin();
-    out(['content' => load('content'), 'inquiries' => load('inquiries', []), 'calendar' => load('calendar', []), 'comments' => load('comments', []), 'settings' => load('settings', ['email' => ''])]);
+    $s = settings();
+    if ($s['feed'] === '') { $s['feed'] = bin2hex(random_bytes(16)); save('settings', $s); }
+    out(['content' => load('content'), 'inquiries' => array_map('full', load('inquiries', [])), 'calendar' => load('calendar', []), 'comments' => load('comments', []),
+      'events' => load('events', []), 'subscribers' => load('subscribers', []), 'history' => array_column(load('history', []), 'at'), 'settings' => $s]);
 
-  case 'content':
+  case 'content': // publica y guarda la versión anterior
     post_only(); need_admin();
     $c = body()['content'] ?? null;
     if (!is_array($c)) fail('Invalid content');
-    save('content', $c);
+    with_lock(function () use ($c) {
+      $old = load('content');
+      if ($old) save('history', array_slice(array_merge([['at' => gmdate('c'), 'content' => $old]], load('history', [])), 0, 10));
+      save('content', $c);
+    });
     out(['ok' => true]);
+
+  case 'version':
+    need_admin();
+    foreach (load('history', []) as $v) if ($v['at'] === ($_GET['at'] ?? '')) out(['content' => $v['content']]);
+    fail('That version no longer exists', 404);
 
   case 'inquiry-update':
     post_only(); need_admin();
     $b = body();
-    with_lock(function () use ($b, $statuses) {
-      $list = load('inquiries', []);
-      foreach ($list as &$q) {
-        if ($q['id'] !== ($b['id'] ?? '')) continue;
-        if (in_array($b['status'] ?? '', $statuses, true)) $q['status'] = $b['status'];
-        if (isset($b['note'])) $q['note'] = str($b['note'], 2000);
+    $q = change_inquiry('id', (string) ($b['id'] ?? ''), function (&$q) use ($b, $statuses) {
+      if (in_array($b['status'] ?? '', $statuses, true)) $q['status'] = $b['status'];
+      if (isset($b['note'])) $q['note'] = str($b['note'], 2000);
+      if (isset($b['unread'])) $q['unread'] = !empty($b['unread']);
+      if (isset($b['paid'])) $q['paid'] = $b['paid'] ? gmdate('c') : '';
+      if (array_key_exists('quote', $b)) {
+        $c = $b['quote'];
+        $lines = [];
+        foreach (array_slice(is_array($c['lines'] ?? null) ? $c['lines'] : [], 0, 40) as $l) if (str($l['text'] ?? '', 160) !== '') $lines[] = ['text' => str($l['text'], 160), 'amount' => amount($l['amount'] ?? 0)];
+        $q['quote'] = $lines ? ['lines' => $lines, 'total' => array_sum(array_column($lines, 'amount')), 'currency' => currency($c['currency'] ?? ''), 'deposit' => amount($c['deposit'] ?? 0),
+          'note' => str($c['note'] ?? '', 1000), 'pay' => https_url($c['pay'] ?? ''), 'at' => gmdate('c'), 'accepted' => is_string($c['accepted'] ?? null) ? str($c['accepted'], 30) : ''] : null;
       }
-      unset($q);
-      save('inquiries', $list);
+      if (str($b['log'] ?? '', 160) !== '') $q['log'][] = ['at' => gmdate('c'), 'what' => str($b['log'], 160)];
     });
+    out(['inquiry' => $q]);
+
+  case 'inquiry-reply': // aparece en la página del huésped y le llega por correo
+    post_only(); need_admin();
+    $b = body();
+    $text = str($b['text'] ?? '', 4000);
+    if ($text === '') fail('The message is empty');
+    $q = change_inquiry('id', (string) ($b['id'] ?? ''), function (&$q) use ($text) {
+      $q['thread'][] = ['by' => 'host', 'at' => gmdate('c'), 'text' => $text];
+      if ($q['status'] === 'new') $q['status'] = 'replied';
+      $q['unread'] = false;
+    });
+    $link = $q['key'] !== '' ? stay_link($q) : '';
+    send_mail($q['email'], ($q['lang'] === 'es' ? 'Tu solicitud ' : 'Your request ') . "{$q['code']} · Nikan Ká", $text . "\n\n" . ($link !== '' ? ($q['lang'] === 'es' ? 'Tu página: ' : 'Your page: ') . "$link\n" : ''), settings()['email']);
+    out(['inquiry' => $q]);
+
+  case 'events': // retiros con fecha
+    post_only(); need_admin();
+    $clean = [];
+    foreach (array_slice((array) (body()['events'] ?? []), 0, 200) as $e) {
+      if (!is_array($e) || !is_date($e['from'] ?? null) || !is_date($e['to'] ?? null) || $e['to'] <= $e['from']) continue;
+      $clean[] = ['id' => preg_replace('/[^a-z0-9]/i', '', str($e['id'] ?? '', 24)) ?: bin2hex(random_bytes(6)), 'from' => $e['from'], 'to' => $e['to'], 'title' => two($e['title'] ?? [], 120), 'text' => two($e['text'] ?? [], 1200),
+        'img' => photo_src($e['img'] ?? ''), 'price' => amount($e['price'] ?? 0), 'currency' => currency($e['currency'] ?? ''), 'spots' => max(0, min(99, (int) ($e['spots'] ?? 0))), 'live' => !empty($e['live']), 'block' => !empty($e['block'])];
+    }
+    save('events', $clean);
+    out(['ok' => true]);
+
+  case 'subscriber-delete':
+    post_only(); need_admin();
+    $id = body()['id'] ?? '';
+    with_lock(function () use ($id) { save('subscribers', array_values(array_filter(load('subscribers', []), function ($x) use ($id) { return $x['id'] !== $id; }))); });
     out(['ok' => true]);
 
   case 'inquiry-delete':
@@ -297,7 +495,7 @@ switch ($_GET['r'] ?? '') {
         'id' => preg_replace('/[^a-z0-9]/i', '', str($e['id'] ?? '', 24)) ?: bin2hex(random_bytes(6)),
         'from' => $e['from'], 'to' => $e['to'],
         'status' => in_array($e['status'] ?? '', ['booked', 'hold', 'blocked'], true) ? $e['status'] : 'booked',
-        'label' => str($e['label'] ?? '', 120), 'inquiry' => str($e['inquiry'] ?? '', 24),
+        'label' => str($e['label'] ?? '', 120), 'inquiry' => str($e['inquiry'] ?? '', 40), 'houses' => houses($e['houses'] ?? []),
       ];
     }
     save('calendar', $clean);
@@ -305,15 +503,29 @@ switch ($_GET['r'] ?? '') {
 
   case 'settings':
     post_only(); need_admin();
-    $email = str(body()['email'] ?? '', 160);
+    $b = body();
+    $email = str($b['email'] ?? '', 160);
     if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) fail('That email address is not valid');
-    save('settings', ['email' => $email]);
+    $old = settings();
+    $r = is_array($b['rates'] ?? null) ? $b['rates'] : [];
+    $extras = [];
+    foreach (array_slice(is_array($r['extras'] ?? null) ? $r['extras'] : [], 0, 200, true) as $id => $x) {
+      if (preg_match('/^[a-z]+:\w{1,20}$/', (string) $id) && amount($x['price'] ?? 0) > 0) $extras[$id] = ['price' => amount($x['price']), 'per' => ($x['per'] ?? '') === 'group' ? 'group' : 'person'];
+    }
+    $c = is_array($b['contact'] ?? null) ? $b['contact'] : [];
+    save('settings', [
+      'email' => $email, 'autoReply' => !empty($b['autoReply']), 'feed' => $old['feed'], 'site' => $old['site'],
+      'contact' => ['whatsapp' => preg_replace('/\D/', '', str($c['whatsapp'] ?? '', 40)), 'instagram' => str($c['instagram'] ?? '', 200), 'facebook' => str($c['facebook'] ?? '', 200)],
+      'notice' => ['on' => !empty($b['notice']['on'])] + two($b['notice'] ?? [], 300),
+      'rates' => ['show' => !empty($r['show']), 'currency' => currency($r['currency'] ?? ''), 'whole' => amount($r['whole'] ?? 0), 'fuego' => amount($r['fuego'] ?? 0), 'tierra' => amount($r['tierra'] ?? 0), 'agua' => amount($r['agua'] ?? 0),
+        'min' => max(0, min(30, (int) ($r['min'] ?? 0))), 'extras' => (object) $extras],
+    ]);
     out(['ok' => true]);
 
   case 'password':
     post_only(); need_admin();
     $b = body();
-    if (!password_verify((string) ($b['current'] ?? ''), $auth['hash'] ?? '')) fail('The current password does not match', 401);
+    if (!password_verify((string) ($b['current'] ?? ''), $auth['hash'] ?? '')) fail('The current password does not match', 403);
     if (strlen((string) ($b['next'] ?? '')) < 10) fail('The new password needs at least 10 characters');
     save('auth', ['hash' => password_hash((string) $b['next'], PASSWORD_DEFAULT)]);
     out(['ok' => true]);

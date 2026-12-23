@@ -8,6 +8,12 @@ let csrf = '';
 export let mode = null;
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+/** Clave secreta con la que un huésped abre su página: 32 caracteres al azar. */
+const newKey = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+/** Código corto para hablar de una solicitud: NK-7F3K2. Sin letras que se confundan. */
+const codeOf = (key) => `NK-${[...key.slice(0, 10).matchAll(/../g)].map(([h]) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[parseInt(h, 16) % 32]).join('')}`;
+const nowISO = () => new Date().toISOString();
+const DAY0 = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 async function call(route, body, form) {
   const init = { credentials: 'same-origin', headers: {} };
@@ -35,6 +41,12 @@ const demo = {
 // ───────────── sitio público ─────────────
 /** Contenido editado y fechas ocupadas. Nunca falla: sin servidor usa lo que haya en este navegador. */
 export async function publicData(ms = 2500) {
+  const data = await fetchPublic(ms);
+  // Vista previa desde el panel: los cambios sin publicar, solo en el navegador de quien los hizo.
+  if (new URLSearchParams(location.search).has('preview')) try { const c = JSON.parse(localStorage.getItem('nk-preview')); if (c) return { ...data, content: c, preview: true }; } catch { /* nada que previsualizar */ }
+  return data;
+}
+async function fetchPublic(ms) {
   try {
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), ms);
     const res = await fetch(`${API}?r=public`, { signal: stop.signal });
@@ -47,16 +59,65 @@ export async function publicData(ms = 2500) {
     const d = demo.read();
     return {
       content: d.content || null,
-      busy: (d.calendar || []).map(({ from, to }) => ({ from, to })),
+      busy: (d.calendar || []).map(({ from, to, houses }) => ({ from, to, houses: houses || [] })),
+      ...outside(d),
       comments: (d.comments || []).filter((c) => c.status !== 'hidden').map((c) => ({ ...c, pending: c.status !== 'approved' })),
     };
   }
 }
 
-/** Solicitud de fechas desde el sitio. */
+/** Lo que el sitio puede enseñar de ajustes y retiros. El servidor hace la misma cuenta en api/index.php. */
+function outside(d) {
+  const s = d.settings || {}, { show, ...rates } = s.rates || {};
+  return {
+    events: (d.events || []).filter((e) => e.live && e.to > DAY0()).map(({ block, ...e }) => {
+      const taken = (d.inquiries || []).filter((q) => q.event === e.id && q.status === 'confirmed').reduce((n, q) => n + q.guests, 0);
+      return { ...e, left: e.spots ? Math.max(0, e.spots - taken) : null };
+    }),
+    contact: s.contact || {}, notice: s.notice?.on ? { en: s.notice.en, es: s.notice.es } : null, rates: show ? rates : null,
+  };
+}
+const remember = (key) => { try { localStorage.setItem('nk-stays', JSON.stringify([key, ...(JSON.parse(localStorage.getItem('nk-stays')) || []).filter((k) => k !== key)].slice(0, 5))); } catch { /* sin almacenamiento */ } };
+
+/** Solicitud desde el sitio: una estancia, un lugar en un retiro o una pregunta. Devuelve { key, code }. */
 export async function sendInquiry(q) {
-  if (mode === 'api') return call('inquiry', q);
-  demo.patch((d) => { (d.inquiries ||= []).unshift({ ...q, id: uid(), at: new Date().toISOString(), status: 'new', note: '' }); });
+  if (mode === 'api') { const res = await call('inquiry', q); if (res.key) remember(res.key); return res; }
+  const key = newKey(), code = codeOf(key), { website, ...rest } = q;
+  if (website) return { ok: true, demo: true, key, code };
+  demo.patch((d) => { (d.inquiries ||= []).unshift({ guests: 1, arrival: '', departure: '', kind: '', phone: '', houses: [], items: [], ...rest, id: uid(), key, code, at: nowISO(), status: 'new', note: '', thread: [], log: [] }); });
+  remember(key);
+  return { ok: true, demo: true, key, code };
+}
+
+// ───────────── la página del huésped ─────────────
+const guestView = ({ note, log, id, ...q }) => q; // nunca lleva las notas privadas del panel
+export async function loadStay(key) {
+  try { const s = await call(`stay&k=${encodeURIComponent(key)}`); mode = 'api'; return s; } catch (e) {
+    if (!e.offline) throw e;
+    mode = 'demo';
+    const d = demo.read(), q = (d.inquiries || []).find((x) => x.key === key);
+    if (!q) throw Object.assign(new Error('Not found'), { status: 404 });
+    return { stay: guestView(q), contact: d.settings?.contact || {} };
+  }
+}
+/** El huésped escribe o acepta la cotización. */
+export async function stayAction(key, action, text = '') {
+  if (mode === 'api') return call('stay-action', { k: key, action, text });
+  let out;
+  demo.patch((d) => {
+    const q = (d.inquiries || []).find((x) => x.key === key);
+    if (!q) throw new Error('Not found');
+    if (action === 'message') { (q.thread ||= []).push({ by: 'guest', at: nowISO(), text }); q.unread = true; }
+    if (action === 'accept' && q.quote && !q.quote.accepted) { q.quote.accepted = nowISO(); q.unread = true; (q.log ||= []).push({ at: nowISO(), what: 'Guest accepted the quote' }); }
+    out = guestView(q);
+  });
+  return { stay: out };
+}
+
+// ───────────── boletín ─────────────
+export async function subscribe(email, lang) {
+  if (mode === 'api') return call('subscribe', { email, lang });
+  demo.patch((d) => { d.subscribers ||= []; if (!d.subscribers.some((x) => x.email.toLowerCase() === email.toLowerCase())) d.subscribers.unshift({ id: uid(), email, lang, at: nowISO() }); });
   return { ok: true, demo: true };
 }
 
@@ -104,14 +165,43 @@ export async function logout() { if (mode === 'api') await call('logout', {}); c
 
 export async function load() {
   const d = mode === 'api' ? await call('state') : demo.read();
-  return { content: d.content || null, inquiries: d.inquiries || [], calendar: d.calendar || [], comments: d.comments || [], settings: d.settings || { email: '' } };
+  return { content: d.content || null, inquiries: d.inquiries || [], calendar: d.calendar || [], comments: d.comments || [], events: d.events || [], subscribers: d.subscribers || [], history: (d.history || []).map(({ at }) => at), settings: { email: '', ...d.settings } };
 }
-export const saveContent = async (content) => (mode === 'api' ? call('content', { content }) : demo.patch((d) => { d.content = content; }));
+/** Publica los textos y guarda la versión anterior, por si hay que volver. */
+export const saveContent = async (content) => (mode === 'api' ? call('content', { content }) : demo.patch((d) => {
+  if (d.content && JSON.stringify(d.content).length < 400000) d.history = [{ at: nowISO(), content: d.content }, ...(d.history || [])].slice(0, 4);
+  d.content = content;
+}));
+export const versionAt = async (at) => (mode === 'api' ? (await call(`version&at=${encodeURIComponent(at)}`)).content : (demo.read().history || []).find((x) => x.at === at)?.content);
+export const saveEvents = async (events) => (mode === 'api' ? call('events', { events }) : demo.patch((d) => { d.events = events; }));
+export const deleteSubscriber = async (id) => (mode === 'api' ? call('subscriber-delete', { id }) : demo.patch((d) => { d.subscribers = (d.subscribers || []).filter((x) => x.id !== id); }));
 export const saveCalendar = async (entries) => (mode === 'api' ? call('calendar', { entries }) : demo.patch((d) => { d.calendar = entries; }));
 export const saveSettings = async (settings) => (mode === 'api' ? call('settings', settings) : demo.patch((d) => { d.settings = settings; }));
-export const updateInquiry = async ({ id, status, note }) => (mode === 'api'
-  ? call('inquiry-update', { id, status, note })
-  : demo.patch((d) => { const q = (d.inquiries || []).find((x) => x.id === id); if (q) Object.assign(q, { status, note }); }));
+/** Cambia una solicitud desde el panel: { status, note, quote, paid, unread, log }. Devuelve la solicitud al día. */
+export async function updateInquiry(id, patch) {
+  if (mode === 'api') return (await call('inquiry-update', { id, ...patch })).inquiry;
+  let out;
+  demo.patch((d) => {
+    const q = (d.inquiries || []).find((x) => x.id === id);
+    if (!q) throw new Error('That inquiry no longer exists');
+    const { log, ...rest } = patch;
+    Object.assign(q, rest);
+    if (log) (q.log ||= []).push({ at: nowISO(), what: log });
+    out = q;
+  });
+  return structuredClone(out);
+}
+/** Responde al huésped: lo ve en su página y, con servidor, le llega un correo. */
+export async function replyInquiry(id, text) {
+  if (mode === 'api') return (await call('inquiry-reply', { id, text })).inquiry;
+  let out;
+  demo.patch((d) => { const q = d.inquiries.find((x) => x.id === id); (q.thread ||= []).push({ by: 'host', at: nowISO(), text }); if (q.status === 'new') q.status = 'replied'; q.unread = false; out = q; });
+  return structuredClone(out);
+}
+/** Datos de muestra, solo en modo demostración. */
+export const seedDemo = (fn) => { if (mode === 'demo') demo.patch(fn); };
+export const feedUrl = (key) => `${API}?r=ical&key=${key}`;
+export { uid, newKey, codeOf };
 export const deleteInquiry = async (id) => (mode === 'api' ? call('inquiry-delete', { id }) : demo.patch((d) => { d.inquiries = (d.inquiries || []).filter((x) => x.id !== id); }));
 export const updateComment = async (id, status) => (mode === 'api'
   ? call('comment-update', { id, status })

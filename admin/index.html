@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="google" content="notranslate">
-<title>Admin · Nikan Ká</title>
+<title>Admin | Nikan Ká</title>
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin.css?v=6">
+<link rel="stylesheet" href="admin.css?v=7">
 </head>
 <body>
 
@@ -28,12 +29,20 @@
 </main>
 
 <div id="app" class="app" hidden>
-  <aside class="side">
+  <header class="bar"><button type="button" class="btn" id="menu" aria-expanded="false" aria-controls="side">Menu</button><p>Nikan Ká</p><a class="btn" href="../" target="_blank" rel="noopener">Site</a></header>
+  <aside class="side" id="side">
     <p class="side__brand">Nikan Ká <span>Admin</span></p>
     <nav id="tabs" class="tabs" aria-label="Admin sections">
+      <p class="tabs__group">Today</p>
+      <button type="button" data-view="overview">Overview</button>
       <button type="button" data-view="inquiries">Inquiries <span class="badge" id="badge" hidden></span></button>
       <button type="button" data-view="calendar">Calendar</button>
+      <button type="button" data-view="events">Retreats</button>
+      <button type="button" data-view="rates">Rates</button>
+      <p class="tabs__group">Guests</p>
       <button type="button" data-view="comments">Comments <span class="badge" id="badge-comments" hidden></span></button>
+      <button type="button" data-view="newsletter">Newsletter</button>
+      <p class="tabs__group">Website</p>
       <button type="button" data-view="sanctuary">Sanctuary</button>
       <button type="button" data-view="practices">Practices</button>
       <button type="button" data-view="gatherings">Gatherings</button>
@@ -42,10 +51,12 @@
       <button type="button" data-view="testimonials">Testimonials</button>
       <button type="button" data-view="rooms">Rooms</button>
       <button type="button" data-view="journal">Blog &amp; News</button>
+      <button type="button" data-view="faq">Questions</button>
       <button type="button" data-view="settings">Settings</button>
     </nav>
     <a class="side__site" href="../" target="_blank" rel="noopener">View the site</a>
   </aside>
+  <div id="shade" class="shade"></div>
 
   <div class="main">
     <p id="demo" class="demo" hidden><strong>Demo mode.</strong> There is no server here: your changes are saved only in this browser and there is no password. On the live hosting, the admin asks for a password and publishes for everyone.</p>
@@ -55,6 +66,7 @@
   <div id="savebar" class="savebar" hidden>
     <span>You have unpublished changes</span>
     <button type="button" class="btn" id="discard">Discard</button>
+    <button type="button" class="btn" id="preview">Preview</button>
     <button type="button" class="btn btn--solid" id="save">Save and publish</button>
   </div>
 </div>
@@ -62,6 +74,6 @@
 <dialog id="dlg" class="dlg"></dialog>
 <p id="toast" class="toast" role="status" aria-live="polite"></p>
 
-<script type="module" src="admin.js?v=6"></script>
+<script type="module" src="admin.js?v=7"></script>
 </body>
 </html>
