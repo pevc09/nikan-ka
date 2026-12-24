@@ -159,7 +159,7 @@ export function createLight(canvas) {
       const m = ROOMS[name] || PLAIN, ratio = img.naturalWidth / img.naturalHeight;
       let geo = null, probe = () => ({ near: 0.28, n: [0, 0, -1] });
       if (ROOMS[name]) {
-        geo = new Image(); geo.src = `assets/tex/cuarto-${name}.webp?v=11`; await geo.decode();
+        geo = new Image(); geo.src = `assets/tex/cuarto-${name}.webp?v=12`; await geo.decode();
         const c = Object.assign(document.createElement('canvas'), { width: geo.naturalWidth, height: geo.naturalHeight }), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(geo, 0, 0);
         const d = x.getImageData(0, 0, c.width, c.height).data, w = c.width / 2, h = c.height;
         probe = (u, v) => { const i = Math.min(w - 1, Math.max(0, Math.floor(u * w))), j = Math.min(h - 1, Math.max(0, Math.floor((1 - v) * h))), a = (j * c.width + i) * 4, b = a + w * 4; return { near: Math.max(d[a] / 255 * 0.9, 0.05), n: [0, 1, 2].map((k) => d[b + k] / 127.5 - 1) }; };

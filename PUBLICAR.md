@@ -60,6 +60,7 @@ primer cuadro `assets/img/nombre-poster.webp`, con los mismos nombres.
 
 ## Idiomas
 
+La página abre siempre en inglés; el visitante pasa al español con el botón ES y su navegador lo recuerda.
 El panel está solo en inglés y los textos se escriben solo en inglés. Al publicar, el panel traduce al español
 los textos que cambiaron (servicio gratuito MyMemory, sin clave, unos 5,000 caracteres al día) y los guarda.
 Los textos originales conservan su traducción cuidada. Para otros idiomas, traduce el navegador del visitante.

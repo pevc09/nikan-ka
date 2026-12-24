@@ -1,6 +1,7 @@
-// Idioma del sitio. Sin preferencia guardada, se sigue el del navegador.
-export let lang = (navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en';
-try { lang = localStorage.getItem('nk-lang') || lang; } catch { /* sin almacenamiento */ }
+// Idioma del sitio. Siempre abre en inglés, sea cual sea el del navegador; solo cambia si el visitante pulsa ES.
+const KEY = 'nk-idioma';
+export let lang = 'en';
+try { if (localStorage.getItem(KEY) === 'es') lang = 'es'; } catch { /* sin almacenamiento */ }
 export const locale = lang === 'es' ? 'es-MX' : 'en-US';
 /** Elige el texto del idioma activo: t('Hello', 'Hola'). */
 export const t = (en, es) => (lang === 'es' ? es : en);
@@ -18,7 +19,7 @@ export function translate(root = document) {
   if (lang === 'es') document.documentElement.lang = 'es';
 }
 export function switchLang() {
-  try { localStorage.setItem('nk-lang', lang === 'es' ? 'en' : 'es'); } catch { /* nada */ }
+  try { localStorage.setItem(KEY, lang === 'es' ? 'en' : 'es'); } catch { /* nada */ }
   location.reload();
 }
 

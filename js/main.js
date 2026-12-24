@@ -1,15 +1,15 @@
 // Nikan Ká — un día, del amanecer a la noche.
 // Cada bloque con clase .scene declara su hora, su paleta (data-theme) y su
 // ambiente sonoro (data-amb). Al entrar en pantalla, la página entera cambia con él.
-import { Soundscape } from './audio.js?v=11';
-import { buildFacts, animateFacts } from './facts.js?v=11';
-import { publicData, sendComment } from './store.js?v=11';
-import { applyContent } from './content.js?v=11';
-import { initAlbums } from './albums.js?v=11';
-import { initCommunity } from './community.js?v=11';
-import { initPlanner } from './planner.js?v=11';
-import { initExtras } from './extras.js?v=11';
-import { lang, translate, switchLang } from './lang.js?v=11';
+import { Soundscape } from './audio.js?v=12';
+import { buildFacts, animateFacts } from './facts.js?v=12';
+import { publicData, sendComment } from './store.js?v=12';
+import { applyContent } from './content.js?v=12';
+import { initAlbums } from './albums.js?v=12';
+import { initCommunity } from './community.js?v=12';
+import { initPlanner } from './planner.js?v=12';
+import { initExtras } from './extras.js?v=12';
+import { lang, translate, switchLang } from './lang.js?v=12';
 
 const { gsap, ScrollTrigger, SplitText } = window;
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -308,7 +308,7 @@ function initHouses() {
     if (!es.some((e) => e.isIntersecting)) return;
     io.disconnect();
     try {
-      const { initRooms } = await import('./rooms.js?v=11');
+      const { initRooms } = await import('./rooms.js?v=12');
       const rooms = await initRooms({ cards, albums: albumsApi, sound, lang, reduce, onLeave: () => current && sound.scene(parseMix(current.dataset.amb)) });
       lamps = rooms.lights; // cada cuarto encendido alumbra la pared con su color
       if (wall) { wall.lamps = lamps; wall.poke?.(); }
@@ -324,7 +324,7 @@ async function start() {
   initHero();
   setScene($('#top'));
   try {
-    const [gl, { initWall }] = await Promise.all([import('./gl.js?v=11'), import('./wall.js?v=11')]);
+    const [gl, { initWall }] = await Promise.all([import('./gl.js?v=12'), import('./wall.js?v=12')]);
     initWall($('#atmos'), air, { still: reduce }).then((w) => {
       wall = w; if (lamps) { wall.lamps = lamps; wall.poke?.(); }
       if (new URLSearchParams(location.search).has('pruebas')) window.__wall = wall;

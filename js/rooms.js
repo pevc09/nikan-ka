@@ -2,7 +2,7 @@
 // al acercarse se encienden sus lámparas y entra la luz de su elemento (js/room-light.js).
 // Al tocarla, la foto crece hasta llenar la pantalla, la cámara avanza dentro del cuarto y se desvanece en la siguiente; ahí se recorren todas y se reserva.
 // Un solo contexto WebGL dibuja las tres tarjetas (se copia a un lienzo 2D por tarjeta) y, al entrar, la pantalla completa.
-import { createLight, RINGS } from './room-light.js?v=11';
+import { createLight, RINGS } from './room-light.js?v=12';
 
 const TXT = {
   en: { water: 'Step into Agua', fire: 'Step into Fuego', earth: 'Step into Tierra', leave: 'Leave', photo: 'See photo {n}', album: 'See full photos', before: 'Previous photo', after: 'Next photo' },

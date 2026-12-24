@@ -13,7 +13,7 @@ const at = (parent, x, y, s = 1, r = 0) => h('g', { transform: `translate(${x} $
 // ───────────── el mapa ─────────────
 function buildMap(svg) {
   const art = $('.fm-art', svg);
-  h('image', { class: 'fm-band', href: 'assets/tex/mapa.webp?v=11', width: 600, height: 440, preserveAspectRatio: 'xMidYMid slice' }, art);
+  h('image', { class: 'fm-band', href: 'assets/tex/mapa.webp?v=12', width: 600, height: 440, preserveAspectRatio: 'xMidYMid slice' }, art);
   // Agua: Xochimilco y las lagunas de Zempoala.
   [[290, 143, 12, 4, -15], [156, 269, 3.5, 3.5, 0], [163, 275, 3, 3, 0]].forEach(([cx, cy, rx, ry, r]) => h('ellipse', { class: 'fm-land', cx, cy, rx, ry, fill: '#2F7076', stroke: '#F3E7CC', 'stroke-width': 0.7, transform: `rotate(${r} ${cx} ${cy})` }, art));
   // Límites estatales y carreteras principales.
