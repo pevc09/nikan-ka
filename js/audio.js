@@ -365,7 +365,7 @@ export class Soundscape {
   /** Filtro general: cuánto dejan pasar el agua o la tierra. */
   _muffle(freq, tau) { this.veil.frequency.cancelScheduledValues(this.ctx.currentTime); this.veil.frequency.setTargetAtTime(freq, this.ctx.currentTime, tau); }
 
-  /** Entrar a una esfera: zambullida, llamarada o hundirse en la tierra. */
+  /** Entrar a una casa: aire suave y cuencos. */
   enter(kind) {
     if (!this._ready()) return;
     const at = (ms, fn) => setTimeout(() => this._ready() && fn(), ms), f = { water: 262, fire: 196, earth: 165 }[kind];

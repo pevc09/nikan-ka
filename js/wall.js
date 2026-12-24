@@ -1,12 +1,12 @@
 // El fondo de toda la página: una pared de cal con relieve, iluminada con luces que tienen posición y color.
 //  · El sol la cruza según la hora que marca el recorrido; de noche queda la luna y un farol cálido.
 //  · Las sombras son de hojas de palma en 3D, proyectadas sobre la pared desde donde está la luz.
-//  · Las esferas de Fuego, Tierra y Agua también la alumbran (`lamps`).
+//  · Los cuartos de Fuego, Tierra y Agua también la alumbran (`lamps`).
 // Se dibuja como luz y sombra sobre el color de la página (--bg): sin WebGL queda ese color, liso.
 import * as THREE from 'three';
 
 // Relieve de cal pulida a llana, sin costuras: normal (r, g) y altura (b). Se hace con herramientas/pared.html.
-const RELIEF = 'assets/tex/pared.webp?v=10';
+const RELIEF = 'assets/tex/pared.webp?v=11';
 
 /** Una hoja de palma: nervio curvo y folíolos que caen. En unidades de su propio largo. */
 function frond() {
@@ -101,7 +101,7 @@ export async function initWall(canvas, air, { still = false } = {}) {
         vec3 night = vec3(0.80) * (0.72 + 0.28 * lit);
         vec3 m = mix(night, day, uDay) * (1.0 + stain) * (1.0 - 0.10 * edge * edge);
         vec3 target = uBg * m;
-        // luces que suman: luna, farol y esferas
+        // luces que suman: luna, farol y cuartos
         vec3 alb = uBg * 0.55 + vec3(0.20, 0.215, 0.21);
         vec3 add = vec3(0.085, 0.165, 0.175) * uMoon * lit * open * (0.35 + 0.65 * smoothstep(-1.1, 1.0, s.y + abs(s.x) * 0.25));
         add += vec3(1.0, 0.50, 0.20) * uGlow * 0.55 * lamp(vec3(-s.x, -1.25 - s.y, 0.42), N, 1.5) * (1.0 - 0.35 * far);
@@ -167,7 +167,7 @@ export async function initWall(canvas, air, { still = false } = {}) {
     raf = requestAnimationFrame(frame);
     const goal = scrollY / innerHeight, moving = Math.abs(goal - scr) > 0.0005 || Math.abs((air.min ?? min) - min) > 0.5;
     if (last && !moving && ++odd % 2) return;                                     // quieta, basta la mitad de cuadros
-    if (goal <= 0.02 || root.classList.contains('in-world')) { last = t; return; } // tapada por la foto o por una esfera
+    if (goal <= 0.02 || root.classList.contains('in-world')) { last = t; return; } // tapada por la foto o por una casa abierta
     const dt = Math.min(last ? t - last : 16, 60); last = t;
     time.value += dt / 1000;
     const jump = Math.abs(goal - scr) > 2.5; scr = goal; min = jump ? air.min : min + ((air.min ?? min) - min) * Math.min(1, dt / 220);

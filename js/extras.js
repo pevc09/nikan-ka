@@ -1,10 +1,10 @@
 // Lo que rodea a la estancia: el cielo de ahora, avisos, retiros con fecha, artículos, preguntas y boletín.
-import { el, t, lang, locale, pick } from './lang.js?v=10';
-import { fmtRange, srcOf, today } from './content.js?v=10';
-import { sendInquiry, subscribe } from './store.js?v=10';
-import { here, sun, moonName } from './astro.js?v=10';
-import { clock } from './arc.js?v=10';
-import { money } from './plan.js?v=10';
+import { el, t, lang, locale, pick } from './lang.js?v=11';
+import { fmtRange, srcOf, today } from './content.js?v=11';
+import { sendInquiry, subscribe } from './store.js?v=11';
+import { here, sun, moonName } from './astro.js?v=11';
+import { clock } from './arc.js?v=11';
+import { money } from './plan.js?v=11';
 
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];

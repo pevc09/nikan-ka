@@ -27,8 +27,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="assets/img/hero-lilypond.webp">
-<link rel="stylesheet" href="css/styles.css?v=10">
-<link rel="stylesheet" href="css/stay.css?v=10">
+<link rel="stylesheet" href="css/styles.css?v=11">
+<link rel="stylesheet" href="css/stay.css?v=11">
 <!-- El inicio se anima al cargar; si el script no llega, a los 5 s se muestra igual. -->
 <script>document.documentElement.classList.add('js');setTimeout(function(){document.documentElement.classList.add('is-ready')},5000);</script>
 <script type="importmap">
@@ -122,17 +122,17 @@
       <p data-es="Este oasis de paz ofrece espacios versátiles, alojamiento cómodo y una atmósfera serena, ideal para retiros, talleres, reuniones familiares y experiencias transformadoras.">This peaceful oasis offers versatile spaces, comfortable accommodations, and a serene atmosphere, ideal for retreats, workshops, family gatherings, and transformative experiences.</p>
       <p data-es="Inspirado en la cosmología azteca y enclavado en el Triángulo Mágico de Energía de Malinalco, Tepozteco y Xochicalco, Nikan Ká une naturaleza y bienestar en un exuberante entorno tropical.">Inspired by Aztec cosmology and nestled in the Magical Energy Triangle of Malinalco, Tepozteco, and Xochicalco, Nikan Ká blends nature and well-being in a lush tropical setting.</p>
     </div>
-    <!-- Tres datos en tarjetas iguales; las ilustraciones las dibuja js/facts.js y se arman solas al llegar. -->
+    <!-- Tres datos en tarjetas iguales: una habitación, el jardín desde el aire y el mapa tallado (js/facts.js). -->
     <dl class="facts grid grid--3">
       <div id="fact-rooms">
         <dt><span data-count="9">9</span></dt>
         <dd data-es="habitaciones con baño privado, para 18 huéspedes">en-suite rooms, for 18 guests</dd>
-        <dd class="fact__art" aria-hidden="true"><svg viewBox="0 0 600 440"></svg></dd>
+        <dd class="fact__art" aria-hidden="true"><img src="assets/img/agua-bed.webp" width="1400" height="933" loading="lazy" alt=""></dd>
       </div>
       <div id="fact-garden">
         <dt><span data-count="4000">4,000</span><span class="fact__u">m²</span></dt>
         <dd data-es="de jardines tropicales con estanques, arroyo y aviario">of tropical gardens with ponds, a stream and an aviary</dd>
-        <dd class="fact__art" aria-hidden="true"><svg viewBox="0 0 600 440"></svg></dd>
+        <dd class="fact__art" aria-hidden="true"><video src="assets/video/aerial.mp4" poster="assets/img/aerial-poster.webp" width="720" height="720" muted loop playsinline preload="none" tabindex="-1"></video></dd>
       </div>
       <div id="fact-route">
         <dt><span data-count="1.5" data-dec="1">1.5</span><span class="fact__u">h</span></dt>
@@ -270,7 +270,7 @@
       <h2 data-es="Nueve habitaciones en tres casas">Nine en-suite rooms in three houses</h2>
     </div>
     <ul class="grid grid--3 cards rail" id="houses">
-      <li class="card house" data-element="fire" data-house="fuego" data-album="room-fuego fuego-living fuego-terrace fuego-kitchen fuego-bed2 fuego-tv fuego-suns"><button class="shot" type="button"><img src="assets/img/fuego-bed.webp" width="933" height="1400" loading="lazy" alt="A bedroom with a carved wooden bed, white walls and garden windows"></button><h3>Edificio Fuego</h3><p class="house__el" data-es="Fuego">Fire</p><p class="card__text" data-es="2 habitaciones premium, cada una con sala independiente y terraza privada, cocina completa compartida y patio en la azotea. Cama king en ambas.">2 premium rooms, each with a separate living room and private terrace, a full shared kitchen and a rooftop patio. King beds in both.</p></li>
+      <li class="card house" data-element="fire" data-house="fuego" data-album="fuego-suns fuego-terrace room-fuego fuego-living fuego-kitchen fuego-bed2 fuego-tv"><button class="shot" type="button"><img src="assets/img/fuego-bed.webp" width="933" height="1400" loading="lazy" alt="A bedroom with a carved wooden bed, white walls and garden windows"></button><h3>Edificio Fuego</h3><p class="house__el" data-es="Fuego">Fire</p><p class="card__text" data-es="2 habitaciones premium, cada una con sala independiente y terraza privada, cocina completa compartida y patio en la azotea. Cama king en ambas.">2 premium rooms, each with a separate living room and private terrace, a full shared kitchen and a rooftop patio. King beds in both.</p></li>
       <li class="card house" data-element="earth" data-house="tierra" data-album="room-tierra tierra-bed2 tierra-window tierra-desk tierra-bath"><button class="shot" type="button"><img src="assets/img/tierra-bed.webp" width="1393" height="1013" loading="lazy" alt="A bedroom with a blue bedspread, woven stools and a slatted wood wall"></button><h3>Edificio Tierra</h3><p class="house__el" data-es="Tierra">Earth</p><p class="card__text" data-es="3 habitaciones estándar, con una cama king o dos camas individuales.">3 standard rooms with either one king bed or two individual beds.</p></li>
       <li class="card house" data-element="water" data-house="agua" data-album="room-agua agua-bed agua-window agua-deck agua-sofa"><button class="shot" type="button"><img src="assets/img/agua-bed2.webp" width="1400" height="933" loading="lazy" alt="A bright bedroom with two armchairs and a blue bed"></button><h3>Edificio Agua</h3><p class="house__el" data-es="Agua">Water</p><p class="card__text" data-es="4 habitaciones: 3 estándar y 1 estándar plus. Una con cama king, otra con king o dos individuales, otra con queen, y la última, algo más amplia, con king.">4 rooms: 3 standard and 1 standard plus. One with a king bed, one with a king or two individual beds, one with a queen, and the last a bit larger with a king.</p></li>
     </ul>
@@ -369,7 +369,7 @@ We can arrange excursions to Tepoztlán and Xochicalco, as well as Taxco, Puebla
       <h3 data-es="A hora y media de la Ciudad de México">An hour and a half from Mexico City</h3>
       <address>Calle de los Doctores 25, Lomas de Jiutepec, Jiutepec, Morelos, México, 62550</address>
       <p data-es="Hay traslados a sus aeropuertos.">Transfers available to its airports.</p>
-      <!-- El mapa ilustrado (js/facts.js) queda a la vista; al tocarlo se abre Google Maps. -->
+      <!-- El mapa tallado (js/facts.js) queda a la vista; al tocarlo se abre Google Maps. -->
       <a class="find__map" href="https://www.google.com/maps/search/?api=1&amp;query=Calle+de+los+Doctores+25%2C+Lomas+de+Jiutepec%2C+62550+Jiutepec%2C+Morelos" target="_blank" rel="noopener">
         <span class="find__art" aria-hidden="true">
           <svg viewBox="0 0 600 440">
@@ -499,6 +499,6 @@ We can arrange excursions to Tepoztlán and Xochicalco, as well as Taxco, Puebla
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
-<script type="module" src="js/main.js?v=10"></script>
+<script type="module" src="js/main.js?v=11"></script>
 </body>
 </html>

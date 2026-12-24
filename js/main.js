@@ -1,15 +1,15 @@
 // Nikan Ká — un día, del amanecer a la noche.
 // Cada bloque con clase .scene declara su hora, su paleta (data-theme) y su
 // ambiente sonoro (data-amb). Al entrar en pantalla, la página entera cambia con él.
-import { Soundscape } from './audio.js?v=10';
-import { buildFacts, animateFacts } from './facts.js?v=10';
-import { publicData, sendComment } from './store.js?v=10';
-import { applyContent } from './content.js?v=10';
-import { initAlbums } from './albums.js?v=10';
-import { initCommunity } from './community.js?v=10';
-import { initPlanner } from './planner.js?v=10';
-import { initExtras } from './extras.js?v=10';
-import { lang, translate, switchLang } from './lang.js?v=10';
+import { Soundscape } from './audio.js?v=11';
+import { buildFacts, animateFacts } from './facts.js?v=11';
+import { publicData, sendComment } from './store.js?v=11';
+import { applyContent } from './content.js?v=11';
+import { initAlbums } from './albums.js?v=11';
+import { initCommunity } from './community.js?v=11';
+import { initPlanner } from './planner.js?v=11';
+import { initExtras } from './extras.js?v=11';
+import { lang, translate, switchLang } from './lang.js?v=11';
 
 const { gsap, ScrollTrigger, SplitText } = window;
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -65,7 +65,7 @@ const AIR = {
   dusk: { day: 0.25, night: 0.3 }, evening: { night: 0.7 }, night: { night: 1 }, predawn: { night: 0.55, day: 0.1 },
 };
 const air = { day: 0.7, night: 0, ember: 0, min: 390 };
-let wall = null, lamps = null; // la pared del fondo (wall.js) y las esferas que la alumbran
+let wall = null, lamps = null; // la pared del fondo (wall.js) y los cuartos que la alumbran
 let current = null;
 
 const parseMix = (str = '') => Object.fromEntries(str.split(',').filter(Boolean).map((p) => { const [k, v] = p.split(':'); return [k.trim(), parseFloat(v)]; }));
@@ -297,23 +297,23 @@ function initIntro() {
     .to(['.hero__tag', '.hero__lede', '.hero__cta', '.hero__now', '.hero__thumbs'], { autoAlpha: 1, duration: 1, stagger: 0.12 }, 0.9);
 }
 
-// ───────────── esferas de Fuego, Tierra y Agua ─────────────
+// ───────────── las casas: Fuego, Tierra y Agua ─────────────
 // Se cargan cuando el visitante se acerca a las casas. Mientras tanto, o si no hay WebGL, cada tarjeta es su foto con su álbum.
 function initHouses() {
   const box = $('#houses'), seen = new Set();
-  // Una casa añadida desde el panel no tiene modelo: conserva su foto.
+  // Una casa añadida desde el panel no pertenece a un elemento: conserva su foto y su álbum.
   const cards = $$('.house[data-element][data-house]', box).filter((c) => /^o\d+$/.test(c.dataset.id || 'o0') && !seen.has(c.dataset.house) && seen.add(c.dataset.house));
   if (!cards.length) return;
   new IntersectionObserver(async (es, io) => {
     if (!es.some((e) => e.isIntersecting)) return;
     io.disconnect();
     try {
-      const { initOrbs } = await import('./orbs.js?v=10');
-      const orbs = await initOrbs({ cards, albums: albumsApi, sound, lang, reduce, onLeave: () => current && sound.scene(parseMix(current.dataset.amb)) });
-      lamps = orbs.lights; // cada esfera alumbra la pared con su color
+      const { initRooms } = await import('./rooms.js?v=11');
+      const rooms = await initRooms({ cards, albums: albumsApi, sound, lang, reduce, onLeave: () => current && sound.scene(parseMix(current.dataset.amb)) });
+      lamps = rooms.lights; // cada cuarto encendido alumbra la pared con su color
       if (wall) { wall.lamps = lamps; wall.poke?.(); }
-      if (new URLSearchParams(location.search).has('orbs')) window.__orbs = orbs; // para pruebas
-    } catch (err) { console.warn('Esferas no disponibles; quedan las fotos.', err); }
+      if (new URLSearchParams(location.search).has('pruebas')) window.__rooms = rooms;
+    } catch (err) { console.warn('Luz de los cuartos no disponible; quedan las fotos.', err); }
   }, { rootMargin: '900px' }).observe(box);
 }
 
@@ -324,10 +324,10 @@ async function start() {
   initHero();
   setScene($('#top'));
   try {
-    const [gl, { initWall }] = await Promise.all([import('./gl.js?v=10'), import('./wall.js?v=10')]);
+    const [gl, { initWall }] = await Promise.all([import('./gl.js?v=11'), import('./wall.js?v=11')]);
     initWall($('#atmos'), air, { still: reduce }).then((w) => {
       wall = w; if (lamps) { wall.lamps = lamps; wall.poke?.(); }
-      if (new URLSearchParams(location.search).has('orbs')) window.__wall = wall; // para pruebas
+      if (new URLSearchParams(location.search).has('pruebas')) window.__wall = wall;
     }).catch((err) => console.warn('El fondo se queda en color liso.', err));
     if (!reduce) gl.initHeroWater($('.hero__gl'), $('.hero__media img'), $('.hero'));
   } catch (err) {

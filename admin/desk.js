@@ -1,11 +1,11 @@
 // El día a día: resumen, calendario, retiros, comentarios y boletín.
-import * as store from '../js/store.js?v=10';
-import { srcOf, today, addDays, fmtDay, fmtRange, monthGrid } from '../js/content.js?v=10';
-import { HOUSES, icsOf, download } from '../js/plan.js?v=10';
-import { toSpanish } from '../js/translate.js?v=10';
-import { h, S, uid, nights, plural, when, KIND, HOUSE, housesText, modal, ask, run, toast, btn, input, choice, check, csv, copy, head, render, go, VIEWS, clash, clashText } from './ui.js?v=10';
-import { FILTERS, openInquiry, typeOf } from './inquiries.js?v=10';
-import { seed } from './sample.js?v=10';
+import * as store from '../js/store.js?v=11';
+import { srcOf, today, addDays, fmtDay, fmtRange, monthGrid } from '../js/content.js?v=11';
+import { HOUSES, icsOf, download } from '../js/plan.js?v=11';
+import { toSpanish } from '../js/translate.js?v=11';
+import { h, S, uid, nights, plural, when, KIND, HOUSE, housesText, modal, ask, run, toast, btn, input, choice, check, csv, copy, head, render, go, VIEWS, clash, clashText } from './ui.js?v=11';
+import { FILTERS, openInquiry, typeOf } from './inquiries.js?v=11';
+import { seed } from './sample.js?v=11';
 
 const ROOMS = HOUSES.reduce((n, x) => n + x.rooms, 0);
 const roomsOf = (e) => HOUSES.filter((x) => !e.houses?.length || e.houses.includes(x.id)).reduce((n, x) => n + x.rooms, 0);

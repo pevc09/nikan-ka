@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><title>Mapa tallado en cal y barro</title>
+<!-- Convierte el relieve real (js/mapdata.js) en una placa tallada, con sombra propia: assets/tex/mapa.webp. Abrir con un servidor local; al terminar, el lienzo está en window.listo. -->
+<canvas id="c" width="1200" height="880"></canvas>
+<script type="module">
+import { BANDS } from '../js/mapdata.js';
+const W = 1200, H = 880, N = W * H, cv = document.getElementById('c'), out = cv.getContext('2d');
+const mk = () => Object.assign(document.createElement('canvas'), { width: W, height: H });
+const read = (c) => { const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data, a = new Float32Array(N); for (let i = 0; i < N; i++) a[i] = d[i * 4] / 255; return a; };
+const blur = (a, r) => { const t = new Float32Array(N); for (let pass = 0; pass < 3; pass++) { for (let y = 0; y < H; y++) { let s = 0; for (let x = -r; x <= r; x++) s += a[y * W + Math.min(W - 1, Math.max(0, x))]; for (let x = 0; x < W; x++) { t[y * W + x] = s / (2 * r + 1); s += a[y * W + Math.min(W - 1, x + r + 1)] - a[y * W + Math.max(0, x - r)]; } } for (let x = 0; x < W; x++) { let s = 0; for (let y = -r; y <= r; y++) s += t[Math.min(H - 1, Math.max(0, y)) * W + x]; for (let y = 0; y < H; y++) { a[y * W + x] = s / (2 * r + 1); s += t[Math.min(H - 1, y + r + 1) * W + x] - t[Math.max(0, y - r) * W + x]; } } } return a; };
+const level = new Float32Array(N);
+for (const [, d] of BANDS.slice(1)) { const c = mk(), x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.scale(2, 2); x.fillStyle = '#fff'; x.fill(new Path2D(d), 'evenodd'); const m = read(c); for (let i = 0; i < N; i++) level[i] += m[i] / (BANDS.length - 1); }
+const cut = blur(level.slice(), 1), soft = blur(level.slice(), 9), wide = blur(level.slice(), 26);
+const wall = new Image(); wall.src = '../assets/tex/pared.webp'; await wall.decode();
+const wc = mk(); wc.getContext('2d').drawImage(wall, 0, 0, W, W); const wd = wc.getContext('2d').getImageData(0, 0, W, H).data;
+const RAMP = [[0, [236, 225, 199]], [0.25, [229, 209, 172]], [0.5, [214, 180, 138]], [0.72, [193, 143, 103]], [0.9, [170, 116, 82]], [1, [240, 232, 214]]];
+const ramp = (t) => { let i = 0; while (i < RAMP.length - 2 && t > RAMP[i + 1][0]) i++; const [a, p] = RAMP[i], [b, q] = RAMP[i + 1], k = Math.min(1, Math.max(0, (t - a) / (b - a))); return p.map((v, c) => v + (q[c] - v) * k); };
+const img = out.createImageData(W, H), h = new Float32Array(N); for (let i = 0; i < N; i++) h[i] = cut[i] * 15 + soft[i] * 62 + wide[i] * 70;
+const at = (x, y) => h[Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))];
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  const i = y * W + x, gx = (at(x + 1, y) - at(x - 1, y)) * 0.75 - (wd[i * 4] / 255 - 0.5) * 0.55, gy = (at(x, y + 1) - at(x, y - 1)) * 0.75 + (wd[i * 4 + 1] / 255 - 0.5) * 0.55, l = Math.hypot(gx, gy, 1);
+  const lit = Math.max(0, (gx * 0.52 + gy * 0.60 + 0.62) / l) / 0.62; let sh = 0; for (let s = 2; s <= 22; s += 2) sh = Math.max(sh, (at(x - Math.round(s * 0.66), y - Math.round(s * 0.75)) - h[i]) / s - 0.42); // sombra: el sol entra por arriba a la izquierda
+  const k = (0.42 + 0.60 * Math.min(lit, 1.5)) * (1 - 0.30 * Math.min(1, sh * 1.6)), c = ramp(Math.min(1, cut[i])); img.data.set([c[0] * k, c[1] * k, c[2] * k * 0.99, 255], i * 4);
+}
+out.putImageData(img, 0, 0); window.listo = true;
+</script>

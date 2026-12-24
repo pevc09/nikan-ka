@@ -1,8 +1,8 @@
 // Piezas comunes del panel: crear elementos, avisos, diálogos, estado y navegación.
 // Todo el texto que viene de fuera (consultas, contenido) se pinta con textContent, nunca como HTML.
-import * as store from '../js/store.js?v=10';
-import { fmtRange } from '../js/content.js?v=10';
-import { clashOf, download } from '../js/plan.js?v=10';
+import * as store from '../js/store.js?v=11';
+import { fmtRange } from '../js/content.js?v=11';
+import { clashOf, download } from '../js/plan.js?v=11';
 
 export const $ = (s, c = document) => c.querySelector(s);
 export const $$ = (s, c = document) => [...c.querySelectorAll(s)];
