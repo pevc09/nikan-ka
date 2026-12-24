@@ -23,17 +23,17 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
 
-  const kit = loadKit();
+  const kit = await loadKit();
   const rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: phone ? 2 : 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   const cam = new THREE.PerspectiveCamera(FOV, 1, 0.05, 40), flat = new THREE.Camera(), quadScene = new THREE.Scene();
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   quad.frustumCulled = false; quadScene.add(quad);
 
   const orbs = cards.map((card) => {
-    const kind = card.dataset.element, soil = kit.tex('suelo');
+    const kind = card.dataset.element, soil = kit.tex('terron');
     const mat = new THREE.ShaderMaterial({
       vertexShader: QUAD_VS, fragmentShader: MATTER[kind], blending: THREE.NoBlending, depthTest: false, depthWrite: false,
-      uniforms: { uScene: { value: rt.texture }, uSoil: { value: soil }, uNoise: { value: kit.noise }, uPI: { value: cam.projectionMatrixInverse }, uCW: { value: cam.matrixWorld }, uCam: { value: cam.position }, uPt: { value: new THREE.Vector3(0, 0, 1) }, uRad: { value: new THREE.Vector2() }, uTime: { value: 0 }, uIn: { value: 0 }, uVeil: { value: 0 }, uHover: { value: 0 }, uAspect: { value: 1 } },
+      uniforms: { uScene: { value: rt.texture }, uSoil: { value: soil }, uMoss: { value: kind === 'earth' ? kit.tex('musgo') : null }, uRel: { value: kind === 'earth' ? kit.raw('relieve') : null }, uGarden: { value: kit.garden }, uNoise: { value: kit.noise }, uPI: { value: cam.projectionMatrixInverse }, uCW: { value: cam.matrixWorld }, uCam: { value: cam.position }, uPt: { value: new THREE.Vector3(0, 0, 1) }, uRad: { value: new THREE.Vector2() }, uTime: { value: 0 }, uIn: { value: 0 }, uVeil: { value: 0 }, uHover: { value: 0 }, uAspect: { value: 1 } },
     });
     const shot = card.querySelector('.shot'), cv = el('canvas', 'orb');
     cv.setAttribute('aria-hidden', 'true');
@@ -62,6 +62,10 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
     u.uTime.value = now + o.phase; u.uIn.value = wide ? 1 : 0; u.uVeil.value = veil; u.uHover.value = o.hover.v;
     quad.material = o.mat;
     renderer.setRenderTarget(null); renderer.render(quadScene, flat);
+    if (w.outer && !wide && veil < 0.5) { // pasto y raíces, encima de la esfera ya resuelta
+      w.outer.u.uTime.value = now + o.phase; w.outer.u.uCam.value.copy(cam.position); w.outer.u.uFade.value = 1 - veil * 2; w.outer.u.uPx.value = 1 / (rad * H);
+      renderer.autoClear = false; renderer.render(w.outer.scene, cam); renderer.autoClear = true;
+    }
   }
   const D_CARD = 1 / Math.sin(Math.atan(FILL * TAN));
   function paintCard(o) {
@@ -86,7 +90,25 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
     const parts = [renderer.compileAsync(o.world.scene, cam)];
     renderer.setRenderTarget(null); quad.material = o.mat;
     parts.push(renderer.compileAsync(quadScene, flat));
+    if (o.world.outer) parts.push(renderer.compileAsync(o.world.outer.scene, cam));
     await Promise.all(parts);
+    await warm(o);
+  }
+  /** Estrena cada material por separado, uno por cuadro: juntos detendrían la página un segundo. */
+  async function warm(o) {
+    const { scene, outer, U } = o.world, seen = new Set(), all = [], next = () => new Promise((r) => setTimeout(r, 12));
+    scene.traverse((m) => { if (m.isMesh || m.isPoints) all.push([m, m.visible]); });
+    all.forEach(([m]) => { m.visible = false; });
+    size(256, 256); cam.position.set(0, 0.5, 4); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); U.uWide.value = 1;
+    for (const [m] of all) {
+      if (seen.has(m.material)) continue; seen.add(m.material);
+      m.visible = true; renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); m.visible = false;
+      await next();
+    }
+    all.forEach(([m, v]) => { m.visible = v; });
+    quad.material = o.mat; renderer.render(quadScene, flat); await next();
+    if (outer) { renderer.render(outer.scene, cam); await next(); }
+    o.dirty = true;
   }
   function reveal(o) {
     o.ready = true;
@@ -109,8 +131,8 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
     if (!busy()) return;
     const dt = last ? t - last : 16; last = t;
     now += Math.min(dt, 60) / 1000; drawn++;
-    slow = slow * 0.94 + dt * 0.06;
-    if (slow > 25 && drawn > 50 && quality > 0.5) { quality = Math.max(0.5, quality - 0.14); drawn = 0; slow = 17; }
+    slow = slow * 0.96 + Math.min(dt, 45) * 0.04; // un tirón suelto no cuenta: sólo si va lento de forma sostenida
+    if (slow > (inside ? 20 : 24) && drawn > 50 && quality > 0.5) { quality = Math.max(0.5, quality - 0.14); drawn = 0; slow = 17; }
     if (inside) drawInside();
     else { const l = live(); if (quality <= 0.6 && l.length > 1) paintCard(l[turn++ % l.length]); else l.forEach(paintCard); }
     raf = requestAnimationFrame(frame);
@@ -187,7 +209,7 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
 
   function enter(o) {
     if (inside) return;
-    inside = o; tl?.kill();
+    inside = o; tl?.kill(); drawn = 0; slow = 16;
     fill(o);
     Object.assign(s, { veil: 0, wide: 0, near: 0, dragX: 0, dragY: 0, vx: 0, held: false, yaw: baseYaw(o) + o.look.x * 0.32, pitch: 0.13 + o.look.y * 0.14 }, fromCard(o));
     o.look.tx = o.look.ty = 0;
@@ -282,7 +304,7 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
   /** Las esferas a la vista como focos: posición en pantalla, color y fuerza (el fuego titila, el agua respira). */
   const lights = () => orbs.filter((o) => o.ready && o.seen).map((o) => {
     const r = o.shot.getBoundingClientRect(), t = reduce ? 0 : now;
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2, color: GLOW[o.kind], power: { fire: 1.5 + 0.16 * Math.sin(t * 11.3) * Math.sin(t * 7.1) + 0.1 * Math.sin(t * 23.7), earth: 0.75, water: 1.1 + 0.1 * Math.sin(t * 1.3) }[o.kind] };
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, color: GLOW[o.kind], power: { fire: 1.5 + 0.16 * Math.sin(t * 11.3) * Math.sin(t * 7.1) + 0.1 * Math.sin(t * 23.7), earth: 0.75, water: 0.62 + 0.06 * Math.sin(t * 1.3) }[o.kind] };
   });
   return { lights, enter, leave, orbs, state: s, stats: () => ({ quality, slow, W, H, failed: failed.length }) };
 }
