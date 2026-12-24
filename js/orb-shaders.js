@@ -30,7 +30,8 @@ const HEAD = /* glsl */`
   varying vec2 vUv;
   uniform sampler2D uScene, uSoil;
   uniform mat4 uPI, uCW;
-  uniform vec3 uCam, uPt;
+  uniform vec3 uCam, uPt, uTap;
+  uniform vec4 uTch[8], uLast; // toques: punto y hora
   uniform vec2 uRad;
   uniform float uTime, uIn, uVeil, uHover, uAspect;
   ${NOISE}
@@ -42,7 +43,7 @@ const HEAD = /* glsl */`
     vec2 o = uRad * 0.11;
     s += textureLod(uScene, uv + vec2(o.x, 0.0), 4.0).rgb + textureLod(uScene, uv - vec2(o.x, 0.0), 4.0).rgb;
     s += textureLod(uScene, uv + vec2(0.0, o.y), 4.0).rgb + textureLod(uScene, uv - vec2(0.0, o.y), 4.0).rgb;
-    return max(s / 6.0 - 0.32, 0.0);
+    s /= 6.0; float m = max(s.r, max(s.g, s.b)); return s * max(m - 0.32, 0.0) / max(m, 1e-3); // se recorta la fuerza, no el color
   }
 `;
 
@@ -50,6 +51,12 @@ const HEAD = /* glsl */`
 const WATER = /* glsl */`
   uniform sampler2D uGarden;
   vec3 garden(vec3 d, float lod){ return min(textureLod(uGarden, vec2(abs(atan(d.x, -d.z)) / 3.14159, asin(clamp(d.y, -1.0, 1.0)) / 3.14159 + 0.5), lod).rgb, 0.34) * vec3(0.85, 1.05, 1.1) * 1.9; }
+  /** Cada toque deja un anillo que se abre sobre la gota. */
+  vec3 rings(vec3 p){
+    vec3 g = vec3(0.0);
+    for (int i = 0; i < 8; i++) { float a = uTime - uTch[i].w; if (a < 0.0 || a > 2.8) continue; vec3 v = p - uTch[i].xyz; float d = length(v), f = d - a * 0.95, e = f * 5.0; g += v / max(d, 0.02) * cos(f * 30.0) * exp(-e * e - a * 1.3) * 3.4; }
+    return g;
+  }
   /** Pendiente del oleaje: ondas suaves en varias direcciones que se cruzan, más las que nacen donde se toca. */
   vec3 swell(vec3 p){
     float t = uTime; vec3 q = p + 0.16 * sin(p.yzx * 2.7 + vec3(t * 0.31, t * 0.23, -t * 0.27)), g = vec3(0.0), k;
@@ -58,12 +65,13 @@ const WATER = /* glsl */`
     k = vec3(3.9, -3.1, 2.9); g += k * cos(dot(q, k) + t * 1.5) * 0.030;
     k = vec3(-5.7, -4.6, 3.3); g += k * cos(dot(q, k) - t * 1.9) * 0.015;
     k = vec3(6.1, 8.4, -5.2); g += k * cos(dot(q, k) + t * 2.6) * 0.0065;
-    float d = distance(p, uPt); return g + normalize(p - uPt + 1e-4) * cos(d * 36.0 - t * 9.0) * exp(-d * 4.2) * uHover * 1.5;
+    float d = distance(p, uPt); return g + normalize(p - uPt + 1e-4) * cos(d * 36.0 - t * 9.0) * exp(-d * 4.2) * uHover * 1.5 + rings(p);
   }
   float glint(vec3 r, vec3 l, float k){ return pow(max(dot(r, normalize(l)), 0.0), k); }
   vec4 shell(vec2 uv, vec3 ro, vec3 rd){
     float tb = -dot(ro, rd); vec3 c = ro + rd * tb; float d = length(c); vec3 cd = c / max(d, 1e-4);
     float R = 1.0 + 0.016 * (sin(cd.x * 3.1 + uTime * 0.7) + sin(cd.y * 4.3 - uTime * 0.9 + cd.x * 2.0) + 0.5 * sin(cd.y * 8.0 + cd.x * 5.0 + uTime * 1.4)) * smoothstep(0.4, 1.0, d) * (1.0 + uHover * 0.6);
+    { float a = uTime - uLast.w; if (a > 0.0 && a < 3.0) R += 0.035 * sin(a * 11.0 - 3.0 * dot(cd, uLast.xyz)) * exp(-a * 1.8) * smoothstep(0.4, 1.0, d); } // la gota entera tiembla
     float aa = fwidth(d) + 1e-4, a = 1.0 - smoothstep(R - aa * 1.8, R + aa * 0.4, d);
     vec3 glow = vec3(0.0015, 0.014, 0.017) * edge(uv) * exp(-max(d - R, 0.0) * 9.0);
     vec4 res = vec4(glow, 0.0);
@@ -91,6 +99,7 @@ const WATER = /* glsl */`
   }
   vec3 inside(vec2 uv, vec3 rd){
     vec2 w = vec2(sin(uv.y * 17.0 + uTime * 1.1) + sin(uv.y * 41.0 - uTime * 1.6) * 0.4, cos(uv.x * 14.0 + uTime * 0.9)) * 0.0016;
+    { float a = uTime - uTap.z; if (a > 0.0 && a < 2.6) { vec2 v = (uv - uTap.xy) * vec2(uAspect, 1.0); float d = length(v), f = d - a * 0.42, e = f * 9.0; w += v / max(d, 0.01) * cos(f * 62.0) * exp(-e * e - a * 1.5) * 0.013; } }
     vec3 col = scn(uv + w) + bloom(uv + w) * 0.7;
     vec2 q = vec2((uv.x - 0.42) * uAspect, 1.5 - uv.y); float an = q.x / q.y;
     float ray = n3(vec3(an * 9.0 + 20.0, uTime * 0.16, 1.0)) * n3(vec3(an * 24.0 + 50.0, uTime * 0.24, 5.0));
@@ -117,12 +126,14 @@ const WATER = /* glsl */`
 // Fuego: llamas con volumen. El rayo atraviesa la capa que arde y va sumando luz según la temperatura de cada punto.
 const FIRE = /* glsl */`
   float burn(vec3 p, float clear){
-    float r = length(p), up = 0.5 + 0.5 * p.y / r, reach = 0.05 + 0.30 * up * up + 0.05 * uHover, e = (r - 0.95) / reach;
+    float r = length(p), up = 0.5 + 0.5 * p.y / r, dp = distance(p / r, uPt), heat = uHover * exp(-dp * dp * 13.0) * 0.66, a = uTime - uLast.w; // la llama sigue al dedo
+    if (a > 0.0 && a < 2.6) { float w = (distance(p / r, uLast.xyz) - a * 1.35) * 4.2; heat += exp(-w * w - a * 1.5) * 0.85; }
+    float reach = 0.05 + 0.30 * up * up + 0.05 * uHover + 0.14 * heat, e = (r - 0.95) / reach;
     if (e > 1.35) return 0.0;
     vec3 q = p * vec3(2.5, 1.05, 2.5); q.y -= uTime * 1.35;
     float w = n3(q * 0.8 + 3.0); q.xz += (w - 0.5) * 1.5; q.y += w * 0.6;
     float n = n3(q * 1.25) * 0.55 + n3(q * vec3(3.3, 2.5, 3.3) - vec3(0.0, uTime * 0.9, 0.0)) * 0.29 + n3(q * vec3(8.0, 5.5, 8.0) - vec3(0.0, uTime * 1.7, 0.0)) * 0.16;
-    return clamp((n - 0.5) * 3.7 + 0.24 - max(e, 0.0) * 0.95 - clear + 0.42 * smoothstep(-0.25, -1.0, p.y), 0.0, 1.0) * smoothstep(0.70, 0.90, r);
+    return clamp((n - 0.5) * 3.7 + 0.24 - max(e, 0.0) * 0.95 - clear + heat + 0.42 * smoothstep(-0.25, -1.0, p.y), 0.0, 1.0) * smoothstep(0.70, 0.90, r) * smoothstep(1.30, 1.20, r);
   }
   vec4 shell(vec2 uv, vec3 ro, vec3 rd){
     float O = 1.30, I = 0.72;

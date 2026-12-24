@@ -2,11 +2,12 @@
 // Un solo contexto WebGL dibuja las tres tarjetas (se copia a un lienzo 2D por tarjeta) y, al entrar, la pantalla completa.
 import * as THREE from 'three';
 import { MATTER, QUAD_VS } from './orb-shaders.js?v=9';
-import { buildWorld, loadKit } from './orb-world.js?v=9';
+import { buildWorld, loadKit, FLOOR } from './orb-world.js?v=9';
+import { makeTouch, SLOTS } from './orb-touch.js?v=9';
 
 const TXT = {
-  en: { water: 'Enter the water', fire: 'Enter the fire', earth: 'Enter the earth', leave: 'Leave', photo: 'See photo {n}', album: 'See the {n} photos' },
-  es: { water: 'Entrar al agua', fire: 'Entrar al fuego', earth: 'Entrar a la tierra', leave: 'Salir', photo: 'Ver la foto {n}', album: 'Ver las {n} fotos' },
+  en: { water: 'Enter the water', fire: 'Enter the fire', earth: 'Enter the earth', leave: 'Leave', photo: 'See photo {n}', album: 'See the {n} photos', play: { water: 'Touch the water', fire: 'Touch the fire', earth: 'Touch the earth' } },
+  es: { water: 'Entrar al agua', fire: 'Entrar al fuego', earth: 'Entrar a la tierra', leave: 'Salir', photo: 'Ver la foto {n}', album: 'Ver las {n} fotos', play: { water: 'Toca el agua', fire: 'Toca el fuego', earth: 'Toca la tierra' } },
 };
 const FOV = 30, TAN = Math.tan((FOV / 2) * Math.PI / 180), FOV_IN = 40, TAN_IN = Math.tan((FOV_IN / 2) * Math.PI / 180), FILL = 0.79;
 const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
@@ -30,26 +31,29 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
   quad.frustumCulled = false; quadScene.add(quad);
 
   const orbs = cards.map((card) => {
-    const kind = card.dataset.element, soil = kit.tex('terron');
+    const kind = card.dataset.element, soil = kit.tex('terron'), touch = makeTouch();
     const mat = new THREE.ShaderMaterial({
       vertexShader: QUAD_VS, fragmentShader: MATTER[kind], blending: THREE.NoBlending, depthTest: false, depthWrite: false,
-      uniforms: { uScene: { value: rt.texture }, uSoil: { value: soil }, uMoss: { value: kind === 'earth' ? kit.tex('musgo') : null }, uRel: { value: kind === 'earth' ? kit.raw('relieve') : null }, uGarden: { value: kit.garden }, uNoise: { value: kit.noise }, uPI: { value: cam.projectionMatrixInverse }, uCW: { value: cam.matrixWorld }, uCam: { value: cam.position }, uPt: { value: new THREE.Vector3(0, 0, 1) }, uRad: { value: new THREE.Vector2() }, uTime: { value: 0 }, uIn: { value: 0 }, uVeil: { value: 0 }, uHover: { value: 0 }, uAspect: { value: 1 } },
+      uniforms: { uScene: { value: rt.texture }, uSoil: { value: soil }, uMoss: { value: kind === 'earth' ? kit.tex('musgo') : null }, uRel: { value: kind === 'earth' ? kit.raw('relieve') : null }, uGarden: { value: kit.garden }, uNoise: { value: kit.noise }, uPI: { value: cam.projectionMatrixInverse }, uCW: { value: cam.matrixWorld }, uCam: { value: cam.position }, uRad: { value: new THREE.Vector2() }, uTime: { value: 0 }, uIn: { value: 0 }, uVeil: { value: 0 }, uAspect: { value: 1 }, ...touch },
     });
     const shot = card.querySelector('.shot'), cv = el('canvas', 'orb');
     cv.setAttribute('aria-hidden', 'true');
     shot.append(cv);
-    return { card, kind, shot, cv, ctx: cv.getContext('2d'), mat, seen: false, dirty: true, look: { x: 0, y: 0, tx: 0, ty: 0 }, hover: { v: 0 }, phase: { water: 0, fire: 40, earth: 80 }[kind] };
+    return { card, kind, shot, cv, ctx: cv.getContext('2d'), mat, touch, slot: 0, seen: false, dirty: true, look: { x: 0, y: 0, tx: 0, ty: 0 }, hover: touch.uHover, phase: { water: 0, fire: 40, earth: 80 }[kind] };
   });
 
   // ───────── dibujo ─────────
   let W = 0, H = 0, now = 20, quality = 1;
   function size(w, h) { if (w === W && h === H) return; W = w; H = h; renderer.setSize(w, h, false); rt.setSize(w, h); }
+  /** Sienta la cámara alrededor de la esfera. */
+  function seat(c, dist, yaw, pitch, target = 0) {
+    c.position.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist);
+    c.position.y += target; c.lookAt(0, target, 0);
+  }
   function paint(o, { dist, yaw, pitch, fov = FOV, ox = 0, oy = 0, wide = false, veil = 0, target = 0 }) {
     const u = o.mat.uniforms, w = o.world;
     cam.fov = fov; cam.aspect = W / H;
-    cam.position.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist);
-    cam.position.y += target;
-    cam.lookAt(0, target, 0);
+    seat(cam, dist, yaw, pitch, target);
     cam.setViewOffset(W, H, ox, oy, W, H);
     cam.updateMatrixWorld();
     w.update(now + o.phase, wide);
@@ -59,7 +63,7 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
     renderer.setRenderTarget(rt); renderer.clear(); renderer.render(w.scene, cam);
     const t = Math.tan((fov / 2) * Math.PI / 180), a = Math.asin(Math.min(0.999, 1 / Math.max(dist, 1.001))), rad = wide ? 0.5 : Math.min(3, Math.tan(a) / t / 2);
     u.uRad.value.set(rad / (W / H), rad); u.uAspect.value = W / H;
-    u.uTime.value = now + o.phase; u.uIn.value = wide ? 1 : 0; u.uVeil.value = veil; u.uHover.value = o.hover.v;
+    u.uTime.value = now + o.phase; u.uIn.value = wide ? 1 : 0; u.uVeil.value = veil;
     quad.material = o.mat;
     renderer.setRenderTarget(null); renderer.render(quadScene, flat);
     if (w.outer && !wide && veil < 0.5) { // pasto y raíces, encima de la esfera ya resuelta
@@ -74,16 +78,43 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
     size(px, px);
     if (o.cv.width !== px) { o.cv.width = px; o.cv.height = px; }
     o.look.x += (o.look.tx - o.look.x) * 0.07; o.look.y += (o.look.ty - o.look.y) * 0.07;
-    paint(o, { dist: D_CARD, yaw: baseYaw(o) + o.look.x * 0.32, pitch: 0.13 + o.look.y * 0.14 });
+    paint(o, { dist: D_CARD, ...pose(o) });
     o.ctx.clearRect(0, 0, px, px); o.ctx.drawImage(canvas, 0, 0);
   }
   const sway = (o) => (reduce ? 0 : Math.sin((now + o.phase) * 0.28) * 0.13);
   const baseYaw = sway;
+  const pose = (o) => ({ yaw: baseYaw(o) + o.look.x * 0.32, pitch: 0.13 + o.look.y * 0.14 });
+
+  // ───────── el dedo sobre la esfera ─────────
+  const probe = new THREE.PerspectiveCamera(FOV, 1, 0.05, 40);
+  const along = (c, x, y) => new THREE.Vector3(x, y, 0.5).unproject(c).sub(c.position).normalize();
+  /** Punto de la esfera bajo el cursor; un poco afuera cuenta como el borde, más lejos no es nada. */
+  function hitCard(o, e) {
+    const r = o.cv.getBoundingClientRect(), p = pose(o); seat(probe, D_CARD, p.yaw, p.pitch); probe.updateMatrixWorld();
+    const d = along(probe, ((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), c = probe.position.clone().addScaledVector(d, -probe.position.dot(d)), l = c.length();
+    return l > 1.25 ? null : l >= 1 ? c.normalize() : c.addScaledVector(d, -Math.sqrt(1 - l * l));
+  }
+  /** Desde dentro: el suelo, la casa o el aire, lo primero que encuentre. */
+  function hitInside(e) {
+    const r = canvas.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = 1 - (e.clientY - r.top) / r.height, d = along(cam, u * 2 - 1, v * 2 - 1), at = cam.position;
+    let t = at.length() * 0.8;
+    if (d.y < -0.02) { const g = (FLOOR - at.y) / d.y, q = at.clone().addScaledVector(d, g); if (Math.hypot(q.x, q.z) < 2.4) t = g; }
+    const m = at.clone().add(new THREE.Vector3(0, 0.12, 0)), b = m.dot(d), k = b * b - m.lengthSq() + 0.3; if (k > 0 && -b - Math.sqrt(k) > 0.1) t = Math.min(t, -b - Math.sqrt(k));
+    return { p: at.clone().addScaledVector(d, t), u, v };
+  }
+  /** Un toque: queda anotado y cada elemento responde a su manera. `firm` es un toque; si no, es el rastro del dedo. */
+  function poke(o, p, firm = true, wide = false) {
+    const t = now + o.phase, T = o.touch; o.slot = (o.slot + 1) % SLOTS;
+    T.uTch.value[o.slot].set(p.x, p.y, p.z, t);
+    if (firm) T.uLast.value.set(p.x, p.y, p.z, t);
+    o.world.bloom?.(p, t, wide, firm ? 5 : 1);
+    o.trail = { p: p.clone(), t: performance.now() };
+  }
 
   // ───────── carga: solo cuando la sección se acerca ─────────
   // Primero se preparan las tres en segundo plano (mientras, se ven las fotos) y luego aparecen: dibujar una con otra a medias congela la página.
   async function prepare(o) {
-    o.world = await buildWorld(o.kind, o.card.dataset.house, kit, { lite: phone });
+    o.world = await buildWorld(o.kind, o.card.dataset.house, kit, { lite: phone, touch: o.touch });
     size(256, 256);
     // Todo se compila en segundo plano y para el mismo destino en que se dibuja: si no, la página se congela en el primer cuadro.
     renderer.setRenderTarget(rt);
@@ -142,28 +173,43 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
     eye.observe(o.shot);
     if (reduce) return;
     // El elemento responde al cursor: ondas, llamarada o un leve giro.
-    const ray = new THREE.Vector3();
+    const feel = (v, duration) => gsap.to(o.hover, { value: v, duration, overwrite: true }), press = { at: 0, x: 0, y: 0, play: false, far: 0 };
+    let hold = 0;
     o.shot.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'touch') return;
-      const r = o.shot.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * 2 - 1, y = 1 - ((e.clientY - r.top) / r.height) * 2;
-      o.look.tx = -x; o.look.ty = -y;
-      const px = clamp(x / FILL, -0.95, 0.95), py = clamp(y / FILL, -0.95, 0.95), l = Math.min(0.95, Math.hypot(px, py));
-      ray.set(px, py, Math.sqrt(1 - l * l)).applyAxisAngle(new THREE.Vector3(0, 1, 0), baseYaw(o)).normalize();
-      o.mat.uniforms.uPt.value.copy(ray);
+      if (!o.ready || inside) return;
+      if (e.pointerType !== 'touch') { const r = o.shot.getBoundingClientRect(); o.look.tx = 1 - ((e.clientX - r.left) / r.width) * 2; o.look.ty = ((e.clientY - r.top) / r.height) * 2 - 1; }
+      press.far = Math.max(press.far, Math.hypot(e.clientX - press.x, e.clientY - press.y));
+      const p = hitCard(o, e);
+      if (!p) return feel(0, 0.8);
+      if (!o.over) { o.over = true; o.touch.uPt.value.copy(p); feel(1, 0.4); }
+      o.touch.uPt.value.copy(p);
+      if (!o.trail || (o.trail.p.distanceTo(p) > (o.kind === 'earth' ? 0.2 : 0.26) && performance.now() - o.trail.t > 90)) { poke(o, p, false); if (press.play) sound.touch?.(o.kind, 0.5); }
     });
-    o.shot.addEventListener('pointerenter', () => gsap.to(o.hover, { v: 1, duration: 0.5 }));
-    o.shot.addEventListener('pointerleave', () => { o.look.tx = o.look.ty = 0; gsap.to(o.hover, { v: 0, duration: 1.4 }); });
+    const away = () => { clearTimeout(hold); o.over = false; o.look.tx = o.look.ty = 0; feel(0, 1.2); };
+    o.shot.addEventListener('pointerdown', (e) => {
+      if (!o.ready || inside) return;
+      Object.assign(press, { at: performance.now(), x: e.clientX, y: e.clientY, play: false, far: 0 }); clearTimeout(hold);
+      const p = hitCard(o, e); if (!p) return;
+      o.touch.uPt.value.copy(p); o.over = true; feel(1, 0.25); poke(o, p);
+      // Un toque corto entra a la casa; con el dedo puesto un momento se juega sin entrar.
+      if (e.pointerType === 'touch') hold = setTimeout(() => { press.play = true; sound.touch?.(o.kind, 0.8); }, 260);
+    });
+    ['pointerleave', 'pointercancel'].forEach((ev) => o.shot.addEventListener(ev, away));
+    o.shot.addEventListener('pointerup', (e) => { if (e.pointerType === 'touch') away(); });
+    o.shot.addEventListener('touchmove', (e) => { if (press.play && e.cancelable) e.preventDefault(); }, { passive: false });
+    o.shot.addEventListener('contextmenu', (e) => { if (press.play) e.preventDefault(); });
+    o.shot.addEventListener('click', (e) => { if (press.play && (press.far > 12 || performance.now() - press.at > 700)) { e.stopImmediatePropagation(); e.preventDefault(); } press.play = false; }, true);
   });
   document.addEventListener('visibilitychange', wake);
 
   // ───────── dentro de la esfera ─────────
   const dlg = el('dialog', 'world');
   dlg.setAttribute('aria-labelledby', 'world-title');
-  const shut = el('button', 'album__close world__close', '×'), info = el('div', 'world__info'), kindEl = el('p', 'world__el'), title = el('h2'), text = el('p', 'world__text'), strip = el('div', 'world__strip'), acts = el('div', 'world__acts');
+  const shut = el('button', 'album__close world__close', '×'), hint = el('p', 'world__hint'), info = el('div', 'world__info'), kindEl = el('p', 'world__el'), title = el('h2'), text = el('p', 'world__text'), strip = el('div', 'world__strip'), acts = el('div', 'world__acts');
   shut.type = 'button'; shut.setAttribute('aria-label', T.leave);
   title.id = 'world-title';
   info.append(kindEl, title, text, strip, acts);
-  dlg.append(canvas, shut, info);
+  dlg.append(canvas, hint, shut, info);
   document.body.append(dlg);
 
   let inside = null, tl = null;
@@ -192,6 +238,7 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
   function fill(o) {
     const photos = albums.photosOf(o.card), name = o.card.querySelector('h3').textContent, about = o.card.querySelector('.card__text')?.textContent || '';
     dlg.dataset.element = o.kind;
+    hint.textContent = T.play[o.kind]; hint.hidden = reduce || !!o.played; hint.classList.remove('is-off');
     kindEl.textContent = o.card.querySelector('.house__el')?.textContent || '';
     title.textContent = name; text.textContent = about;
     const show = (i) => albums.open(photos, { title: name, text: about, start: i });
@@ -212,7 +259,7 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
     inside = o; tl?.kill(); drawn = 0; slow = 16;
     fill(o);
     Object.assign(s, { veil: 0, wide: 0, near: 0, dragX: 0, dragY: 0, vx: 0, held: false, yaw: baseYaw(o) + o.look.x * 0.32, pitch: 0.13 + o.look.y * 0.14 }, fromCard(o));
-    o.look.tx = o.look.ty = 0;
+    o.look.tx = o.look.ty = 0; o.over = false; gsap.to(o.hover, { value: 0, duration: 0.6, overwrite: true });
     dlg.classList.remove('is-in');
     dlg.style.setProperty('--shade', 0);
     dlg.showModal();
@@ -282,10 +329,16 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
   document.querySelector('#album').addEventListener('close', () => { if (inside) { document.body.classList.add('is-locked'); wake(); } });
   addEventListener('resize', () => { if (inside && reduce) drawInside(); else wake(); });
 
-  // Arrastrar gira la casa.
-  let px = 0, py = 0;
-  canvas.addEventListener('pointerdown', (e) => { if (!s.wide) return; s.held = true; px = e.clientX; py = e.clientY; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointermove', (e) => { if (!s.held) return; s.vx = (e.clientX - px) * -0.0052; s.dragX += s.vx; s.dragY = clamp(s.dragY + (e.clientY - py) * 0.003, -0.24, 0.58); px = e.clientX; py = e.clientY; if (reduce) drawInside(); });
+  // Arrastrar gira la casa; un toque despierta el elemento.
+  let px = 0, py = 0, tap = null;
+  canvas.addEventListener('pointerdown', (e) => { if (!s.wide) return; s.held = true; tap = { x: e.clientX, y: e.clientY, t: performance.now() }; px = e.clientX; py = e.clientY; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', (e) => { if (!s.held) return; if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 9) tap = null; s.vx = (e.clientX - px) * -0.0052; s.dragX += s.vx; s.dragY = clamp(s.dragY + (e.clientY - py) * 0.003, -0.24, 0.58); px = e.clientX; py = e.clientY; if (reduce) drawInside(); });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!tap || !inside || reduce || dlg.dataset.leaving) return;
+    const o = inside, h = hitInside(e); tap = null;
+    poke(o, h.p, true, true); o.touch.uTap.value.set(h.u, h.v, now + o.phase);
+    sound.touch?.(o.kind, 1); o.played = true; hint.classList.add('is-off');
+  });
   ['pointerup', 'pointercancel'].forEach((ev) => canvas.addEventListener(ev, () => { s.held = false; }));
   dlg.addEventListener('keydown', (e) => { if (e.target.closest('.world__strip')) return; const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); if (reduce) { s.dragX += d * 0.2; drawInside(); } else s.vx = d * 0.03; } });
 
@@ -304,7 +357,7 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
   /** Las esferas a la vista como focos: posición en pantalla, color y fuerza (el fuego titila, el agua respira). */
   const lights = () => orbs.filter((o) => o.ready && o.seen).map((o) => {
     const r = o.shot.getBoundingClientRect(), t = reduce ? 0 : now;
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2, color: GLOW[o.kind], power: { fire: 1.5 + 0.16 * Math.sin(t * 11.3) * Math.sin(t * 7.1) + 0.1 * Math.sin(t * 23.7), earth: 0.75, water: 0.62 + 0.06 * Math.sin(t * 1.3) }[o.kind] };
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, color: GLOW[o.kind], power: { fire: 1.5 + 0.16 * Math.sin(t * 11.3) * Math.sin(t * 7.1) + 0.1 * Math.sin(t * 23.7), earth: 0.75, water: 0.62 + 0.06 * Math.sin(t * 1.3) }[o.kind] * (1 + 0.35 * o.hover.value) };
   });
   return { lights, enter, leave, orbs, state: s, stats: () => ({ quality, slow, W, H, failed: failed.length }) };
 }

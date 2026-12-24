@@ -383,6 +383,15 @@ export class Soundscape {
     }
   }
 
+  /** Tocar una esfera: gota, chisporroteo o tierra que cruje. */
+  touch(kind, vel = 1) {
+    if (!this._ready()) return;
+    if (kind === 'water') { this.drop(Math.random() * 0.8 - 0.4, 0.2 * vel); if (vel === 1) setTimeout(() => this.drop(0.2, 0.1), 110); return; }
+    const t = this.ctx.currentTime, out = this._out(0, 0.3), fire = kind === 'fire';
+    if (vel === 1) fire ? this._sweep(240, 1500, 0.55, 0.13, 0, 0.4) : this._sweep(420, 160, 0.4, 0.10, 0, 0.5);
+    for (let i = 0; i < 14 * vel; i++) this._crackle(t + Math.random() * 0.5, out, fire ? 900 : 260, fire ? 5200 : 1300, 0.6 * vel);
+  }
+
   /** Volver a la superficie. */
   leave() {
     if (!this.ctx) return;

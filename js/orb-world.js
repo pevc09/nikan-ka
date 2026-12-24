@@ -1,9 +1,11 @@
 // El mundo dentro de cada esfera: la casita (modelada en 3D Builds a partir de las fotos), su suelo, plantas y partículas.
 import * as THREE from 'three';
 import { NOISE, GATE, TONE } from './orb-shaders.js?v=9';
+import { SLOTS, burst, flowers } from './orb-touch.js?v=9';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const FLOOR = -0.43, TURN = 0.64; // giro de la casa: la esquina que se reconoce en su foto queda al frente
+export const FLOOR = -0.43;
+const TURN = 0.64; // giro de la casa: la esquina que se reconoce en su foto queda al frente
 /** Azar con semilla: cada visita encuentra el mismo jardín. */
 const dice = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
@@ -68,7 +70,7 @@ function fishShape() {
 }
 
 /** Lo que sobresale del terrón: pasto, musgo alto y raicillas. Se dibuja encima de la esfera ya resuelta. */
-function buildOuter(kit, lite) {
+function buildOuter(kit, lite, u) {
   const R = dice(91), N = lite ? 3200 : 7000, roots = lite ? 90 : 170, dir = new Float32Array((N + roots) * 3), sd = new Float32Array((N + roots) * 4);
   for (let i = 0; i < N + roots; i++) {
     const y = i < N ? 1 - 2 * Math.pow(R(), 1.35) : 0, a = i < N ? R() * 6.2832 : -0.75 + R() * 4.64, r = Math.sqrt(1 - y * y); // las raíces solo por arriba y los lados
@@ -77,15 +79,16 @@ function buildOuter(kit, lite) {
   const b = new THREE.PlaneGeometry(1, 1, 1, 6), g = new THREE.InstancedBufferGeometry(); b.translate(0, 0.5, 0);
   g.index = b.index; g.setAttribute('position', b.attributes.position);
   g.setAttribute('aD', new THREE.InstancedBufferAttribute(dir, 3)); g.setAttribute('aS', new THREE.InstancedBufferAttribute(sd, 4)); g.instanceCount = N + roots;
-  const u = { uNoise: { value: kit.noise }, uTime: { value: 0 }, uFade: { value: 1 }, uCam: { value: new THREE.Vector3() }, uPx: { value: 0.004 } };
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    vertexShader: `attribute vec3 aD; attribute vec4 aS; uniform float uTime, uPx; varying vec3 vW, vC; varying float vX; ${NOISE} ${GATE}
+    vertexShader: `attribute vec3 aD; attribute vec4 aS; uniform float uTime, uPx, uHover; uniform vec3 uPt; uniform vec4 uLast; varying vec3 vW, vC; varying float vX; ${NOISE} ${GATE}
       void main(){ float y = position.y; vec3 p, n, side, col; float w; vX = position.x * 2.0;
         if (aS.w < 0.5) {
           n = normalize(aD); float ga = gate(n), my = mossy(n), on = step(RIM + 0.02, ga) * smoothstep(0.46, 0.54, my + (aS.z - 0.5) * 0.12), lip = smoothstep(0.28, 0.0, ga - RIM);
           float R = 1.0 + 0.07 * (fbm(n * 4.2) - 0.5), len = (0.035 + 0.085 * aS.x * aS.x) * (0.45 + 0.85 * max(n.y, 0.0) + 0.5 * lip * step(0.0, n.y)) * on;
           vec3 t = normalize(cross(n, vec3(aS.y - 0.5, aS.z - 0.5, aS.x - 0.4))); float g = 0.35 + aS.z * 0.6;
           p = n * (R - 0.012) + (n * y * (1.0 - 0.25 * y) + t * y * y * g + vec3(0.0, -0.5, 0.0) * y * y * g + t * y * y * sin(uTime * 1.2 + n.x * 6.0 + n.z * 5.0) * 0.12) * len;
+          { vec3 v = n - uPt, l = n - uLast.xyz; float ag = uTime - uLast.w, dl = length(l), wv = (dl - ag * 1.2) * 4.0, wind = ag > 0.0 && ag < 3.0 ? exp(-wv * wv - ag * 1.1) : 0.0, dv = dot(v, v); // se aparta del dedo; el toque pasa como una ráfaga
+            p += ((v / sqrt(dv + 0.01) - n * 0.45) * exp(-dv * 7.0) * uHover * 1.5 + (l / max(dl, 0.05) - n * 0.4) * wind * 1.3) * y * y * len; }
           side = normalize(cross(n, t)); w = max(0.0085 * (0.7 + 0.6 * aS.y), uPx * 2.6) * (1.0 - y * 0.75) * on;
           col = mix(vec3(0.030, 0.050, 0.010), mix(vec3(0.17, 0.23, 0.045), vec3(0.31, 0.30, 0.08), aS.z * aS.z), y); col = mix(col, vec3(0.30, 0.21, 0.09) * (0.3 + y), step(0.9, aS.y));
           col *= vec3(1.0, 0.92, 0.75) * max(dot(normalize(n + t * 0.4), normalize(vec3(-0.45, 0.8, 0.62))), 0.0) * 2.7 + vec3(0.20, 0.25, 0.28) * (0.55 + 0.45 * n.y);
@@ -104,10 +107,10 @@ function buildOuter(kit, lite) {
   return { scene, u };
 }
 
-export async function buildWorld(el, id, kit, { lite = false } = {}) {
+export async function buildWorld(el, id, kit, { lite = false, touch } = {}) {
   const look = LOOK[el], R = dice({ water: 11, fire: 23, earth: 37 }[el]), between = (a, b) => a + (b - a) * R();
   const scene = new THREE.Scene();
-  const U = { uTime: { value: 0 }, uNoise: { value: kit.noise }, uFogC: { value: new THREE.Color(look.fog) }, uFog: { value: new THREE.Vector2(3.8, look.k) }, uWide: { value: 0 }, uFlick: { value: 1 }, uPx: { value: 400 } };
+  const U = { uTime: { value: 0 }, uNoise: { value: kit.noise }, uFogC: { value: new THREE.Color(look.fog) }, uFog: { value: new THREE.Vector2(3.8, look.k) }, uWide: { value: 0 }, uFlick: { value: 1 }, uPx: { value: 400 }, ...touch };
   const FOG = 'gl_FragColor.rgb = mix(uFogC, gl_FragColor.rgb, exp(-uFog.y * pow(max(distance(vWp, cameraPosition) - uFog.x, 0.0), 1.25)));';
 
   /** Material estándar con textura por los tres ejes, relieve, cáusticas y la bruma del elemento. */
@@ -115,7 +118,7 @@ export async function buildWorld(el, id, kit, { lite = false } = {}) {
     const m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, flatShading: true, ...rest });
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U, { uTex: { value: map && kit.tex(map) }, uMoss: { value: extra.includes('uMoss') ? kit.tex('musgo') : null } });
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying float vH, vU; uniform float uTime;')
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying float vH, vU; uniform float uTime; uniform vec4 uLast;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           vH = uv.y; vU = uv.x; ${bend}
           ${sway ? `{ float y = uv.y, sd = abs(transformed.x); transformed.x *= (1.0 - pow(y, 3.0)) * (0.45 + 1.0 * min(y * 3.0, 1.0));
@@ -128,7 +131,12 @@ export async function buildWorld(el, id, kit, { lite = false } = {}) {
           #ifdef USE_INSTANCING
             w = instanceMatrix * w;
           #endif
-          vWp = (modelMatrix * w).xyz; }`);
+          vWp = (modelMatrix * w).xyz;${sway ? `
+          #ifdef USE_INSTANCING
+            { vec2 v = instanceMatrix[3].xz - uLast.xz; float a = uTime - uLast.w, d = dot(v, v); // se mecen al tocar cerca
+              if (a > 0.0 && a < 4.0) { vec3 mv = vec3(v.x, -0.25 * sqrt(d), v.y) / sqrt(d + 0.01) * uv.y * uv.y * length(instanceMatrix[1].xyz) * 0.75 * exp(-d * 1.6 - a * 1.2) * smoothstep(0.0, 0.18, a) * cos(max(a - 0.18, 0.0) * 5.0); vWp += mv; mvPosition.xyz += (viewMatrix * vec4(mv, 0.0)).xyz; gl_Position = projectionMatrix * mvPosition; } }
+          #endif
+` : ''} }`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
           varying vec3 vWp; varying float vH, vU; uniform float uTime, uFlick, uWide; uniform vec3 uFogC; uniform vec2 uFog; uniform sampler2D uTex, uMoss; ${NOISE}
           float gH = 0.0; vec3 gN;
@@ -266,19 +274,20 @@ export async function buildWorld(el, id, kit, { lite = false } = {}) {
   // ───── llamas (fuego) ─────
   if (el === 'fire') {
     const list = []; for (let i = 0; i < 34; i++) { const far = i > 15, a = far ? between(0, 6.28) : (i / 16) * 6.28 + 0.2, r = far ? between(1.1, 2.4) : between(0.7, 0.8), x = Math.cos(a) * r, z = Math.sin(a) * r, front = z > 0.25; if (far && z > 0.5 && Math.abs(x) < 1.3) continue; list.push([x, FLOOR - 0.03, z, (far ? between(0.5, 1.15) : between(0.30, 0.56)) * (front ? 0.3 : 1), i * 1.7]); }
+    for (let i = 0; i < SLOTS; i++) list.push([100 + i, 0, 0, 0.46, 60 + i * 2.3]); // las que se encienden con el dedo
     const g = new THREE.InstancedBufferGeometry(), p = new THREE.PlaneGeometry(1, 1); p.translate(0, 0.5, 0);
     g.index = p.index; g.setAttribute('position', p.attributes.position); g.setAttribute('uv', p.attributes.uv);
     g.setAttribute('aP', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((l) => l.slice(0, 3))), 3));
     g.setAttribute('aS', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((l) => l.slice(3))), 2));
     g.instanceCount = list.length;
     const f = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      vertexShader: 'attribute vec3 aP; attribute vec2 aS; uniform float uWide; varying vec2 vUv; varying float vP; void main(){ vUv = uv; vP = aS.y; vec4 c = viewMatrix * vec4(aP, 1.0); float on = uWide < 0.5 && length(aP) > 1.0 ? 0.0 : 1.0; vec3 u = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz; c.xyz += vec3(1.0, 0.0, 0.0) * position.x * aS.x * 1.15 * on + u * position.y * aS.x * on; gl_Position = projectionMatrix * c; }',
+      vertexShader: 'attribute vec3 aP; attribute vec2 aS; uniform float uWide, uTime; uniform vec4 uTch[8], uLast; varying vec2 vUv; varying float vP; void main(){ vUv = uv; vP = aS.y; vec3 P = aP; float on = uWide < 0.5 && length(aP) > 1.0 ? 0.0 : 1.0; if (aP.x > 50.0) { vec4 T = uTch[int(aP.x - 99.5)]; float a = uTime - T.w, r = max(length(T.xz), 0.01); P = vec3(T.x * max(1.0, 0.76 / r), -0.46, T.z * max(1.0, 0.76 / r)); on *= a > 0.0 ? smoothstep(0.0, 0.45, a) * smoothstep(6.5, 3.5, a) * (P.z > 0.0 && abs(P.x) < 0.6 ? 0.62 : 1.0) : 0.0; } else { vec2 v = aP.xz - uLast.xz; float a = uTime - uLast.w; if (a > 0.0 && a < 3.0) on *= 1.0 + 0.4 * exp(-dot(v, v) * 1.5 - a * 1.2) * smoothstep(0.0, 0.2, a); } vec4 c = viewMatrix * vec4(P, 1.0); vec3 u = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz; c.xyz += vec3(1.0, 0.0, 0.0) * position.x * aS.x * 1.15 * on + u * position.y * aS.x * on; gl_Position = projectionMatrix * c; }',
       fragmentShader: `varying vec2 vUv; varying float vP; uniform float uTime, uFlick; ${NOISE} void main(){ float y = vUv.y, x = vUv.x * 2.0 - 1.0, t = uTime; // el mismo fuego de la esfera, en una hoguera
         vec2 q = vec2(x * 1.55, y * 1.75 - t * 1.25); float w = n3(vec3(q * 0.8, vP + t * 0.15)); q.x += (w - 0.5) * 1.5 * (0.06 + y); q.y += w * 0.5;
         float n = n3(vec3(q * 1.5, vP)) * 0.52 + n3(vec3(q * vec2(4.2, 3.0) - vec2(0.0, t * 1.0), vP + 5.0)) * 0.30 + n3(vec3(q * vec2(10.0, 6.5) - vec2(0.0, t * 1.9), vP + 9.0)) * 0.18;
         float wd = 0.80 * pow(max(1.0 - y, 0.0), 0.6) * smoothstep(-0.03, 0.16, y - 0.05 * (1.0 - x * x)) + 0.02, e = abs(x) / wd;
-        float k = clamp((n - 0.5) * 3.3 + 0.55 + 0.75 * smoothstep(0.42, 0.05, y) - e * e * 1.05 - y * 0.78, 0.0, 1.0) * smoothstep(1.0, 0.75, y) * smoothstep(1.0, 0.8, abs(x)) * smoothstep(0.0, 0.09, y);
-        gl_FragColor = vec4(ember(k * 1.05) * k * smoothstep(0.05, 0.40, k) * 2.3 * uFlick, k * 0.45); }` }));
+        float k = clamp((n - 0.5) * 3.3 + 0.55 + 0.75 * smoothstep(0.42, 0.05, y) - e * e * 1.05 - y * 0.78, 0.0, 1.0) * smoothstep(1.0, 0.75, y) * smoothstep(1.0, 0.8, abs(x)), foot = smoothstep(0.02, 0.20, y + 0.05 * n); // al pie se apaga, no se enfría
+        gl_FragColor = vec4(ember(0.40 + 0.40 * k) * foot * k * smoothstep(0.12, 0.55, k) * 1.6 * uFlick, k * 0.55 * foot); }` }));
     f.frustumCulled = false; f.renderOrder = 4;
     scene.add(f);
   }
@@ -327,20 +336,62 @@ export async function buildWorld(el, id, kit, { lite = false } = {}) {
   if (el === 'fire') [[-0.75, -0.1, 0.45, 2.2], [0.72, -0.1, 0.4, 2.0], [0, 0.1, -0.7, 1.4]].forEach(([x, y, z, i]) => { const l = new THREE.PointLight(0xffa25c, i * 0.62, 2.4, 1.6); l.position.set(x, y, z); l.userData.i = i * 0.62; lamps.push(l); scene.add(l); });
   const door = new THREE.PointLight(0xffa04a, 0.3, 0.9, 1.8); door.position.set(-0.22, FLOOR + 0.14, 0.52); scene.add(door);
 
+  // ───── lo que responde al dedo ─────
+  const outerU = { uNoise: { value: kit.noise }, uTime: { value: 0 }, uFade: { value: 1 }, uCam: { value: new THREE.Vector3() }, uPx: { value: 0.004 }, ...touch };
+  const outer = el === 'earth' ? buildOuter(kit, lite, outerU) : el === 'fire' ? { scene: new THREE.Scene(), u: outerU } : null;
+  outer?.scene.add(burst(el, outerU, { outer: true, lite }));
+  const puff = burst(el, U, { lite }); scene.add(puff);
+  const beds = el === 'earth' ? { out: flowers(outerU, { outer: true, lite }), in: flowers(U, { lite }) } : null;
+  if (beds) { outer.scene.add(beds.out.mesh); scene.add(beds.in.mesh); }
+  const AXIS = V(0, 0.05, 1).normalize();
+  /** Brotan flores: en el pasto que rodea el corte o, desde dentro, en el suelo. */
+  function bloom(p, t, wide, k) {
+    for (let i = 0; i < k; i++) {
+      const late = t + i * 0.09 + Math.random() * 0.05;
+      if (wide) {
+        const a = Math.random() * 6.2832, r = k > 1 ? 0.05 + 0.20 * Math.sqrt(Math.random()) : 0, q = V(p.x + Math.cos(a) * r, FLOOR - 0.005, p.z + Math.sin(a) * r), l = Math.hypot(q.x, q.z);
+        if (!free(q.x, q.z)) { const s = 0.74 / Math.max(l, 0.01); q.x *= s; q.z *= s; }
+        beds.in.plant(q, V(0, 1, 0), late);
+      } else {
+        const j = k > 1 ? 0.2 : 0.05, n = V(p.x + (Math.random() - 0.5) * j * 2, p.y + (Math.random() - 0.5) * j * 2, p.z + (Math.random() - 0.5) * j).normalize(), c = Math.acos(clampTo(n.dot(AXIS))), side = n.clone().addScaledVector(AXIS, -n.dot(AXIS));
+        if (side.length() < 0.02) side.set(Math.random() - 0.5, 0.6, 0);
+        const g = Math.max(c, 1.14 + Math.random() * 0.24); // nunca en el hueco del corte
+        n.copy(AXIS).multiplyScalar(Math.cos(g)).addScaledVector(side.normalize(), Math.sin(g));
+        beds.out.plant(n.clone().multiplyScalar(0.985), n, late);
+      }
+    }
+  }
+  const clampTo = (v) => Math.min(1, Math.max(-1, v));
+  const seen = []; // posición anterior de cada pez, para que mire hacia donde nada
+
   function update(t, wide) {
+    if (el !== 'water') puff.visible = wide;
+    if (beds) { beds.out.tick(t); beds.in.tick(t); if (!wide) beds.in.mesh.visible = false; }
+    const since = t - touch.uLast.value.w, flare = since > 0 && since < 5 ? Math.exp(-since * 1.1) * Math.min(1, since * 8) : 0;
     U.uFog.value.y = look.k * (wide && el === 'fire' ? 2.4 : 1);
     U.uTime.value = t; U.uWide.value = wide ? 1 : 0;
     back.scale.setScalar(wide ? 6 : 0.985);
     land.scale.set(wide ? 5 : 0.853, 1, wide ? 5 : 0.853); bowl.visible = !wide; distant.forEach((d) => { d.visible = wide; });
     const f = el === 'fire' ? 0.86 + 0.14 * Math.sin(t * 11.3) * Math.sin(t * 7.1 + 1) + 0.09 * Math.sin(t * 23.7) : 1;
-    U.uFlick.value = f; lamps.forEach((l, i) => { l.intensity = l.userData.i * (f + 0.12 * Math.sin(t * 9 + i * 2)); });
+    U.uFlick.value = f; lamps.forEach((l, i) => { l.intensity = l.userData.i * (f + 0.12 * Math.sin(t * 9 + i * 2) + flare * 1.1); });
     if (fish) for (let i = 0; i < 7; i++) {
       const v = t * (0.16 + i * 0.017) * (i % 2 ? 1 : -1) + i * 1.9, r = 0.66 + 0.07 * Math.sin(i * 5 + t * 0.2), s = 0.036 + 0.008 * (i % 3), y = -0.24 + 0.09 * i + 0.03 * Math.sin(t * 0.5 + i), k = Math.min(1, Math.sqrt(Math.max(0.84 - y * y, 0.1)) / 0.78);
       const z = Math.sin(v) * r * k; // en la tarjeta, ninguno se pega al cristal de enfrente
       if (!wide) o.scale.setScalar(s * Math.min(1, Math.max(0, (0.42 - z) / 0.12))); else o.scale.setScalar(s);
-      o.position.set(Math.cos(v) * r * k, y, z); o.rotation.set(0, -v + (i % 2 ? -Math.PI / 2 : Math.PI / 2) + 0.05 * Math.sin(t * 6.5 + i), 0); o.updateMatrix(); fish.setMatrixAt(i, o.matrix);
+      o.position.set(Math.cos(v) * r * k, y, z);
+      let head = -v + (i % 2 ? -Math.PI / 2 : Math.PI / 2);
+      if (since > 0 && since < 4) { // huyen del dedo y vuelven poco a poco
+        const T = touch.uLast.value, d = V(o.position.x - T.x, (o.position.y - T.y) * 0.4, o.position.z - T.z), l = Math.max(d.length(), 0.05);
+        o.position.addScaledVector(d.divideScalar(l), 0.55 * Math.exp(-l * 1.1) * (1 - Math.exp(-since * 6)) * Math.exp(-since * 0.9));
+        const h = Math.hypot(o.position.x, o.position.z); if (h < 0.62) { o.position.x *= 0.62 / h; o.position.z *= 0.62 / h; } // nunca a través de la casa
+        const m = wide ? 1.6 : Math.sqrt(Math.max(0.05, 0.80 - o.position.y ** 2)), q = Math.hypot(o.position.x, o.position.z); if (q > m) { o.position.x *= m / q; o.position.z *= m / q; }
+      }
+      const was = seen[i], dt = was ? t - was.t : 0;
+      if (dt > 0.001 && dt < 0.2) { const dx = o.position.x - was.x, dz = o.position.z - was.z; if (Math.hypot(dx, dz) / dt > 0.02) head = Math.atan2(-dz, dx); const turn = Math.atan2(Math.sin(head - was.a), Math.cos(head - was.a)); head = was.a + turn * Math.min(1, dt * 9); }
+      seen[i] = { x: o.position.x, z: o.position.z, t, a: head };
+      o.rotation.set(0, head + 0.05 * Math.sin(t * 6.5 + i), 0); o.updateMatrix(); fish.setMatrixAt(i, o.matrix);
     }
     if (fish) fish.instanceMatrix.needsUpdate = true;
   }
-  return { scene, U, update, el, outer: el === 'earth' ? buildOuter(kit, lite) : null };
+  return { scene, U, update, el, outer, bloom: beds && bloom };
 }
