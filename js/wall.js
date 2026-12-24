@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 
 // Relieve de cal pulida a llana, sin costuras: normal (r, g) y altura (b). Se hace con herramientas/pared.html.
-const RELIEF = 'assets/tex/pared.webp?v=9';
+const RELIEF = 'assets/tex/pared.webp?v=10';
 
 /** Una hoja de palma: nervio curvo y folíolos que caen. En unidades de su propio largo. */
 function frond() {

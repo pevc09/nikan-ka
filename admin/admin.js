@@ -1,11 +1,11 @@
 // Panel de administración de Nikan Ká: arranque, acceso y menú. Cada apartado vive en su módulo.
-import * as store from '../js/store.js?v=9';
-import { readContent } from '../js/content.js?v=9';
-import { $, S, go, render, closeMenu } from './ui.js?v=9';
-import { merge, dirty, touched, publish, preview } from './site.js?v=9';
-import './inquiries.js?v=9';
-import './desk.js?v=9';
-import './settings.js?v=9';
+import * as store from '../js/store.js?v=10';
+import { readContent } from '../js/content.js?v=10';
+import { $, S, go, render, closeMenu } from './ui.js?v=10';
+import { merge, dirty, touched, publish, preview } from './site.js?v=10';
+import './inquiries.js?v=10';
+import './desk.js?v=10';
+import './settings.js?v=10';
 
 async function boot() {
   let st;

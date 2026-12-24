@@ -1,6 +1,6 @@
 // La estancia que el visitante va armando mientras recorre la página: fechas, casas y experiencias.
 // Vive en su navegador, viaja con la solicitud y se puede compartir en un enlace.
-import { addDays, overlaps } from './content.js?v=9';
+import { addDays, overlaps } from './content.js?v=10';
 
 const KEY = 'nk-plan';
 const FRESH = { arrival: '', departure: '', guests: 2, kind: 'Spiritual retreat', flexible: false, houses: [], items: [], event: '' };

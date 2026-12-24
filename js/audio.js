@@ -368,28 +368,18 @@ export class Soundscape {
   /** Entrar a una esfera: zambullida, llamarada o hundirse en la tierra. */
   enter(kind) {
     if (!this._ready()) return;
-    const at = (ms, fn) => setTimeout(() => this._ready() && fn(), ms);
-    if (kind === 'water') {
-      this._sweep(500, 2600, 0.7, 0.1, 0, 0.5);
-      at(620, () => { this.splash(); this._sweep(2600, 180, 1.5, 0.34, 0, 0.5); this.drum(0.5); this._muffle(850, 0.25); });
-      for (let i = 0; i < 16; i++) at(850 + i * 85 + Math.random() * 60, () => this.drop(Math.random() * 1.4 - 0.7, 0.2));
-    } else if (kind === 'fire') {
-      this._sweep(180, 900, 1.1, 0.24, 0, 0.35);
-      at(600, () => { this._sweep(260, 3400, 1.3, 0.42, 0, 0.35); this.drum(0.45); this._muffle(9000, 0.3); });
-      at(500, () => { const t = this.ctx.currentTime, out = this._out(0, 0.35); for (let i = 0; i < 46; i++) this._crackle(t + Math.random() * 1.9, out, 700, 5200, 0.85); });
-    } else {
-      this.drum(0.3); at(330, () => this.drum(0.42)); at(700, () => { this.drum(0.62); this._sweep(700, 90, 1.7, 0.5, 0, 0.4); this._muffle(2600, 0.35); });
-      at(420, () => { const t = this.ctx.currentTime, out = this._out(0, 0.25); for (let i = 0; i < 60; i++) this._crackle(t + Math.pow(Math.random(), 0.8) * 1.7, out, 250, 1500, 0.8); });
-    }
+    const at = (ms, fn) => setTimeout(() => this._ready() && fn(), ms), f = { water: 262, fire: 196, earth: 165 }[kind];
+    this._sweep(180, 620, 2.4, 0.07, 0, 0.3); // un respiro de aire y dos cuencos que cantan
+    this.bowl(f, 0.24, -0.15); at(1250, () => this.bowl(f * 1.5, 0.18, 0.2));
+    if (kind === 'water') for (let i = 0; i < 4; i++) at(500 + i * 420, () => this.drop(Math.random() * 1.2 - 0.6, 0.10));
   }
 
-  /** Tocar una esfera: gota, chisporroteo o tierra que cruje. */
+  /** Cada toque: una gota, un cuenco lejano o el roce de las hojas. */
   touch(kind, vel = 1) {
     if (!this._ready()) return;
-    if (kind === 'water') { this.drop(Math.random() * 0.8 - 0.4, 0.2 * vel); if (vel === 1) setTimeout(() => this.drop(0.2, 0.1), 110); return; }
-    const t = this.ctx.currentTime, out = this._out(0, 0.3), fire = kind === 'fire';
-    if (vel === 1) fire ? this._sweep(240, 1500, 0.55, 0.13, 0, 0.4) : this._sweep(420, 160, 0.4, 0.10, 0, 0.5);
-    for (let i = 0; i < 14 * vel; i++) this._crackle(t + Math.random() * 0.5, out, fire ? 900 : 260, fire ? 5200 : 1300, 0.6 * vel);
+    if (kind === 'water') { this.drop(Math.random() * 0.8 - 0.4, 0.16 * vel); return; }
+    if (kind === 'fire') { if (vel > 0.6) this.bowl([392, 440, 523, 587][Math.floor(Math.random() * 4)], 0.10 * vel, Math.random() * 0.8 - 0.4); return; }
+    this._sweep(900, 1500, 0.7, 0.05 * vel, Math.random() * 0.6 - 0.3, 0.4);
   }
 
   /** Volver a la superficie. */

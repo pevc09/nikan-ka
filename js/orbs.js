@@ -1,15 +1,17 @@
-// Esferas de Fuego, Tierra y Agua: cada casa vive dentro de su elemento.
+// Esferas de Fuego, Tierra y Agua: cada casa en un globo de vidrio, con su jardín y su elemento en la decoración.
+// Al tocarla, la cámara entra hacia la casa y se desvanece en su primera foto; desde ahí se recorren las demás y se reserva.
 // Un solo contexto WebGL dibuja las tres tarjetas (se copia a un lienzo 2D por tarjeta) y, al entrar, la pantalla completa.
 import * as THREE from 'three';
-import { MATTER, QUAD_VS } from './orb-shaders.js?v=9';
-import { buildWorld, loadKit, FLOOR } from './orb-world.js?v=9';
-import { makeTouch, SLOTS } from './orb-touch.js?v=9';
+import { matter, QUAD_VS } from './orb-shaders.js?v=10';
+import { buildWorld, loadKit, POOL, TURN } from './orb-world.js?v=10';
+import { makeTouch, SLOTS } from './orb-touch.js?v=10';
 
 const TXT = {
-  en: { water: 'Enter the water', fire: 'Enter the fire', earth: 'Enter the earth', leave: 'Leave', photo: 'See photo {n}', album: 'See the {n} photos', play: { water: 'Touch the water', fire: 'Touch the fire', earth: 'Touch the earth' } },
-  es: { water: 'Entrar al agua', fire: 'Entrar al fuego', earth: 'Entrar a la tierra', leave: 'Salir', photo: 'Ver la foto {n}', album: 'Ver las {n} fotos', play: { water: 'Toca el agua', fire: 'Toca el fuego', earth: 'Toca la tierra' } },
+  en: { water: 'Step into Agua', fire: 'Step into Fuego', earth: 'Step into Tierra', leave: 'Leave', photo: 'See photo {n}', album: 'See full photos', before: 'Previous photo', after: 'Next photo' },
+  es: { water: 'Entrar a Agua', fire: 'Entrar a Fuego', earth: 'Entrar a Tierra', leave: 'Salir', photo: 'Ver la foto {n}', album: 'Ver fotos completas', before: 'Foto anterior', after: 'Foto siguiente' },
 };
-const FOV = 30, TAN = Math.tan((FOV / 2) * Math.PI / 180), FOV_IN = 40, TAN_IN = Math.tan((FOV_IN / 2) * Math.PI / 180), FILL = 0.79;
+const ARRIVE = { fire: 'fuego-terrace' }; // si la portada no llena la pantalla, se llega a esta foto
+const FOV = 30, TAN = Math.tan((FOV / 2) * Math.PI / 180), FILL = 0.79;
 const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -31,10 +33,10 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
   quad.frustumCulled = false; quadScene.add(quad);
 
   const orbs = cards.map((card) => {
-    const kind = card.dataset.element, soil = kit.tex('terron'), touch = makeTouch();
+    const kind = card.dataset.element, touch = makeTouch();
     const mat = new THREE.ShaderMaterial({
-      vertexShader: QUAD_VS, fragmentShader: MATTER[kind], blending: THREE.NoBlending, depthTest: false, depthWrite: false,
-      uniforms: { uScene: { value: rt.texture }, uSoil: { value: soil }, uMoss: { value: kind === 'earth' ? kit.tex('musgo') : null }, uRel: { value: kind === 'earth' ? kit.raw('relieve') : null }, uGarden: { value: kit.garden }, uNoise: { value: kit.noise }, uPI: { value: cam.projectionMatrixInverse }, uCW: { value: cam.matrixWorld }, uCam: { value: cam.position }, uRad: { value: new THREE.Vector2() }, uTime: { value: 0 }, uIn: { value: 0 }, uVeil: { value: 0 }, uAspect: { value: 1 }, ...touch },
+      vertexShader: QUAD_VS, fragmentShader: matter(kind, TURN, POOL), blending: THREE.NoBlending, depthTest: false, depthWrite: false,
+      uniforms: { uScene: { value: rt.texture }, uGarden: { value: kit.garden }, uNoise: { value: kit.noise }, uPI: { value: cam.projectionMatrixInverse }, uCW: { value: cam.matrixWorld }, uCam: { value: cam.position }, uRad: { value: new THREE.Vector2() }, uTime: { value: 0 }, uNear: { value: 0 }, uSoft: { value: 0 }, uAspect: { value: 1 }, ...touch },
     });
     const shot = card.querySelector('.shot'), cv = el('canvas', 'orb');
     cv.setAttribute('aria-hidden', 'true');
@@ -50,24 +52,24 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
     c.position.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist);
     c.position.y += target; c.lookAt(0, target, 0);
   }
-  function paint(o, { dist, yaw, pitch, fov = FOV, ox = 0, oy = 0, wide = false, veil = 0, target = 0 }) {
+  function paint(o, { dist, yaw, pitch, ox = 0, oy = 0, near = 0, soft = 0, target = 0 }) {
     const u = o.mat.uniforms, w = o.world;
-    cam.fov = fov; cam.aspect = W / H;
+    cam.fov = FOV; cam.aspect = W / H;
     seat(cam, dist, yaw, pitch, target);
     cam.setViewOffset(W, H, ox, oy, W, H);
     cam.updateMatrixWorld();
-    w.update(now + o.phase, wide);
-    w.U.uFog.value.x = wide ? Math.max(0.8, dist - 0.9) : dist - 1;
-    w.U.uPx.value = H / (2 * Math.tan((fov / 2) * Math.PI / 180));
+    w.update(now + o.phase);
+    w.U.uFog.value.x = Math.max(0, dist - 1);
+    w.U.uPx.value = H / (2 * TAN);
     if (o.dirty) { renderer.shadowMap.needsUpdate = true; o.dirty = false; }
     renderer.setRenderTarget(rt); renderer.clear(); renderer.render(w.scene, cam);
-    const t = Math.tan((fov / 2) * Math.PI / 180), a = Math.asin(Math.min(0.999, 1 / Math.max(dist, 1.001))), rad = wide ? 0.5 : Math.min(3, Math.tan(a) / t / 2);
+    const rad = Math.min(3, Math.tan(Math.asin(Math.min(0.999, 1 / Math.max(dist, 1.001)))) / TAN / 2);
     u.uRad.value.set(rad / (W / H), rad); u.uAspect.value = W / H;
-    u.uTime.value = now + o.phase; u.uIn.value = wide ? 1 : 0; u.uVeil.value = veil;
+    u.uTime.value = now + o.phase; u.uNear.value = near; u.uSoft.value = soft;
     quad.material = o.mat;
     renderer.setRenderTarget(null); renderer.render(quadScene, flat);
-    if (w.outer && !wide && veil < 0.5) { // pasto y raíces, encima de la esfera ya resuelta
-      w.outer.u.uTime.value = now + o.phase; w.outer.u.uCam.value.copy(cam.position); w.outer.u.uFade.value = 1 - veil * 2; w.outer.u.uPx.value = 1 / (rad * H);
+    if (near < 1) { // rocío, luciérnagas, polen y flores, encima del vidrio ya resuelto
+      const v = w.outer.u; v.uTime.value = now + o.phase; v.uCam.value.copy(cam.position); v.uFade.value = 1 - near; v.uPx.value = 1 / (rad * H);
       renderer.autoClear = false; renderer.render(w.outer.scene, cam); renderer.autoClear = true;
     }
   }
@@ -81,7 +83,7 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
     paint(o, { dist: D_CARD, ...pose(o) });
     o.ctx.clearRect(0, 0, px, px); o.ctx.drawImage(canvas, 0, 0);
   }
-  const sway = (o) => (reduce ? 0 : Math.sin((now + o.phase) * 0.28) * 0.13);
+  const sway = (o) => (reduce ? 0 : Math.sin((now + o.phase) * 0.22) * 0.12);
   const baseYaw = sway;
   const pose = (o) => ({ yaw: baseYaw(o) + o.look.x * 0.32, pitch: 0.13 + o.look.y * 0.14 });
 
@@ -94,20 +96,12 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
     const d = along(probe, ((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), c = probe.position.clone().addScaledVector(d, -probe.position.dot(d)), l = c.length();
     return l > 1.25 ? null : l >= 1 ? c.normalize() : c.addScaledVector(d, -Math.sqrt(1 - l * l));
   }
-  /** Desde dentro: el suelo, la casa o el aire, lo primero que encuentre. */
-  function hitInside(e) {
-    const r = canvas.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = 1 - (e.clientY - r.top) / r.height, d = along(cam, u * 2 - 1, v * 2 - 1), at = cam.position;
-    let t = at.length() * 0.8;
-    if (d.y < -0.02) { const g = (FLOOR - at.y) / d.y, q = at.clone().addScaledVector(d, g); if (Math.hypot(q.x, q.z) < 2.4) t = g; }
-    const m = at.clone().add(new THREE.Vector3(0, 0.12, 0)), b = m.dot(d), k = b * b - m.lengthSq() + 0.3; if (k > 0 && -b - Math.sqrt(k) > 0.1) t = Math.min(t, -b - Math.sqrt(k));
-    return { p: at.clone().addScaledVector(d, t), u, v };
-  }
   /** Un toque: queda anotado y cada elemento responde a su manera. `firm` es un toque; si no, es el rastro del dedo. */
-  function poke(o, p, firm = true, wide = false) {
+  function poke(o, p, firm = true) {
     const t = now + o.phase, T = o.touch; o.slot = (o.slot + 1) % SLOTS;
     T.uTch.value[o.slot].set(p.x, p.y, p.z, t);
     if (firm) T.uLast.value.set(p.x, p.y, p.z, t);
-    o.world.bloom?.(p, t, wide, firm ? 5 : 1);
+    o.world.bloom?.(p, t, firm ? 5 : 1);
     o.trail = { p: p.clone(), t: performance.now() };
   }
 
@@ -121,16 +115,16 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
     const parts = [renderer.compileAsync(o.world.scene, cam)];
     renderer.setRenderTarget(null); quad.material = o.mat;
     parts.push(renderer.compileAsync(quadScene, flat));
-    if (o.world.outer) parts.push(renderer.compileAsync(o.world.outer.scene, cam));
+    parts.push(renderer.compileAsync(o.world.outer.scene, cam));
     await Promise.all(parts);
     await warm(o);
   }
   /** Estrena cada material por separado, uno por cuadro: juntos detendrían la página un segundo. */
   async function warm(o) {
-    const { scene, outer, U } = o.world, seen = new Set(), all = [], next = () => new Promise((r) => setTimeout(r, 12));
+    const { scene, outer } = o.world, seen = new Set(), all = [], next = () => new Promise((r) => setTimeout(r, 12));
     scene.traverse((m) => { if (m.isMesh || m.isPoints) all.push([m, m.visible]); });
     all.forEach(([m]) => { m.visible = false; });
-    size(256, 256); cam.position.set(0, 0.5, 4); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); U.uWide.value = 1;
+    size(256, 256); cam.position.set(0, 0.5, 4); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
     for (const [m] of all) {
       if (seen.has(m.material)) continue; seen.add(m.material);
       m.visible = true; renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); m.visible = false;
@@ -138,7 +132,7 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
     }
     all.forEach(([m, v]) => { m.visible = v; });
     quad.material = o.mat; renderer.render(quadScene, flat); await next();
-    if (outer) { renderer.render(outer.scene, cam); await next(); }
+    renderer.render(outer.scene, cam); await next();
     o.dirty = true;
   }
   function reveal(o) {
@@ -150,13 +144,14 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
     o.shot.setAttribute('aria-label', `${o.card.querySelector('h3').textContent}. ${T[o.kind]}`);
     o.card.__open = () => enter(o);
     wake();
+    first(o);
   }
 
   // ───────── bucle: solo dibuja lo que se ve, y baja la resolución si el equipo no alcanza ─────────
   let raf = 0, last = 0, slow = 0, turn = 0, drawn = 0;
   const live = () => orbs.filter((o) => o.ready && o.seen);
-  const busy = () => !document.hidden && (inside ? !document.querySelector('#album[open]') : live().length > 0);
-  function wake() { if (reduce) { if (inside) drawInside(); else live().forEach(paintCard); return; } if (!raf && busy()) { last = 0; raf = requestAnimationFrame(frame); } }
+  const busy = () => !document.hidden && (inside ? !s.still : live().length > 0);
+  function wake() { if (reduce) { if (!inside) live().forEach(paintCard); return; } if (!raf && busy()) { last = 0; raf = requestAnimationFrame(frame); } }
   function frame(t) {
     raf = 0;
     if (!busy()) return;
@@ -202,33 +197,55 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
   });
   document.addEventListener('visibilitychange', wake);
 
-  // ───────── dentro de la esfera ─────────
+  // ───────── de la esfera a las fotos ─────────
   const dlg = el('dialog', 'world');
   dlg.setAttribute('aria-labelledby', 'world-title');
-  const shut = el('button', 'album__close world__close', '×'), hint = el('p', 'world__hint'), info = el('div', 'world__info'), kindEl = el('p', 'world__el'), title = el('h2'), text = el('p', 'world__text'), strip = el('div', 'world__strip'), acts = el('div', 'world__acts');
-  shut.type = 'button'; shut.setAttribute('aria-label', T.leave);
+  const button = (cls, txt, label) => { const b = el('button', cls, txt); b.type = 'button'; b.setAttribute('aria-label', label); return b; };
+  const view = el('div', 'world__photos'), shut = button('album__close world__close', '×', T.leave), prev = button('album__nav album__nav--prev world__nav', '‹', T.before), next = button('album__nav album__nav--next world__nav', '›', T.after);
+  const info = el('div', 'world__info'), kindEl = el('p', 'world__el'), title = el('h2'), text = el('p', 'world__text'), strip = el('div', 'world__strip'), acts = el('div', 'world__acts');
   title.id = 'world-title';
   info.append(kindEl, title, text, strip, acts);
-  dlg.append(canvas, hint, shut, info);
+  dlg.append(canvas, view, shut, prev, next, info);
   document.body.append(dlg);
 
-  let inside = null, tl = null;
-  const s = { dist: 0, ox: 0, oy: 0, veil: 0, wide: 0, near: 0, yaw: 0, pitch: 0, dragX: 0, dragY: 0, vx: 0 };
+  let inside = null, tl = null, fade = null, photos = [], at = 0;
+  const s = { zoom: 0, ox: 0, oy: 0, near: 0, soft: 0, yaw: 0, pitch: 0, target: 0, still: false };
   const vw = () => dlg.clientWidth || innerWidth; // sin el hueco de la barra de desplazamiento
   function frameSize() { const k = Math.min(devicePixelRatio || 1, phone ? 1.4 : 1.5) * quality, max = 1920; let w = vw() * k, h = innerHeight * k; const f = Math.min(1, max / Math.max(w, h)); size(Math.round(w * f), Math.round(h * f)); return W / vw(); }
-  /** Dónde queda la casa dentro: en el hueco que deja la información, tan cerca como quepa entera. */
-  function stage() {
-    const panel = info.offsetHeight, top = 56, room = Math.max(120, innerHeight - panel - top), a = vw() / innerHeight;
-    return { dist: clamp(Math.max((inside.kind === 'water' ? 0.66 : 0.58) / (TAN_IN * a), 0.44 / (TAN_IN * (room / innerHeight))) + 0.3, 1.55, 5), oy: (innerHeight / 2) - (top + room / 2) };
+  function drawInside() { const k = frameSize(); paint(inside, { dist: Math.exp(s.zoom), yaw: s.yaw, pitch: s.pitch, ox: s.ox * k, oy: s.oy * k, near: s.near, soft: s.soft, target: s.target }); }
+
+  // ───────── las fotos ─────────
+  const stillOf = (p) => p.poster || p.src.replace('/video/', '/img/').replace('.mp4', '-poster.webp');
+  const load = (src) => { const im = new Image(); im.src = src; return im.decode().then(() => im, () => im); };
+  /** La foto a la que se llega: la portada o, si no llena la pantalla, la primera que sí. Se deja lista desde antes. */
+  function first(o) {
+    const wide = innerWidth > innerHeight;
+    if (o.first?.wide === wide) return o.first.ready;
+    const list = albums.photosOf(o.card), f = o.first = { wide, at: 0, ok: false };
+    f.ready = (async () => {
+      const pick = list.findIndex((p) => ARRIVE[o.kind] && p.src.includes(ARRIVE[o.kind])), order = list.map((_, i) => i).sort((a, b) => (b === 0) - (a === 0) || (b === pick) - (a === pick) || a - b);
+      for (const i of order) { const im = await load(stillOf(list[i])); if (im.naturalWidth >= 800 && (!wide || im.naturalWidth > im.naturalHeight)) { f.at = i; break; } }
+      f.ok = true;
+    })();
+    return f.ready;
   }
-  function drawInside() {
-    const o = inside, k = frameSize();
-    if (Math.abs(s.vx) > 0.0002 && !s.held) { s.dragX += s.vx; s.vx *= 0.94; }
-    if (s.wide) {
-      const g = stage();
-      paint(o, { dist: g.dist * (1 + s.near), yaw: sway(o) + s.dragX + s.near * 0.5, pitch: clamp(0.12 + s.dragY + s.near * 0.1, -0.12, 0.7), fov: FOV_IN, oy: g.oy * k, wide: true, veil: s.veil, target: -0.06 });
-    } else paint(o, { dist: s.dist, yaw: s.yaw, pitch: s.pitch, ox: s.ox * k, oy: s.oy * k, veil: s.veil });
+  /** Pone una foto encima de la anterior y la desvanece hasta que toma su lugar. */
+  async function show(i, { wait = false } = {}) {
+    at = (i + photos.length) % photos.length;
+    const p = photos[at], n = at, im = await load(stillOf(p));
+    if (!inside || n !== at) return null;
+    const layer = el('div', 'world__photo'), before = [...view.children];
+    im.alt = p.alt || albums.caption(p.src) || title.textContent; im.draggable = false;
+    if (im.naturalHeight > im.naturalWidth && vw() > innerHeight) { const bg = im.cloneNode(); bg.alt = ''; bg.className = 'is-back'; layer.append(bg); layer.classList.add('is-tall'); }
+    layer.append(im); view.append(layer);
+    [...strip.children].forEach((b, k) => { if (k === at) { b.setAttribute('aria-current', 'true'); strip.scrollTo({ left: b.offsetLeft - strip.clientWidth / 2 + b.offsetWidth / 2, behavior: reduce ? 'auto' : 'smooth' }); } else b.removeAttribute('aria-current'); });
+    if (reduce) { before.forEach((b) => b.remove()); return layer; }
+    gsap.set(layer, { opacity: 0 });
+    if (!wait) { gsap.to(layer, { opacity: 1, duration: 0.9, ease: 'sine.inOut', onComplete: () => before.forEach((b) => b.remove()) }); drift(layer); }
+    return layer;
   }
+  const drift = (layer) => gsap.fromTo(layer.lastChild, { scale: 1 }, { scale: layer.classList.contains('is-tall') ? 1.02 : 1.06, duration: 12, ease: 'sine.out' });
+  const step = (d) => { if (!inside || dlg.dataset.leaving || photos.length < 2) return; show(at + d); sound.knock?.(0.05); };
   /** La esfera a pantalla completa, en el mismo lugar y tamaño que en su tarjeta. */
   function fromCard(o) {
     const r = o.shot.getBoundingClientRect(), rp = (r.width / 2) * FILL;
@@ -236,51 +253,66 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
   }
 
   function fill(o) {
-    const photos = albums.photosOf(o.card), name = o.card.querySelector('h3').textContent, about = o.card.querySelector('.card__text')?.textContent || '';
+    const name = o.card.querySelector('h3').textContent, about = o.card.querySelector('.card__text')?.textContent || '';
+    photos = albums.photosOf(o.card);
     dlg.dataset.element = o.kind;
-    hint.textContent = T.play[o.kind]; hint.hidden = reduce || !!o.played; hint.classList.remove('is-off');
     kindEl.textContent = o.card.querySelector('.house__el')?.textContent || '';
     title.textContent = name; text.textContent = about;
-    const show = (i) => albums.open(photos, { title: name, text: about, start: i });
     strip.replaceChildren(...photos.map((p, i) => {
-      const b = el('button'), im = el('img');
-      b.type = 'button'; b.setAttribute('aria-label', `${T.photo.replace('{n}', i + 1)}: ${p.alt || albums.caption(p.src) || name}`);
-      im.src = p.poster || p.src.replace('/video/', '/img/').replace('.mp4', '-poster.webp'); im.alt = '';
-      b.append(im); b.addEventListener('click', () => show(i));
+      const b = button('', null, `${T.photo.replace('{n}', i + 1)}: ${p.alt || albums.caption(p.src) || name}`), im = el('img');
+      im.src = stillOf(p); im.alt = '';
+      b.append(im); b.addEventListener('click', () => { if (i !== at) step(i - at); });
       return b;
     }));
-    const all = el('button', 'btn btn--cream', T.album.replace('{n}', photos.length));
-    all.type = 'button'; all.addEventListener('click', () => show(0));
+    strip.hidden = prev.hidden = next.hidden = photos.length < 2;
+    const all = el('button', 'btn', T.album);
+    all.type = 'button'; all.addEventListener('click', full);
     acts.replaceChildren(...(photos.length ? [all] : []), ...(o.card.__act ? [o.card.__act(() => leave())] : []));
+    view.replaceChildren();
   }
+  /** El álbum de siempre, con la foto sin recortar. */
+  const full = () => albums.open(photos, { title: title.textContent, text: text.textContent, start: at });
 
-  function enter(o) {
+  async function enter(o) {
     if (inside) return;
-    inside = o; tl?.kill(); drawn = 0; slow = 16;
-    fill(o);
-    Object.assign(s, { veil: 0, wide: 0, near: 0, dragX: 0, dragY: 0, vx: 0, held: false, yaw: baseYaw(o) + o.look.x * 0.32, pitch: 0.13 + o.look.y * 0.14 }, fromCard(o));
+    inside = o; tl?.kill(); fade?.kill(); drawn = 0; slow = 16;
+    fill(o); first(o);
+    const home = fromCard(o);
+    Object.assign(s, { zoom: Math.log(home.dist), ox: home.ox, oy: home.oy, near: 0, soft: 0, target: 0, still: false, ...pose(o) });
     o.look.tx = o.look.ty = 0; o.over = false; gsap.to(o.hover, { value: 0, duration: 0.6, overwrite: true });
     dlg.classList.remove('is-in');
-    dlg.style.setProperty('--shade', 0);
+    dlg.style.setProperty('--shade', reduce ? 1 : 0);
+    canvas.style.visibility = reduce ? 'hidden' : '';
     dlg.showModal();
     document.body.classList.add('is-locked');
     shut.focus({ preventScroll: true });
     history.pushState({ ...history.state, nkWorld: o.kind }, '');
+    sound.enter(o.kind);
+    sound.scene({ water: { water: 0.32 }, fire: { fire: 0.28, crickets: 0.10 }, earth: { wind: 0.2, birds: 0.16 } }[o.kind]);
+    if (reduce) { s.still = true; await o.first.ready; if (inside !== o) return; await show(o.first.at); dlg.classList.add('is-in'); return; }
     drawInside();
     o.cv.style.visibility = 'hidden';
-    sound.enter(o.kind);
-    sound.scene({ water: { water: 0.5 }, fire: { fire: 0.75 }, earth: { wind: 0.35, crickets: 0.12, birds: 0.12 } }[o.kind]);
-    if (reduce) { Object.assign(s, { wide: 1, veil: 0 }); dlg.style.setProperty('--shade', 1); dlg.classList.add('is-in'); drawInside(); return; }
-    tl = gsap.timeline()
-      .to(s, { ox: 0, oy: 0, duration: 0.85, ease: 'power2.inOut' }, 0)
-      .to(s, { dist: 1.03, duration: 1.15, ease: 'power3.in' }, 0)
-      .to(s, { yaw: baseYaw(o), pitch: 0.05, duration: 1.1, ease: 'sine.inOut' }, 0)
-      .to(dlg, { '--shade': 1, duration: 0.8, ease: 'sine.in' }, 0.2)
-      .to(s, { veil: 1, duration: 0.55, ease: 'sine.in' }, 0.68)
-      .add(() => { s.wide = 1; s.near = 0.75; o.dirty = true; document.documentElement.classList.add('in-world'); })
-      .to(s, { veil: 2, duration: 0.95, ease: 'sine.inOut' })
-      .to(s, { near: 0, duration: 1.7, ease: 'power3.out' }, '<')
-      .add(() => dlg.classList.add('is-in'), '<0.55');
+    // La cámara se acerca sin detenerse; a medio camino el mundo se desenfoca y de esa luz sale la foto.
+    const T0 = 1.35;
+    let layer = null;
+    const go = tl = gsap.timeline()
+      .to(s, { ox: 0, oy: 0, duration: 1.3, ease: 'sine.inOut' }, 0)
+      .to(s, { zoom: Math.log(1.12), duration: 2.7, ease: 'sine.inOut' }, 0)
+      .to(s, { yaw: { fire: -0.10, earth: 0.16, water: 0.12 }[o.kind], pitch: 0.02, target: -0.14, duration: 2.4, ease: 'sine.inOut' }, 0)
+      .to(dlg, { '--shade': 1, duration: 1.1, ease: 'sine.inOut' }, 0.25)
+      .to(s, { near: 1, duration: 0.9, ease: 'sine.inOut' }, 0.75)
+      .to(s, { soft: 1, duration: 1.3, ease: 'sine.inOut' }, T0);
+    wake();
+    await Promise.all([Promise.race([o.first.ready, new Promise((r) => setTimeout(r, 6000))]), new Promise((r) => go.call(r, null, T0 + 0.25))]);
+    if (inside !== o || dlg.dataset.leaving) return;
+    layer = await show(o.first.at, { wait: true });
+    if (!layer || inside !== o || dlg.dataset.leaving) return;
+    document.documentElement.classList.add('in-world');
+    drift(layer);
+    fade = gsap.timeline()
+      .to(layer, { opacity: 1, duration: 1.35, ease: 'sine.inOut' }, 0)
+      .add(() => dlg.classList.add('is-in'), 0.75)
+      .add(() => { s.still = true; }); // ya cubierta por la foto, la escena descansa
     wake();
   }
 
@@ -289,14 +321,14 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
     if (!inside || dlg.dataset.leaving) return;
     dlg.dataset.leaving = '1';
     if (!popped && history.state?.nkWorld) history.back();
-    const o = inside; tl?.kill();
+    const o = inside; tl?.kill(); fade?.kill();
     dlg.classList.remove('is-in');
     sound.leave();
     const done = () => {
       delete dlg.dataset.leaving;
       document.documentElement.classList.remove('in-world');
       o.cv.style.visibility = '';
-      inside = null;
+      inside = null; view.replaceChildren();
       if (dlg.open) dlg.close();
       document.body.classList.remove('is-locked');
       o.dirty = true;
@@ -305,16 +337,16 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
       onLeave?.(); wake();
     };
     if (reduce) return done();
-    const home = fromCard(o);
+    const home = fromCard(o), back = pose(o), seen = view.children.length > 0;
+    s.still = false; o.dirty = true;
+    document.documentElement.classList.remove('in-world');
     tl = gsap.timeline({ onComplete: done });
-    if (s.wide) {
-      const from = s.veil > 1 ? s.veil : 2; s.veil = from;
-      tl.to(s, { near: 0.5, duration: 0.6, ease: 'power2.in' }, 0).to(s, { veil: 1, duration: 0.6, ease: 'sine.inOut' }, 0)
-        .add(() => { document.documentElement.classList.remove('in-world'); Object.assign(s, { wide: 0, dist: 1.05, ox: 0, oy: 0, yaw: baseYaw(o), pitch: 0.13 }); o.dirty = true; });
-    }
-    tl.to(s, { veil: 0, duration: 0.5, ease: 'sine.out' })
-      .to(s, { dist: home.dist, duration: 1, ease: 'power3.out' }, '<').to(s, { ox: home.ox, oy: home.oy, duration: 1, ease: 'power2.inOut' }, '<')
-      .to(dlg, { '--shade': 0, duration: 0.7, ease: 'sine.out' }, '<0.1');
+    if (seen) tl.to(view.children, { opacity: 0, duration: 0.8, ease: 'sine.inOut' }, 0);
+    const t0 = seen ? 0.25 : 0;
+    tl.to(s, { zoom: Math.log(home.dist), duration: 1.6, ease: 'sine.inOut' }, t0)
+      .to(s, { ox: home.ox, oy: home.oy, yaw: back.yaw, pitch: back.pitch, target: 0, duration: 1.6, ease: 'sine.inOut' }, t0)
+      .to(s, { soft: 0, near: 0, duration: 1.0, ease: 'sine.inOut' }, t0)
+      .to(dlg, { '--shade': 0, duration: 0.8, ease: 'sine.inOut' }, t0 + 0.75);
     wake();
   }
   shut.addEventListener('click', () => leave());
@@ -326,25 +358,24 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
     const album = document.querySelector('#album[open]');
     if (album) { album.close(); history.pushState({ ...history.state, nkWorld: inside.kind }, ''); } else leave(true);
   });
-  document.querySelector('#album').addEventListener('close', () => { if (inside) { document.body.classList.add('is-locked'); wake(); } });
-  addEventListener('resize', () => { if (inside && reduce) drawInside(); else wake(); });
+  document.querySelector('#album').addEventListener('close', () => { if (inside) document.body.classList.add('is-locked'); });
+  addEventListener('resize', () => wake());
 
-  // Arrastrar gira la casa; un toque despierta el elemento.
-  let px = 0, py = 0, tap = null;
-  canvas.addEventListener('pointerdown', (e) => { if (!s.wide) return; s.held = true; tap = { x: e.clientX, y: e.clientY, t: performance.now() }; px = e.clientX; py = e.clientY; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointermove', (e) => { if (!s.held) return; if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 9) tap = null; s.vx = (e.clientX - px) * -0.0052; s.dragX += s.vx; s.dragY = clamp(s.dragY + (e.clientY - py) * 0.003, -0.24, 0.58); px = e.clientX; py = e.clientY; if (reduce) drawInside(); });
-  canvas.addEventListener('pointerup', (e) => {
-    if (!tap || !inside || reduce || dlg.dataset.leaving) return;
-    const o = inside, h = hitInside(e); tap = null;
-    poke(o, h.p, true, true); o.touch.uTap.value.set(h.u, h.v, now + o.phase);
-    sound.touch?.(o.kind, 1); o.played = true; hint.classList.add('is-off');
+  // Deslizar pasa de foto; tocarla la abre completa.
+  let from = null;
+  view.addEventListener('pointerdown', (e) => { from = { x: e.clientX, y: e.clientY }; });
+  view.addEventListener('pointerup', (e) => {
+    if (!from || !dlg.classList.contains('is-in')) return;
+    const dx = e.clientX - from.x, dy = e.clientY - from.y; from = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1); else if (Math.hypot(dx, dy) < 9) full();
   });
-  ['pointerup', 'pointercancel'].forEach((ev) => canvas.addEventListener(ev, () => { s.held = false; }));
-  dlg.addEventListener('keydown', (e) => { if (e.target.closest('.world__strip')) return; const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); if (reduce) { s.dragX += d * 0.2; drawInside(); } else s.vx = d * 0.03; } });
+  view.addEventListener('pointercancel', () => { from = null; });
+  prev.addEventListener('click', () => step(-1)); next.addEventListener('click', () => step(1));
+  dlg.addEventListener('keydown', (e) => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); step(d); } });
 
   // Sin WebGL (o si se pierde a medio camino) vuelven las fotos y su álbum de siempre.
   canvas.addEventListener('webglcontextlost', (e) => {
-    e.preventDefault(); cancelAnimationFrame(raf); raf = 0; tl?.kill();
+    e.preventDefault(); cancelAnimationFrame(raf); raf = 0; tl?.kill(); fade?.kill();
     orbs.forEach((o) => { o.world = null; o.ready = false; delete o.card.__open; o.shot.classList.remove('has-orb'); });
     if (inside) { inside = null; dlg.close(); document.body.classList.remove('is-locked'); }
   });
@@ -353,11 +384,11 @@ export async function initOrbs({ cards, albums, sound, lang, reduce, onLeave }) 
   const drop = (o, err) => { failed.push(o); o.cv.remove(); console.warn('Esfera no disponible; queda la foto.', err); };
   for (const o of orbs) { await prepare(o).catch((err) => drop(o, err)); await pause(); }
   for (const o of orbs) if (!failed.includes(o)) { try { reveal(o); } catch (err) { drop(o, err); } await pause(); }
-  const GLOW = { fire: [1, 0.36, 0.08], earth: [0.70, 0.56, 0.20], water: [0.06, 0.72, 0.8] };
-  /** Las esferas a la vista como focos: posición en pantalla, color y fuerza (el fuego titila, el agua respira). */
+  const GLOW = { fire: [1, 0.50, 0.22], earth: [0.80, 0.62, 0.28], water: [0.16, 0.70, 0.74] };
+  /** Las esferas a la vista como luces suaves sobre la pared: posición en pantalla, color y fuerza, que respira. */
   const lights = () => orbs.filter((o) => o.ready && o.seen).map((o) => {
     const r = o.shot.getBoundingClientRect(), t = reduce ? 0 : now;
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2, color: GLOW[o.kind], power: { fire: 1.5 + 0.16 * Math.sin(t * 11.3) * Math.sin(t * 7.1) + 0.1 * Math.sin(t * 23.7), earth: 0.75, water: 0.62 + 0.06 * Math.sin(t * 1.3) }[o.kind] * (1 + 0.35 * o.hover.value) };
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, color: GLOW[o.kind], power: { fire: 0.92, earth: 0.72, water: 0.62 }[o.kind] * (1 + 0.05 * Math.sin(t * 1.1 + o.phase) + 0.3 * o.hover.value) };
   });
   return { lights, enter, leave, orbs, state: s, stats: () => ({ quality, slow, W, H, failed: failed.length }) };
 }
