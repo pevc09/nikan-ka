@@ -565,7 +565,7 @@ dialog { --title: #FBE7C5; --accent: #F9D193; color: var(--cream); border: 0; pa
   .hero__title svg { width: min(78vw, 22rem); }
   .hero__lede { margin-top: .7rem; line-height: 1.45; }
   .hero__cta { margin-top: 1.2rem; gap: .6rem; flex-wrap: nowrap; }
-  .hero__cta .btn { padding: .85em 1.15em; }
+  .hero__cta .btn { padding: .85em 1em; font-size: min(1rem, 4.1vw); }
   .hero__now { display: none; }
   .hero__thumbs { gap: .4rem; width: 100%; padding: 0 var(--gutter) max(.6rem, env(safe-area-inset-bottom)); }
   .hero__thumbs button { flex: 1; width: auto; height: 2.75rem; aspect-ratio: auto; border-radius: 0; background: none; box-shadow: none !important; transform: none !important; opacity: 1; }

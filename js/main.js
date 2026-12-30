@@ -223,7 +223,7 @@ function initUI() {
   ['touchend', 'click'].forEach((ev) => addEventListener(ev, () => { if (sound.on && sound.ctx && sound.ctx.state !== 'running') sound.ctx.resume(); }, { passive: true }));
 
   // Enlaces internos: se deslizan hasta su apartado.
-  const topOf = (el) => (el.id === 'top' ? 0 : el.getBoundingClientRect().top + scrollY);
+  const topOf = (el) => (el.id === 'top' ? 0 : el.getBoundingClientRect().top + scrollY - (innerWidth <= 760 ? 34 : 0)); // en el teléfono, que el menú no tape el nombre del apartado
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="#"]:not(.skip)');
     const target = a && a.hash.length > 1 && document.getElementById(a.hash.slice(1));
