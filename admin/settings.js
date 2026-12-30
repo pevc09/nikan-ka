@@ -1,10 +1,10 @@
 // Tarifas y ajustes.
-import * as store from '../js/store.js?v=12';
-import { toSpanish } from '../js/translate.js?v=12';
-import { today } from '../js/content.js?v=12';
-import { download } from '../js/plan.js?v=12';
-import { h, S, ask, run, toast, btn, input, choice, check, head, render, VIEWS, when, HOUSE } from './ui.js?v=12';
-import { merge, touched } from './site.js?v=12';
+import * as store from '../js/store.js?v=13';
+import { toSpanish } from '../js/translate.js?v=13';
+import { today, SOCIAL } from '../js/content.js?v=13';
+import { download } from '../js/plan.js?v=13';
+import { h, S, ask, run, toast, btn, input, choice, check, head, render, VIEWS, when, HOUSE } from './ui.js?v=13';
+import { merge, touched } from './site.js?v=13';
 
 const keep = async (patch, done = 'Saved') => {
   const next = { ...S.settings, ...patch };
@@ -22,12 +22,12 @@ VIEWS.rates = () => {
     h('form', { class: 'card form', onsubmit: (e) => {
       e.preventDefault();
       const ready = r.whole || Object.keys(HOUSE).every((k) => r[k]);
-      if (r.show && !ready) return toast('To show estimates, write the rate of the whole sanctuary or of the three houses.', true);
+      if (r.show && !ready) return toast('To show estimates, write the rate of the whole sanctuary or of the three buildings.', true);
       keep({ rates: r }, r.show ? 'Saved. Guests now see an estimate.' : 'Saved. Guests do not see prices.');
     } },
     check('Show guests an estimate while they design their stay', r.show, (v) => { r.show = v; }),
     h('h2', { text: 'Per night' }),
-    h('div', { class: 'cols' }, choice('Currency', ['USD', 'MXN', 'EUR', 'CAD'].map((x) => [x, x]), r.currency, (v) => { r.currency = v; }), num('Whole sanctuary', r, 'whole'), Object.entries(HOUSE).map(([k, n]) => num(`${n} house`, r, k)), num('Shortest stay, in nights', r, 'min', { step: 1, max: 30 })),
+    h('div', { class: 'cols' }, choice('Currency', ['USD', 'MXN', 'EUR', 'CAD'].map((x) => [x, x]), r.currency, (v) => { r.currency = v; }), num('Whole sanctuary', r, 'whole'), Object.entries(HOUSE).map(([k, n]) => num(`${n} building`, r, k)), num('Shortest stay, in nights', r, 'min', { step: 1, max: 30 })),
     h('h2', { text: 'Experiences' }), h('p', { class: 'hint', text: 'Leave empty the ones you prefer to quote each time.' }),
     h('div', { class: 'lines' }, things.map(({ id, name }) => { const x = r.extras[id] = { price: 0, per: 'person', ...r.extras[id] }; return h('div', { class: 'line line--rate' }, h('span', { text: name }), h('input', { type: 'number', min: 0, step: 'any', value: x.price || '', 'aria-label': `Price of ${name}`, oninput: (e) => { x.price = +e.target.value || 0; } }), h('select', { 'aria-label': `How ${name} is charged`, onchange: (e) => { x.per = e.target.value; } }, [['person', 'per person'], ['group', 'per group']].map(([v, text]) => h('option', { value: v, selected: v === x.per, text })))); })),
     h('button', { class: 'btn btn--solid' }, 'Save the rates')),
@@ -36,7 +36,7 @@ VIEWS.rates = () => {
 
 // ───────────── ajustes ─────────────
 VIEWS.settings = () => {
-  const api = store.mode === 'api', s = S.settings, c = { whatsapp: '', instagram: '', facebook: '', ...s.contact }, n = { on: false, en: '', es: '', ...s.notice };
+  const api = store.mode === 'api', s = S.settings, c = { whatsapp: '', ...SOCIAL, ...s.contact }, n = { on: false, en: '', es: '', ...s.notice };
   let email = s.email || '', auto = s.autoReply !== false;
   const set = (o, k) => (e) => { o[k] = e.target.value.trim(); };
   return [

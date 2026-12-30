@@ -1,8 +1,8 @@
 // Solicitudes: respuestas, cotización, conversación, confirmación y exportación.
-import * as store from '../js/store.js?v=12';
-import { fmtDay, fmtRange, addDays, today } from '../js/content.js?v=12';
-import { estimate, money, toMin } from '../js/plan.js?v=12';
-import { h, S, uid, nights, plural, when, STATUS, housesText, modal, ask, run, toast, btn, input, choice, check, csv, copy, head, render, go, VIEWS, clash, clashText } from './ui.js?v=12';
+import * as store from '../js/store.js?v=13';
+import { fmtDay, fmtRange, addDays, today } from '../js/content.js?v=13';
+import { estimate, money, toMin } from '../js/plan.js?v=13';
+import { h, S, uid, nights, plural, when, STATUS, housesText, modal, ask, run, toast, btn, input, choice, check, csv, copy, head, render, go, VIEWS, clash, clashText } from './ui.js?v=13';
 
 export const FILTERS = {
   open: ['Pending', (q) => q.status === 'new' || q.status === 'replied'],
@@ -62,7 +62,7 @@ function card(q) {
       ['Request', [q.code, `received ${when(q.at)}`].filter(Boolean).join(', ')],
       dated && ['Stay', `${fmtRange(q.arrival, q.departure)}, ${plural(nights(q.arrival, q.departure), 'night')}${q.flexible ? ' (flexible dates)' : ''}`],
       dated && ['Group', `${plural(q.guests, 'guest')}${q.kind ? `, ${q.kind}` : ''}`],
-      stay && ['House', housesText(q.houses)],
+      stay && ['Building', housesText(q.houses)],
       ['Language', q.lang === 'es' ? 'Writes in Spanish' : 'Writes in English'],
       ['Contact', [h('a', { href: `mailto:${q.email}`, text: q.email }), q.phone && `, ${q.phone}`]],
     ].filter(Boolean).map(([k, v]) => h('div', {}, h('dt', { text: k }), h('dd', {}, v)))),
@@ -117,7 +117,7 @@ async function editQuote(q) {
   const rates = S.settings.rates || {}, est = typeOf(q) === 'stay' ? estimate({ ...q, items: q.items || [], houses: q.houses || [] }, rates) : null, ev = S.events.find((e) => e.id === q.event);
   // Los conceptos se proponen en el idioma del huésped: es quien los va a leer.
   const es = q.lang === 'es', item = (i) => (es && i.name.es) || i.name.en, n = q.arrival ? nights(q.arrival, q.departure) : 0;
-  const place = es ? `${q.houses?.length ? `Casa ${housesText(q.houses)}` : 'Todo el santuario'}, ${plural(n, 'noche')}` : `${housesText(q.houses)}, ${plural(n, 'night')}`;
+  const place = es ? `${q.houses?.length ? `Edificio ${q.houses.map((k) => ({ fuego: 'Aire', tierra: 'Tierra', agua: 'Agua' })[k]).join(' + ')}` : 'Todo el santuario'}, ${plural(n, 'noche')}` : `${housesText(q.houses)}, ${plural(n, 'night')}`;
   const nameOf = (l) => (l.key === 'stay' ? place : item(q.items.find((i) => i.id === l.key)));
   const d = structuredClone(q.quote) || { currency: rates.currency || ev?.currency || 'USD', deposit: 0, note: '', pay: '',
     lines: est ? [...est.lines.map((l) => ({ text: nameOf(l), amount: l.total })), ...q.items.filter((i) => !est.lines.some((l) => l.key === i.id)).map((i) => ({ text: item(i), amount: 0 }))]

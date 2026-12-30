@@ -1,11 +1,11 @@
 // El día a día: resumen, calendario, retiros, comentarios y boletín.
-import * as store from '../js/store.js?v=12';
-import { srcOf, today, addDays, fmtDay, fmtRange, monthGrid } from '../js/content.js?v=12';
-import { HOUSES, icsOf, download } from '../js/plan.js?v=12';
-import { toSpanish } from '../js/translate.js?v=12';
-import { h, S, uid, nights, plural, when, KIND, HOUSE, housesText, modal, ask, run, toast, btn, input, choice, check, csv, copy, head, render, go, VIEWS, clash, clashText } from './ui.js?v=12';
-import { FILTERS, openInquiry, typeOf } from './inquiries.js?v=12';
-import { seed } from './sample.js?v=12';
+import * as store from '../js/store.js?v=13';
+import { srcOf, today, addDays, fmtDay, fmtRange, monthGrid } from '../js/content.js?v=13';
+import { HOUSES, icsOf, download } from '../js/plan.js?v=13';
+import { toSpanish } from '../js/translate.js?v=13';
+import { h, S, uid, nights, plural, when, KIND, HOUSE, housesText, modal, ask, run, toast, btn, input, choice, check, csv, copy, head, render, go, VIEWS, clash, clashText } from './ui.js?v=13';
+import { FILTERS, openInquiry, typeOf } from './inquiries.js?v=13';
+import { seed } from './sample.js?v=13';
 
 const ROOMS = HOUSES.reduce((n, x) => n + x.rooms, 0);
 const roomsOf = (e) => HOUSES.filter((x) => !e.houses?.length || e.houses.includes(x.id)).reduce((n, x) => n + x.rooms, 0);
@@ -88,7 +88,7 @@ VIEWS.calendar = () => {
     h('div', { class: 'cal__bar' }, h('button', { type: 'button', class: 'btn', onclick: () => shift(-1), 'aria-label': 'Previous month', text: '←' }), btn('Today', () => { const d = new Date(); S.month = { y: d.getFullYear(), m: d.getMonth() }; render(); }), h('button', { type: 'button', class: 'btn', onclick: () => shift(1), 'aria-label': 'Next month', text: '→' }),
       h('p', { class: 'cal__hint', 'aria-live': 'polite', text: S.pick ? `Arrival: ${fmtDay(S.pick)}. Now click the departure day.` : '' }), S.pick && btn('Cancel', () => { S.pick = null; render(); }, 'btn--quiet')),
     h('div', { class: 'cal', onclick: (ev) => { const b = ev.target.closest('.cal__day'); if (b) pickDay(b.dataset.day); } }, monthGrid(y, m, info), monthGrid(next.getFullYear(), next.getMonth(), info)),
-    h('ul', { class: 'legend' }, [['', 'Free'], ['is-booked', KIND.booked], ['is-part', 'Some houses taken'], ['is-hold', KIND.hold], ['is-blocked', KIND.blocked], ['is-req', 'Requested']].map(([c, label]) => h('li', {}, h('span', { class: `cal__day ${c}` }), label))),
+    h('ul', { class: 'legend' }, [['', 'Free'], ['is-booked', KIND.booked], ['is-part', 'Some buildings taken'], ['is-hold', KIND.hold], ['is-blocked', KIND.blocked], ['is-req', 'Requested']].map(([c, label]) => h('li', {}, h('span', { class: `cal__day ${c}` }), label))),
     h('h2', { class: 'sub', text: 'Upcoming taken dates' }),
     upcoming.length ? h('ul', { class: 'stays' }, upcoming.map((e) => h('li', { class: 'card stay' }, h('span', { class: `tag tag--${e.status}`, text: KIND[e.status] }),
       h('p', { class: 'stay__what' }, h('strong', { text: e.label || fmtRange(e.from, e.to) }), h('small', { text: [e.label && fmtRange(e.from, e.to), plural(nights(e.from, e.to), 'night'), housesText(e.houses)].filter(Boolean).join(', ') })), btn('Edit', () => editEntry(e)))))
@@ -122,7 +122,7 @@ async function editEntry(entry, isNew = false) {
     } },
     h('h2', { text: isNew ? 'Reserve dates' : 'Edit dates' }),
     h('fieldset', { class: 'kinds' }, h('legend', { text: 'Type' }), Object.entries(KIND).map(([k, label]) => h('label', {}, h('input', { type: 'radio', name: 'kind', value: k, checked: draft.status === k, onchange: () => { draft.status = k; } }), label))),
-    h('fieldset', { class: 'kinds kinds--row' }, h('legend', { text: 'Houses. Leave them empty for the whole sanctuary' }), Object.entries(HOUSE).map(([k, label]) => check(label, draft.houses.includes(k), (on) => { draft.houses = Object.keys(HOUSE).filter((x) => (x === k ? on : draft.houses.includes(x))); }))),
+    h('fieldset', { class: 'kinds kinds--row' }, h('legend', { text: 'Buildings. Leave them empty for the whole sanctuary' }), Object.entries(HOUSE).map(([k, label]) => check(label, draft.houses.includes(k), (on) => { draft.houses = Object.keys(HOUSE).filter((x) => (x === k ? on : draft.houses.includes(x))); }))),
     h('div', { class: 'dlg__dates' }, input('Arrival', { type: 'date', required: true, value: draft.from, oninput: (e) => { draft.from = e.target.value; sync(); } }), input('Departure', { type: 'date', required: true, value: draft.to, oninput: (e) => { draft.to = e.target.value; sync(); } })),
     sum, input('Name or note (only you can see it)', { maxLength: 120, value: draft.label, placeholder: 'Yoga group, maintenance…', oninput: (e) => { draft.label = e.target.value; } }), msg,
     h('div', { class: 'dlg__actions' }, !isNew && btn('Free these dates', () => close('delete'), 'btn--danger'), btn('Cancel', () => close(null)), h('button', { class: 'btn btn--solid' }, 'Save')));

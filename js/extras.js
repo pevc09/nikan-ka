@@ -1,10 +1,10 @@
 // Lo que rodea a la estancia: el cielo de ahora, avisos, retiros con fecha, artículos, preguntas y boletín.
-import { el, t, lang, locale, pick } from './lang.js?v=12';
-import { fmtRange, srcOf, today } from './content.js?v=12';
-import { sendInquiry, subscribe } from './store.js?v=12';
-import { here, sun, moonName } from './astro.js?v=12';
-import { clock } from './arc.js?v=12';
-import { money } from './plan.js?v=12';
+import { el, t, lang, locale, pick } from './lang.js?v=13';
+import { fmtRange, srcOf, today, SOCIAL } from './content.js?v=13';
+import { sendInquiry, subscribe } from './store.js?v=13';
+import { here, sun, moonName } from './astro.js?v=13';
+import { clock } from './arc.js?v=13';
+import { money } from './plan.js?v=13';
 
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
@@ -40,7 +40,7 @@ function initContact({ notice, contact = {}, preview }) {
   const links = [], phone = String(contact.whatsapp || '').replace(/\D/g, '');
   if (phone.length >= 8) links.push(['WhatsApp', `https://wa.me/${phone}?text=${encodeURIComponent(t('Hello, I am writing from the Nikan Ká website.', 'Hola, les escribo desde el sitio de Nikan Ká.'))}`]);
   for (const [k, name, base] of [['instagram', 'Instagram', 'https://www.instagram.com/'], ['facebook', 'Facebook', 'https://www.facebook.com/']]) {
-    const v = String(contact[k] || '').trim();
+    const v = String(contact[k] ?? SOCIAL[k]).trim();
     if (v) links.push([name, /^https:\/\//i.test(v) ? v : base + encodeURIComponent(v.replace(/^@/, ''))]);
   }
   $('#social').append(...links.map(([text, href]) => el('a', { href, target: '_blank', rel: 'noopener', text })));

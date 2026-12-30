@@ -1,11 +1,15 @@
 // La estancia que el visitante va armando mientras recorre la página: fechas, casas y experiencias.
 // Vive en su navegador, viaja con la solicitud y se puede compartir en un enlace.
-import { addDays, overlaps } from './content.js?v=12';
+import { addDays, overlaps } from './content.js?v=13';
 
 const KEY = 'nk-plan';
 const FRESH = { arrival: '', departure: '', guests: 2, kind: 'Spiritual retreat', flexible: false, houses: [], items: [], event: '' };
-/** Las tres casas y cuántos huéspedes caben en cada una (dos por habitación). */
-export const HOUSES = [{ id: 'fuego', el: 'fire', rooms: 2 }, { id: 'tierra', el: 'earth', rooms: 3 }, { id: 'agua', el: 'water', rooms: 4 }];
+/**
+ * Los tres edificios y cuántas habitaciones tiene cada uno (dos huéspedes por habitación).
+ * El edificio Aire se llamaba Fuego: conserva el id «fuego» para que valgan las solicitudes, fechas y tarifas ya guardadas.
+ * El Fuego nuevo, en obra, lleva el id «nuevo» en la página y se suma aquí cuando abra.
+ */
+export const HOUSES = [{ id: 'fuego', el: 'air', rooms: 2 }, { id: 'tierra', el: 'earth', rooms: 2 }, { id: 'agua', el: 'water', rooms: 4 }];
 export const capacity = (houses) => HOUSES.filter((h) => !houses.length || houses.includes(h.id)).reduce((n, h) => n + h.rooms * 2, 0);
 export const MAX_PER_DAY = 6;
 
@@ -102,7 +106,7 @@ const isDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(+new Date(s)
 function clean(p) {
   const dates = isDay(p.arrival) && isDay(p.departure) && p.departure > p.arrival;
   return {
-    arrival: dates ? p.arrival : '', departure: dates ? p.departure : '', guests: Math.min(18, Math.max(1, Math.round(+p.guests) || 2)),
+    arrival: dates ? p.arrival : '', departure: dates ? p.departure : '', guests: Math.min(capacity([]), Math.max(1, Math.round(+p.guests) || 2)),
     kind: String(p.kind || FRESH.kind).slice(0, 80), flexible: !!p.flexible, event: String(p.event || '').slice(0, 24),
     houses: HOUSES.map((h) => h.id).filter((id) => Array.isArray(p.houses) && p.houses.includes(id)),
     items: (Array.isArray(p.items) ? p.items : []).filter((i) => i && /^[a-z]+:\w{1,20}$/.test(i.id)).slice(0, 40).map((i) => ({ id: i.id, day: Math.min(14, Math.max(0, i.day | 0)), at: /^\d{2}:\d{2}$/.test(i.at) ? i.at : '10:00' })),

@@ -390,9 +390,10 @@ switch ($_GET['r'] ?? '') {
   case 'content': // publica y guarda la versión anterior
     post_only(); need_admin();
     $c = body()['content'] ?? null;
+    $original = body()['original'] ?? null; // la primera vez, la versión anterior es la de fábrica
     if (!is_array($c)) fail('Invalid content');
-    with_lock(function () use ($c) {
-      $old = load('content');
+    with_lock(function () use ($c, $original) {
+      $old = load('content') ?: (is_array($original) ? $original : null);
       if ($old) save('history', array_slice(array_merge([['at' => gmdate('c'), 'content' => $old]], load('history', [])), 0, 10));
       save('content', $c);
     });

@@ -1,8 +1,8 @@
 // Piezas comunes del panel: crear elementos, avisos, diálogos, estado y navegación.
 // Todo el texto que viene de fuera (consultas, contenido) se pinta con textContent, nunca como HTML.
-import * as store from '../js/store.js?v=12';
-import { fmtRange } from '../js/content.js?v=12';
-import { clashOf, download } from '../js/plan.js?v=12';
+import * as store from '../js/store.js?v=13';
+import { fmtRange } from '../js/content.js?v=13';
+import { clashOf, download } from '../js/plan.js?v=13';
 
 export const $ = (s, c = document) => c.querySelector(s);
 export const $$ = (s, c = document) => [...c.querySelectorAll(s)];
@@ -27,7 +27,7 @@ export const when = (iso) => new Date(iso).toLocaleString('en-US', { dateStyle: 
 
 export const STATUS = { new: 'New', replied: 'In conversation', confirmed: 'Confirmed', declined: 'Declined' };
 export const KIND = { booked: 'Booked', hold: 'On hold', blocked: 'Blocked' };
-export const HOUSE = { fuego: 'Fuego', tierra: 'Tierra', agua: 'Agua' };
+export const HOUSE = { fuego: 'Air', tierra: 'Earth', agua: 'Water' }; // «fuego» es el id de siempre del edificio Aire (ver js/plan.js)
 export const housesText = (list) => (list?.length ? list.map((x) => HOUSE[x]).join(' + ') : 'Whole sanctuary');
 const now = new Date();
 export const S = {

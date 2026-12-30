@@ -1,12 +1,13 @@
 // Contenido del sitio: textos, fotos y listas de cada apartado, vista previa y publicación.
-import * as store from '../js/store.js?v=12';
-import { toSpanish } from '../js/translate.js?v=12';
-import { SCHEMA, VERSION, srcOf } from '../js/content.js?v=12';
-import { $, h, S, uid, toast, ask, run, render, head, VIEWS } from './ui.js?v=12';
+import * as store from '../js/store.js?v=13';
+import { toSpanish } from '../js/translate.js?v=13';
+import { SCHEMA, VERSION, srcOf, upgrade } from '../js/content.js?v=13';
+import { $, h, S, uid, toast, ask, run, render, head, VIEWS } from './ui.js?v=13';
 
 /** Lo publicado, completado con el original: si el sitio estrena un campo, los textos guardados antes no lo pierden. */
 export const merge = (def, saved) => {
   const out = structuredClone(def);
+  saved = upgrade(saved);
   if (saved && saved.v === VERSION) for (const k of Object.keys(def)) if (saved[k]) {
     const items = saved[k].items?.map((it) => ({ ...structuredClone(def[k].items?.find((d) => d.id === it.id) || {}), ...structuredClone(it) }));
     out[k] = { ...out[k], ...structuredClone(saved[k]), ...(items && { items }) };
@@ -25,13 +26,14 @@ function eachText(content, other, fn) {
   }
 }
 /**
- * El panel solo se escribe en inglés: aquí se pone al día el español que verá el visitante.
- * Un texto igual al original recupera su traducción cuidada; uno cambiado se traduce solo.
+ * Se escribe en inglés y aquí se pone al día el español que verá el visitante.
+ * Un texto igual al original recupera su traducción cuidada; uno cambiado se traduce solo, salvo que su español
+ * también se haya corregido a mano: entonces se respeta. Si el español se deja vacío, se vuelve a traducir.
  * Si el traductor falla, ese texto se queda sin español (el sitio muestra el inglés) y se reintenta al volver a publicar.
  */
 async function syncSpanish() {
   const jobs = [];
-  eachText(S.content, JSON.parse(S.saved), (v, old) => { if (v.es !== null && (!old || old.en !== v.en || !v.es)) jobs.push(v); });
+  eachText(S.content, JSON.parse(S.saved), (v, old) => { if (v.es !== null && (!v.es?.trim() || (old && old.en !== v.en && old.es === v.es))) jobs.push(v); });
   jobs.forEach((v) => { v.es = ''; });
   eachText(S.content, S.defaults, (v, orig) => { if (orig && orig.es && v.en.trim() === orig.en && !v.es) v.es = orig.es; });
   const todo = jobs.filter((v) => !v.es && v.en.trim());
@@ -44,12 +46,13 @@ export async function publish() {
   save.disabled = $('#discard').disabled = view.inert = true;
   save.textContent = 'Publishing…';
   const translated = await syncSpanish();
-  if (await run(() => store.saveContent(S.content))) {
+  if (await run(() => store.saveContent(S.content, { ...S.defaults, v: VERSION }))) {
     S.saved = JSON.stringify(S.content);
     const where = store.mode === 'demo' ? 'Saved in this browser' : 'Published on the website';
     toast(translated ? where : `${where}. Some new texts could not be translated, so Spanish visitors will see them in English.`, !translated);
   }
   touched();
+  if (SCHEMA[S.view]) render(); // para que se vea el español recién traducido
   save.textContent = label;
   save.disabled = $('#discard').disabled = view.inert = false;
 }
@@ -57,12 +60,20 @@ export async function publish() {
 function textField(f, obj) {
   const v = obj[f.key];
   if (!v) return null;
-  return h('label', { class: `field text${v.es === null ? ' text--short' : ''}` }, h('span', { text: f.label }),
-    h('textarea', { rows: f.rows, value: v.en || '', oninput: (e) => { v.en = e.target.value; touched(); } }));
+  const area = (k, label, rows) => h('label', { class: `field text${v.es === null ? ' text--short' : ''}` }, h('span', { text: label }),
+    h('textarea', { rows, lang: k, value: v[k] || '', oninput: (e) => { v[k] = e.target.value; touched(); } }));
+  if (v.es === null) return area('en', f.label, f.rows);
+  return h('div', { class: 'both' }, area('en', f.label, f.rows),
+    h('details', { class: 'spanish' }, h('summary', { text: 'Spanish' }), area('es', 'It is translated for you when you publish. Correct it here if you prefer other words', f.rows)));
 }
 
 /** Datos cortos que no son texto, como la hora ideal. */
 function attrField(f, obj) {
+  if (f.options) {
+    const all = f.options(S.content);
+    if (!all.some(([v]) => v === obj[f.key])) obj[f.key] = all[0][0];
+    return h('label', { class: 'field' }, h('span', { text: f.label }), h('select', { onchange: (e) => { obj[f.key] = e.target.value; touched(); } }, all.map(([v, text]) => h('option', { value: v, selected: v === obj[f.key], text }))));
+  }
   return h('label', { class: 'field' }, h('span', { text: f.label }), h('input', { type: f.type, class: 'narrow', value: obj[f.key] || '', oninput: (e) => { obj[f.key] = e.target.value; touched(); } }));
 }
 
@@ -155,8 +166,8 @@ export function preview() {
 function viewContent(name) {
   const sec = SCHEMA[name], val = S.content[name];
   return [
-    head(sec.label, 'Write in English. Your changes appear on the website when you save.'),
-    h('div', { class: 'card form' }, sec.texts.map((f) => textField(f, val)), (sec.images || []).map((f) => imageField(f, val))),
+    head(sec.label, 'Write in English; under each text you can check its Spanish. Your changes appear on the website when you save.'),
+    sec.texts.length > 0 && h('div', { class: 'card form' }, sec.texts.map((f) => textField(f, val)), (sec.images || []).map((f) => imageField(f, val))),
     sec.list && h('h2', { class: 'sub', text: `${sec.label} shown on the website` }),
     sec.list && listEditor(name, sec.list, val),
     h('button', { type: 'button', class: 'btn btn--quiet restore', onclick: async () => {

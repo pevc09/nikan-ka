@@ -1,18 +1,20 @@
 // Nikan Ká — un día, del amanecer a la noche.
 // Cada bloque con clase .scene declara su hora, su paleta (data-theme) y su
 // ambiente sonoro (data-amb). Al entrar en pantalla, la página entera cambia con él.
-import { Soundscape } from './audio.js?v=12';
-import { buildFacts, animateFacts } from './facts.js?v=12';
-import { publicData, sendComment } from './store.js?v=12';
-import { applyContent } from './content.js?v=12';
-import { initAlbums } from './albums.js?v=12';
-import { initCommunity } from './community.js?v=12';
-import { initPlanner } from './planner.js?v=12';
-import { initExtras } from './extras.js?v=12';
-import { lang, translate, switchLang } from './lang.js?v=12';
+import { Soundscape } from './audio.js?v=13';
+import { buildFacts, animateFacts } from './facts.js?v=13';
+import { publicData, sendComment } from './store.js?v=13';
+import { applyContent } from './content.js?v=13';
+import { initAlbums } from './albums.js?v=13';
+import { initCommunity } from './community.js?v=13';
+import { initExplore } from './explore.js?v=13';
+import { initRooms } from './rooms.js?v=13';
+import { initPlanner } from './planner.js?v=13';
+import { initExtras } from './extras.js?v=13';
+import { lang, translate, switchLang } from './lang.js?v=13';
 
-const { gsap, ScrollTrigger, SplitText } = window;
-gsap.registerPlugin(ScrollTrigger, SplitText);
+const { gsap, ScrollTrigger } = window;
+gsap.registerPlugin(ScrollTrigger);
 // En móviles, la barra de direcciones que aparece y desaparece no debe recalcular (y sacudir) el recorrido.
 ScrollTrigger.config({ ignoreMobileResize: true });
 
@@ -53,6 +55,8 @@ const TEXT = {
     ] },
 }[lang];
 translate();
+// «Lo que incluye»: cada renglón del texto es una línea de la lista.
+$$('#included p').forEach((p) => p.replaceChildren(...p.textContent.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => Object.assign(document.createElement('span'), { textContent: x }))));
 if (lang === 'es') $('.news__field input').placeholder = 'tu@correo.com';
 const langBtn = $('#lang-toggle');
 langBtn.textContent = lang === 'es' ? 'EN' : 'ES';
@@ -65,7 +69,6 @@ const AIR = {
   dusk: { day: 0.25, night: 0.3 }, evening: { night: 0.7 }, night: { night: 1 }, predawn: { night: 0.55, day: 0.1 },
 };
 const air = { day: 0.7, night: 0, ember: 0, min: 390 };
-let wall = null, lamps = null; // la pared del fondo (wall.js) y los cuartos que la alumbran
 let current = null;
 
 const parseMix = (str = '') => Object.fromEntries(str.split(',').filter(Boolean).map((p) => { const [k, v] = p.split(':'); return [k.trim(), parseFloat(v)]; }));
@@ -95,7 +98,6 @@ const fmt = (min) => {
   return `${h % 12 || 12}:${mm} ${h < 12 ? 'am' : 'pm'}`;
 };
 const toMin = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
-let albumsApi = null;
 let hour = null; // hora que marca una tarjeta de «Espacios» mientras se mira
 function buildAnchors() {
   const vh = innerHeight;
@@ -133,7 +135,7 @@ function initScroll() {
   mm.add('(prefers-reduced-motion: no-preference)', () => {
     // Inicio: el texto se retira y la foto se acerca.
     gsap.to('.hero__copy', { yPercent: -14, autoAlpha: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom 35%', scrub: true } });
-    gsap.to('.hero__slide', { scale: 1.1, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+    gsap.to(['.hero__slide', '.hero__gl'], { scale: 1.1, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
 
     // Los tres datos del santuario se arman solos, una vez, al llegar.
     const resetFacts = animateFacts(sound);
@@ -155,12 +157,13 @@ function initScroll() {
 // ───────────── inicio: primero las fotos ─────────────
 function initHero() {
   const slides = $$('.hero__slide'), thumbs = $$('#hero-thumbs button');
-  let at = 0, timer = 0;
+  let at = 0, timer = 0, life = null;
   const go = (i) => {
     const img = $('img', slides[i]);
     if (img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; }
     const swap = () => {
       at = i;
+      life?.show(i);
       slides.forEach((s, k) => s.classList.toggle('is-on', k === i));
       thumbs.forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
     };
@@ -175,6 +178,8 @@ function initHero() {
   // Las siguientes fotos se piden cuando la página ya cargó, para no frenar la primera.
   const warm = () => setTimeout(() => slides.forEach((s) => { const img = $('img', s); if (img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; } }), 1200);
   if (document.readyState === 'complete') warm(); else addEventListener('load', warm, { once: true });
+  /** Con WebGL, todas las fotos cobran vida en un mismo lienzo (gl.js). */
+  return (gl) => { life = gl.initHeroLife($('#hero-gl'), slides.map((s) => $('img', s)), $('.hero')); life.show(at); return life; };
 }
 
 // ───────────── interacciones ─────────────
@@ -262,19 +267,21 @@ function initUI() {
     if (!touch) { c.addEventListener('pointerenter', on); c.addEventListener('pointerleave', off); }
   });
 
-  // Casas: cada elemento responde con su sonido.
-  const ELEMENT = { fire: () => sound.flare(), earth: () => sound.drum(0.3), water: () => sound.splash() };
+  // Edificios: cada elemento responde con su sonido.
+  const ELEMENT = { air: () => sound.play('steam'), fire: () => sound.flare(), earth: () => sound.drum(0.3), water: () => sound.splash() };
   $$('.house').forEach((h) => h.addEventListener(touch ? 'pointerdown' : 'pointerenter', () => ELEMENT[h.dataset.element]?.()));
 
   $$('.btn, .nav__links a').forEach((el) => el.addEventListener('pointerenter', () => sound.knock(0.05)));
 
   // Álbumes y comunidad
-  const albums = (albumsApi = initAlbums({ sound, lang, reduce, T: TEXT }));
+  const albums = initAlbums({ sound, lang, reduce, T: TEXT });
   initCommunity({ comments: site.comments, send: sendComment, sound, lang, reduce, albums, T: { ...TEXT, sending: TEXT.sending2 } });
 
   // Estancia, retiros, artículos, preguntas y boletín
   initExtras(site, { sound, albums });
+  const explore = initExplore({ sound, reduce, onLeave: () => current && sound.scene(parseMix(current.dataset.amb)) });
   initPlanner({ site, sound, reduce });
+  initRooms({ albums, sound, explore, reduce });
 }
 
 // ───────────── entrada ─────────────
@@ -285,51 +292,30 @@ function initIntro() {
   root.classList.add('on-hero');
   const old = $('#gate'); // una copia en caché del HTML anterior aún trae la pantalla de entrada
   if (old) old.remove();
-  const title = SplitText.create('.hero__title', { type: 'chars', charsClass: 'char' });
   if (reduce) return root.classList.add('is-ready');
-  gsap.set(title.chars, { yPercent: 45, autoAlpha: 0 });
+  const letters = $$('.hero__title .char');
+  gsap.set(letters, { y: 42, autoAlpha: 0 });
   gsap.set(['.hero__tag', '.hero__lede', '.hero__cta', '.hero__now', '.hero__thumbs', '.nav'], { autoAlpha: 0 });
   root.classList.add('is-ready');
   gsap.timeline({ defaults: { ease: 'power3.out' } })
     .fromTo('.hero__media', { scale: 1.18 }, { scale: 1, duration: 2.6, ease: 'power2.out' })
-    .to(title.chars, { yPercent: 0, autoAlpha: 1, duration: 1.3, stagger: 0.07 }, 0.25)
+    .to(letters, { y: 0, autoAlpha: 1, duration: 1.3, stagger: 0.07 }, 0.25)
     .to('.nav', { autoAlpha: 1, duration: 0.9 }, 0.4)
     .to(['.hero__tag', '.hero__lede', '.hero__cta', '.hero__now', '.hero__thumbs'], { autoAlpha: 1, duration: 1, stagger: 0.12 }, 0.9);
-}
-
-// ───────────── las casas: Fuego, Tierra y Agua ─────────────
-// Se cargan cuando el visitante se acerca a las casas. Mientras tanto, o si no hay WebGL, cada tarjeta es su foto con su álbum.
-function initHouses() {
-  const box = $('#houses'), seen = new Set();
-  // Una casa añadida desde el panel no pertenece a un elemento: conserva su foto y su álbum.
-  const cards = $$('.house[data-element][data-house]', box).filter((c) => /^o\d+$/.test(c.dataset.id || 'o0') && !seen.has(c.dataset.house) && seen.add(c.dataset.house));
-  if (!cards.length) return;
-  new IntersectionObserver(async (es, io) => {
-    if (!es.some((e) => e.isIntersecting)) return;
-    io.disconnect();
-    try {
-      const { initRooms } = await import('./rooms.js?v=12');
-      const rooms = await initRooms({ cards, albums: albumsApi, sound, lang, reduce, onLeave: () => current && sound.scene(parseMix(current.dataset.amb)) });
-      lamps = rooms.lights; // cada cuarto encendido alumbra la pared con su color
-      if (wall) { wall.lamps = lamps; wall.poke?.(); }
-      if (new URLSearchParams(location.search).has('pruebas')) window.__rooms = rooms;
-    } catch (err) { console.warn('Luz de los cuartos no disponible; quedan las fotos.', err); }
-  }, { rootMargin: '900px' }).observe(box);
 }
 
 // ───────────── arranque ─────────────
 async function start() {
   initIntro();
   initUI();
-  initHero();
+  const wakeHero = initHero();
   setScene($('#top'));
   try {
-    const [gl, { initWall }] = await Promise.all([import('./gl.js?v=12'), import('./wall.js?v=12')]);
+    const [gl, { initWall }] = await Promise.all([import('./gl.js?v=13'), import('./wall.js?v=13')]);
     initWall($('#atmos'), air, { still: reduce }).then((w) => {
-      wall = w; if (lamps) { wall.lamps = lamps; wall.poke?.(); }
-      if (new URLSearchParams(location.search).has('pruebas')) window.__wall = wall;
+      if (new URLSearchParams(location.search).has('pruebas')) window.__wall = w;
     }).catch((err) => console.warn('El fondo se queda en color liso.', err));
-    if (!reduce) gl.initHeroWater($('.hero__gl'), $('.hero__media img'), $('.hero'));
+    if (!reduce) wakeHero(gl);
   } catch (err) {
     console.warn('WebGL no disponible; la página sigue sin la capa de atmósfera.', err);
   }
@@ -339,7 +325,6 @@ async function start() {
     const y = scrollY;
     if (y) { scrollTo(0, 0); ScrollTrigger.update(); }
     initScroll();
-    initHouses();
     // Si la dirección trae un apartado (#reserve…), se abre ahí.
     const target = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
     if (target) scrollTo(0, window.__topOf(target)); else if (y) scrollTo(0, y);

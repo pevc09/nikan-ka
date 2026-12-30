@@ -167,9 +167,10 @@ export async function load() {
   const d = mode === 'api' ? await call('state') : demo.read();
   return { content: d.content || null, inquiries: d.inquiries || [], calendar: d.calendar || [], comments: d.comments || [], events: d.events || [], subscribers: d.subscribers || [], history: (d.history || []).map(({ at }) => at), settings: { email: '', ...d.settings } };
 }
-/** Publica los textos y guarda la versión anterior, por si hay que volver. */
-export const saveContent = async (content) => (mode === 'api' ? call('content', { content }) : demo.patch((d) => {
-  if (d.content && JSON.stringify(d.content).length < 400000) d.history = [{ at: nowISO(), content: d.content }, ...(d.history || [])].slice(0, 4);
+/** Publica los textos y guarda la versión anterior, por si hay que volver. En la primera publicación, esa versión es `original`. */
+export const saveContent = async (content, original) => (mode === 'api' ? call('content', { content, original }) : demo.patch((d) => {
+  const old = d.content || original;
+  if (old && JSON.stringify(old).length < 400000) d.history = [{ at: nowISO(), content: old }, ...(d.history || [])].slice(0, 4);
   d.content = content;
 }));
 export const versionAt = async (at) => (mode === 'api' ? (await call(`version&at=${encodeURIComponent(at)}`)).content : (demo.read().history || []).find((x) => x.at === at)?.content);

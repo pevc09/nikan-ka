@@ -1,7 +1,7 @@
 // El arco del día: del amanecer (izquierda) a la noche (derecha). Cada experiencia se posa a su hora.
-import { sun, moonAge, moonPath, moonName } from './astro.js?v=12';
-import { toMin } from './plan.js?v=12';
-import { t, lang } from './lang.js?v=12';
+import { sun, moonAge, moonPath, moonName } from './astro.js?v=13';
+import { toMin } from './plan.js?v=13';
+import { t, lang } from './lang.js?v=13';
 
 const NS = 'http://www.w3.org/2000/svg';
 const s = (tag, attrs = {}, ...kids) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); n.append(...kids); return n; };
@@ -27,15 +27,15 @@ export function dayArc({ day, items = [], onpick, label }) {
   // estrellas, solo del lado de la noche
   for (let i = 0; i < 26; i++) {
     const m = set + 70 + ((i * 47) % (END - set - 80)), [px, py] = at(m, R * (0.3 + ((i * 29) % 60) / 100));
-    if (px > at(set + 60)[0]) svg.append(s('circle', { cx: px, cy: py, r: 1.2 + (i % 3) * 0.6, fill: '#F3EFE0', opacity: 0.35 + (i % 4) * 0.14 }));
+    if (px > at(set + 60)[0]) svg.append(s('circle', { cx: px, cy: py, r: 1.2 + (i % 3) * 0.6, fill: '#FDF1DD', opacity: 0.35 + (i % 4) * 0.14 }));
   }
   // la luna de esa noche, con su fase real
   const [mx, my] = at(set + (END - set) * 0.52, R * 0.55), age = moonAge(day);
   svg.append(s('g', { transform: `translate(${mx} ${my})` }, s('circle', { r: 25, fill: '#26424D' }), s('path', { d: moonPath(age, 25), fill: '#F6EDD0' }), s('title', {}, moonName(day)[lang === 'es' ? 1 : 0])));
   const sunAt = items.length ? toMin(items[Math.floor((items.length - 1) / 2)].at) : 12 * 60 + 30;
   const [sx, sy] = at(Math.min(set - 60, Math.max(rise + 60, sunAt)), R * 0.55);
-  const rays = s('g', { transform: `translate(${sx} ${sy})`, class: 'arc__sun' }, s('circle', { r: 27, fill: '#C9703A' }));
-  for (let i = 0; i < 16; i++) rays.append(s('path', { d: i % 2 ? 'M-4 -33L0 -44L4 -33Z' : 'M-5 -33L0 -56L5 -33Z', fill: '#C9703A', transform: `rotate(${i * 22.5})` }));
+  const rays = s('g', { transform: `translate(${sx} ${sy})`, class: 'arc__sun' }, s('circle', { r: 27, fill: '#E08A1E' }));
+  for (let i = 0; i < 16; i++) rays.append(s('path', { d: i % 2 ? 'M-4 -33L0 -44L4 -33Z' : 'M-5 -33L0 -56L5 -33Z', fill: '#E08A1E', transform: `rotate(${i * 22.5})` }));
   svg.append(rays);
   svg.append(s('path', { d: dome, fill: 'none', class: 'arc__line' }), s('path', { d: `M10 ${CY}H${W - 10}`, class: 'arc__line' }));
   for (const [m, lab] of [[rise, t('Sunrise', 'Amanecer')], [set, t('Sunset', 'Atardecer')]]) {

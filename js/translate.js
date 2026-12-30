@@ -30,10 +30,10 @@ async function ask(q) {
 export async function toSpanish(texts) {
   const out = [];
   for (const text of texts) { // de uno en uno, para no saturar el servicio
-    try { // los párrafos se traducen por separado para conservar los saltos
+    try { // cada renglón se traduce por separado para conservar los saltos
       const parts = [];
-      for (const p of text.split(/\n\s*\n/)) parts.push((await Promise.all(split(p).map(ask))).join(' '));
-      out.push(parts.join('\n\n'));
+      for (const p of text.split(/(\n\s*)/)) parts.push(p.trim() ? (await Promise.all(split(p).map(ask))).join(' ') : p);
+      out.push(parts.join(''));
     } catch { out.push(null); }
   }
   return out;

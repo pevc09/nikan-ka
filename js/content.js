@@ -12,7 +12,17 @@ const ABOUT = text('text', '.card__text', 'Description', 3);
 const HOUR = [{ key: 'at', attr: 'data-at', type: 'time', label: 'Best time of day, for the stay designer (leave empty to keep it out)' }];
 
 /** Versión de la estructura: lo guardado con un diseño anterior no se aplica sobre el actual. */
-export const VERSION = 2;
+export const VERSION = 3;
+/** Pone al día lo guardado con la versión 2: los edificios y sus datos cambiaron; todo lo demás se conserva. */
+export function upgrade(content) {
+  if (!content || content.v !== 2) return content;
+  const { rooms, ...c } = structuredClone(content), stale = /18 guests in nine|its three houses/;
+  if (c.sanctuary) delete c.sanctuary.rooms;
+  c.faq?.items?.forEach((it) => { if (stale.test(it.text?.en)) delete it.text; });
+  return { ...c, v: VERSION };
+}
+/** Edificio de cada tarjeta original de #houses, para asignar habitaciones desde el panel. */
+const HOUSE_IDS = ['fuego', 'tierra', 'agua', 'nuevo'];
 export const SCHEMA = {
   sanctuary: {
     label: 'Sanctuary',
@@ -20,16 +30,21 @@ export const SCHEMA = {
       text('statement', '#sanctuary .statement', 'Welcome phrase', 3),
       text('p1', '.sanctuary__text p:nth-of-type(1)', 'First paragraph', 4),
       text('p2', '.sanctuary__text p:nth-of-type(2)', 'Second paragraph', 4),
-      text('rooms', '#fact-rooms dd:not(.fact__art)', 'Next to “9”: rooms', 2),
+      text('rooms', '#fact-rooms dd:not(.fact__art)', 'Next to “8”: rooms', 2),
       text('garden', '#fact-garden dd:not(.fact__art)', 'Next to “4,000 m²”: gardens', 2),
       text('route', '#fact-route dd:not(.fact__art)', 'Next to “1.5 h”: distance', 2),
       text('quote', '.footer__quote', 'Closing phrase, at the end of the page', 2),
     ],
   },
   practices: {
-    label: 'Practices',
+    label: 'Services',
     texts: [text('title', '#practices .head h2', 'Section title'), text('lede', '#practices .head__lede', 'Introduction', 3)],
     list: { ...cards('practice', '#index', [NAME, ABOUT]), attrs: HOUR },
+  },
+  included: {
+    label: 'What is included',
+    texts: [text('title', '#included-title', 'Section title')],
+    list: { one: 'group', box: '#included', item: 'li', template: 0, texts: [text('title', 'h4', 'Group'), text('text', 'p', 'What it includes, one per line', 6)], images: [] },
   },
   gatherings: {
     label: 'Gatherings & table',
@@ -41,6 +56,15 @@ export const SCHEMA = {
     texts: [text('title', '#spaces .head h2', 'Section title'), text('lede', '#spaces .head__lede', 'Introduction', 2)],
     list: { ...cards('space', '#places', [text('time', '.card__time', 'Time of day'), NAME, ABOUT]), attrs: HOUR },
   },
+  studio: {
+    label: 'Gym, yoga & workspace',
+    texts: [text('title', '#studio .head h2', 'Section title'), text('lede', '#studio .head__lede', 'Introduction', 2)],
+    list: cards('space', '#studios', [NAME, ABOUT]),
+  },
+  explore: {
+    label: '360° tour',
+    texts: [text('title', '#explore .head h2', 'Section title'), text('lede', '#explore .head__lede', 'Introduction', 2)],
+  },
   gallery: {
     label: 'Gallery',
     texts: [text('title', '#gallery .head h2', 'Section title')],
@@ -51,9 +75,18 @@ export const SCHEMA = {
     texts: [text('title', '#testimonials .head h2', 'Section title'), text('lede', '#testimonials .head__lede', 'Introduction', 2)],
   },
   rooms: {
+    label: 'Buildings',
+    texts: [text('title', '#rooms .head h2', 'Section title'), text('lede', '#rooms .head__lede', 'Introduction', 2)],
+    list: cards('building', '#houses', [NAME, text('el', '.house__el', 'Short line, on the photo'), ABOUT]),
+  },
+  suites: {
     label: 'Rooms',
-    texts: [text('title', '#rooms .head h2', 'Section title')],
-    list: cards('house', '#houses', [NAME, text('el', '.house__el', 'Element'), ABOUT]),
+    texts: [],
+    list: { ...cards('room', '#suites', [NAME, text('bed', '.suite__bed', 'Beds'), ABOUT]), attrs: [{ key: 'house', attr: 'data-house', label: 'Building', options: (content) => content.rooms.items.map((it) => [HOUSE_IDS[/^o(\d+)$/.exec(it.id)?.[1]] || it.id, it.title.en]) }] },
+  },
+  find: {
+    label: 'How to get here',
+    texts: [text('title', '#find h3', 'Title'), text('p1', '#find .find__text p:nth-of-type(1)', 'First paragraph', 4), text('p2', '#find .find__text p:nth-of-type(2)', 'Second paragraph', 3), text('p3', '#find .find__text p:nth-of-type(3)', 'Distance and transfers', 2)],
   },
   journal: {
     label: 'Blog & News',
@@ -112,6 +145,7 @@ function applyFields(root, def, values) {
 export function applyContent(doc, content) {
   // Cada elemento de una lista lleva su id: con él lo reconocen la estancia del huésped y las tarifas.
   for (const { list } of Object.values(SCHEMA)) if (list) doc.querySelectorAll(`${list.box} > ${list.item}`).forEach((el, i) => { el.dataset.id = `o${i}`; });
+  content = upgrade(content);
   if (!content || content.v !== VERSION) return;
   for (const [name, sec] of Object.entries(SCHEMA)) {
     const values = content[name];
@@ -126,7 +160,11 @@ export function applyContent(doc, content) {
     values.items.forEach((it) => {
       const n = /^o(\d+)$/.exec(it.id || '');
       let el = n && originals[+n[1]];
-      if (!el || used.has(el)) el = template.cloneNode(true);
+      if (!el || used.has(el)) {
+        el = template.cloneNode(true);
+        delete el.dataset.tour; // la vista de 360 grados es de la habitación original
+        if (name === 'rooms') el.dataset.house = it.id;
+      }
       el.dataset.id = it.id;
       used.add(el);
       applyFields(el, sec.list, it);
@@ -135,6 +173,9 @@ export function applyContent(doc, content) {
     originals.forEach((el) => { if (!used.has(el)) el.remove(); });
   }
 }
+
+/** Redes del santuario mientras no se escriban otras en Ajustes. */
+export const SOCIAL = { instagram: 'nikan__ka', facebook: 'https://www.facebook.com/profile.php?id=61552709250909' };
 
 // ───────────── fechas ─────────────
 const pad = (n) => String(n).padStart(2, '0');

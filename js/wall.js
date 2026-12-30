@@ -1,12 +1,11 @@
 // El fondo de toda la página: una pared de cal con relieve, iluminada con luces que tienen posición y color.
 //  · El sol la cruza según la hora que marca el recorrido; de noche queda la luna y un farol cálido.
 //  · Las sombras son de hojas de palma en 3D, proyectadas sobre la pared desde donde está la luz.
-//  · Los cuartos de Fuego, Tierra y Agua también la alumbran (`lamps`).
 // Se dibuja como luz y sombra sobre el color de la página (--bg): sin WebGL queda ese color, liso.
 import * as THREE from 'three';
 
 // Relieve de cal pulida a llana, sin costuras: normal (r, g) y altura (b). Se hace con herramientas/pared.html.
-const RELIEF = 'assets/tex/pared.webp?v=12';
+const RELIEF = 'assets/tex/pared.webp?v=13';
 
 /** Una hoja de palma: nervio curvo y folíolos que caen. En unidades de su propio largo. */
 function frond() {

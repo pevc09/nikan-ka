@@ -1,6 +1,6 @@
 // Álbumes: cada tarjeta (.card) es la portada de un álbum de fotos y videos.
 // Las fotos se listan en data-album; la portada siempre es la primera.
-import { mediaOf } from './content.js?v=12';
+import { mediaOf } from './content.js?v=13';
 
 /** Qué se ve en cada foto que solo aparece dentro de un álbum: [inglés, español]. */
 const CAPTIONS = {
@@ -48,9 +48,24 @@ const CAPTIONS = {
   'pond-idol': ['A stone idol overlooks the pond', 'Un ídolo de piedra mira el estanque'],
   'planter-skulls': ['A clay planter in the garden', 'Una maceta de barro en el jardín'],
   'svc-cooking': ['A cooking class at the counter', 'Una clase de cocina en la barra'],
-  'room-fuego': ['The Fuego house from outside', 'La casa Fuego por fuera'],
-  'room-tierra': ['The Tierra house from outside', 'La casa Tierra por fuera'],
-  'room-agua': ['The Agua house from outside', 'La casa Agua por fuera'],
+  'room-fuego': ['The Air building from outside', 'El edificio Aire por fuera'],
+  'room-tierra': ['The Earth building from outside', 'El edificio Tierra por fuera'],
+  'room-agua': ['The Water building from outside', 'El edificio Agua por fuera'],
+  works: ['The new building, under construction among the trees', 'El nuevo edificio, en obra entre los árboles'],
+  'aire-front': ['The Air building among the palms', 'El edificio Aire entre las palmas'], 'aire-patio': ['The covered terrace of the Air building', 'La terraza techada del edificio Aire'],
+  'xochipilli-bed': ['The bed and its framed paintings', 'La cama y sus cuadros'], 'xochipilli-living': ['The sitting room', 'La sala'], 'xochipilli-terrace': ['The private terrace', 'La terraza privada'],
+  'itztli-bed': ['The bedroom', 'La recámara'], 'itztli-living': ['The sitting room and its sofa bed', 'La sala y su sofá cama'], 'itztli-bath': ['The bathroom', 'El baño'],
+  'tlaloc-bed': ['The bedroom', 'La recámara'], 'tlaloc-living': ['The living area', 'La sala'], 'tlaloc-pond': ['The balcony over the pond', 'El balcón sobre el estanque'], 'tlaloc-bath': ['The bathroom', 'El baño'],
+  'cipactli-bed': ['The bedroom', 'La recámara'], 'cipactli-desk': ['The desk by the window', 'El escritorio junto a la ventana'], 'cipactli-terrace': ['The private terrace', 'La terraza privada'], 'cipactli-bath': ['The bathroom', 'El baño'],
+  'petecatl-pond': ['The balcony among the treetops', 'El balcón entre las copas de los árboles'], 'petecatl-bath': ['The bathroom', 'El baño'],
+  'chimalma-pond': ['The view from the balcony', 'La vista desde el balcón'], 'chimalma-bath': ['The bathroom', 'El baño'],
+  'omecatl-garden': ['The stairs down to the garden', 'La escalera hacia el jardín'], 'omecatl-terrace': ['The terrace', 'La terraza'],
+  'mayahuel-bed': ['The bedroom', 'La recámara'], 'mayahuel-garden': ['The garden outside the room', 'El jardín frente a la habitación'], 'mayahuel-bath': ['The bathroom', 'El baño'],
+  'gym-mats': ['Weights, mats and exercise balls', 'Pesas, tapetes y pelotas'], 'studio-shade': ['The rooftop studio, in the shade', 'El estudio de la azotea, a la sombra'],
+  'studio-wide': ['The studio from end to end', 'El estudio de lado a lado'], 'studio-mats': ['Yoga mats ready for a class', 'Tapetes listos para una clase'], 'yoga-deck': ['The wooden deck above the palms', 'La tarima de madera sobre las palmas'], 'studio-deck': ['The open terrace of the studio', 'La terraza abierta del estudio'],
+  film: ['The sanctuary from the air', 'El santuario desde el aire'], circle: ['The ring of chairs around the fire pit', 'El círculo de sillas alrededor de la fogata'],
+  'drone-pool': ['The pool from above', 'La alberca desde arriba'], 'drone-ponds': ['The ponds and the fire circle from above', 'Los estanques y el círculo de fuego desde arriba'], 'drone-circle': ['The fire circle from above', 'El círculo de fuego desde arriba'], 'drone-temazcal': ['The pond and its stone figures', 'El estanque y sus figuras de piedra'],
+  'fire-night': ['Night around the fire', 'La noche alrededor del fuego'], 'fire-cactus': ['Fire in front of the organ cactus', 'El fuego frente a los órganos'], 'fire-stones': ['The fire pit and its stones', 'La fogata y sus piedras'],
   'fuego-living': ['A living room', 'Una sala'], 'fuego-tv': ['A sitting room with built-in shelves', 'Una sala con libreros'],
   'fuego-kitchen': ['The full kitchen', 'La cocina completa'], 'fuego-terrace': ['The terrace, open to the garden', 'La terraza, abierta al jardín'],
   'fuego-suns': ['A table under a wall of suns', 'Una mesa bajo un muro de soles'], 'fuego-bed2': ['A bedroom in warm tones', 'Una recámara en tonos cálidos'],
@@ -115,7 +130,7 @@ export function initAlbums({ sound, lang, reduce, T }) {
     track.replaceChildren(...photos.map((p, i) => {
       const f = el('figure', 'album__slide');
       const m = isVideo(p.src) ? clip(p.src) : el('img');
-      if (m.tagName === 'IMG') { m.loading = Math.abs(i - start) < 2 ? 'eager' : 'lazy'; m.src = p.src; m.alt = p.alt || caption(p.src) || title; } else { m.setAttribute('aria-label', p.alt || caption(p.src) || title); m.controls = reduce; }
+      if (m.tagName === 'IMG') { m.loading = Math.abs(i - start) < 2 ? 'eager' : 'lazy'; m.src = p.src; m.alt = p.alt || caption(p.src) || title; } else { m.setAttribute('aria-label', p.alt || caption(p.src) || title); m.controls = reduce || /\/film\.mp4/.test(p.src); }
       f.append(m);
       return f;
     }));
@@ -158,7 +173,7 @@ export function initAlbums({ sound, lang, reduce, T }) {
     const label = name ? name.textContent : caption(card.querySelector('img')?.getAttribute('src') || '');
     btn.setAttribute('aria-label', n > 1 ? `${label}. ${T.photos.replace('{n}', n)}` : label);
     if (n > 1) btn.append(el('span', 'shot__n', T.photos.replace('{n}', n)));
-    const img = btn.querySelector('img'), src = img && clipOf(img.getAttribute('src'));
+    const img = btn.querySelector('img'), src = img && (img.dataset.clip || clipOf(img.getAttribute('src'))); // data-clip: un adelanto corto, distinto del video del álbum
     if (src && !reduce && !navigator.connection?.saveData) {
       const v = clip(src);
       v.setAttribute('aria-hidden', 'true');

@@ -1,14 +1,14 @@
 // La página de cada huésped: cómo va su solicitud, su cotización, sus días y la conversación.
-import { el, t, lang, locale, pick, translate, switchLang } from './lang.js?v=12';
-import { fmtDay, fmtRange, addDays } from './content.js?v=12';
-import { loadStay, stayAction, mode } from './store.js?v=12';
-import { dayArc, clock } from './arc.js?v=12';
-import { toMin, money, icsOf, download } from './plan.js?v=12';
-import { here, sun } from './astro.js?v=12';
+import { el, t, lang, locale, pick, translate, switchLang } from './lang.js?v=13';
+import { fmtDay, fmtRange, addDays } from './content.js?v=13';
+import { loadStay, stayAction, mode } from './store.js?v=13';
+import { dayArc, clock } from './arc.js?v=13';
+import { toMin, money, icsOf, download } from './plan.js?v=13';
+import { here, sun } from './astro.js?v=13';
 
 const main = document.querySelector('#main');
-const PLACE = 'Calle de los Doctores 25, Lomas de Jiutepec, 62550 Jiutepec, Morelos, México';
-const HOUSE = { fuego: ['Fuego building', 'Edificio Fuego'], tierra: ['Tierra building', 'Edificio Tierra'], agua: ['Agua building', 'Edificio Agua'] };
+const PLACE = 'C. de los Doctores 15, Lomas de Jiutepec, 62550 Jiutepec, Morelos, México';
+const HOUSE = { fuego: ['Air building', 'Edificio Aire'], tierra: ['Earth building', 'Edificio Tierra'], agua: ['Water building', 'Edificio Agua'] };
 const KIND = { 'Spiritual retreat': 'Retiro espiritual', 'Corporate retreat': 'Retiro corporativo', 'Family reunion': 'Reunión familiar', 'Creative workshop': 'Taller creativo', 'Time to rest': 'Unos días de descanso', 'Something else': 'Otra cosa' };
 
 translate();
