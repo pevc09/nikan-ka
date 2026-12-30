@@ -6,11 +6,11 @@ import * as THREE from 'three';
 const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
 /** Qué hay en cada foto: agua hasta qué altura (0 a 1, desde abajo) y dónde arde el fuego (x, y, radio). */
 const KIND = [
-  { water: 0.5, fire: [0, 0, 0] }, // el estanque
   { water: 0.5, fire: [0, 0, 0] }, // la alberca
+  { water: 0, fire: [0.49, 0.503, 0.075] }, // la fogata
   { water: 0, fire: [0, 0, 0] }, // la mesa
   { water: 0, fire: [0.692, 0.47, 0.035] }, // el temazcal
-  { water: 0, fire: [0.49, 0.503, 0.075] }, // la fogata
+  { water: 0.5, fire: [0, 0, 0], pond: true }, // el estanque: toda la franja de abajo es agua
 ];
 
 export function initHeroLife(canvas, imgs, host) {
@@ -88,7 +88,7 @@ export function initHeroLife(canvas, imgs, host) {
   const dress = (slot, tex, i) => {
     const k = KIND[i] || { water: 0, fire: [0, 0, 0] };
     u[tex].value = texOf(i);
-    Object.assign(u[slot].value, { aspect: imgs[i].naturalWidth / imgs[i].naturalHeight, water: k.water, first: i === 0 ? 1 : 0 });
+    Object.assign(u[slot].value, { aspect: imgs[i].naturalWidth / imgs[i].naturalHeight, water: k.water, first: k.pond ? 1 : 0 });
     u[slot].value.fire.set(...k.fire);
   };
   const resize = () => { renderer.setSize(host.clientWidth, host.clientHeight, false); u.uAspect.value = host.clientWidth / host.clientHeight; };

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 
 // Relieve de cal pulida a llana, sin costuras: normal (r, g) y altura (b). Se hace con herramientas/pared.html.
-const RELIEF = 'assets/tex/pared.webp?v=13';
+const RELIEF = 'assets/tex/pared.webp?v=14';
 
 /** Una hoja de palma: nervio curvo y folíolos que caen. En unidades de su propio largo. */
 function frond() {
@@ -97,12 +97,12 @@ export async function initWall(canvas, air, { still = false } = {}) {
         // luz de día: parte del cielo (fría, pareja) y parte del sol (cálida, con sombra)
         float edge = length(s * vec2(0.62 / uAspect, 0.42));
         vec3 sky = vec3(0.95, 0.985, 0.985) * 0.56, day = sky * mix(1.0, ao, 0.12) + uSunCol * 0.45 * lit * open;
-        vec3 night = vec3(0.80) * (0.72 + 0.28 * lit);
+        vec3 night = vec3(0.98) * (0.76 + 0.24 * lit);   // de noche el color sigue siendo el de la marca, no uno más negro
         vec3 m = mix(night, day, uDay) * (1.0 + stain) * (1.0 - 0.10 * edge * edge);
         vec3 target = uBg * m;
         // luces que suman: luna, farol y cuartos
         vec3 alb = uBg * 0.55 + vec3(0.20, 0.215, 0.21);
-        vec3 add = vec3(0.085, 0.165, 0.175) * uMoon * lit * open * (0.35 + 0.65 * smoothstep(-1.1, 1.0, s.y + abs(s.x) * 0.25));
+        vec3 add = vec3(0.13, 0.12, 0.10) * uMoon * lit * open * (0.35 + 0.65 * smoothstep(-1.1, 1.0, s.y + abs(s.x) * 0.25));
         add += vec3(1.0, 0.50, 0.20) * uGlow * 0.55 * lamp(vec3(-s.x, -1.25 - s.y, 0.42), N, 1.5) * (1.0 - 0.35 * far);
         for (int i = 0; i < 3; i++) if (uLp[i].w > 0.0) add += uLc[i] * uLp[i].w * lamp(vec3(uLp[i].xy - s, uLp[i].z), N, 5.5);
         target += alb * add;
@@ -150,7 +150,7 @@ export async function initWall(canvas, air, { still = false } = {}) {
     const x = up > 0.02 ? -1.05 + 2.1 * f : 0.75 - 1.5 * Math.min(1, mf), y = up > 0.02 ? 0.28 + 0.62 * high : 0.75;
     sun.value.set(x, y, 0.8).normalize();
     U.uDay.value = Math.max(up, 0.0); U.uMoon.value = (1 - up) * (0.55 + 0.45 * ss(d < 600 ? d + 1440 : d, 1200, 1330));
-    U.uSunCol.value.set(1.06, 0.80 + 0.20 * high, 0.60 + 0.34 * high);
+    U.uSunCol.value.set(1.04, 0.93 + 0.06 * high, 0.84 + 0.11 * high); // cálida, sin teñir la paleta
     U.uGlow.value = Math.max(0, ss(min, 1120, 1240) * (1 - ss(min, 1330, 1400)));
     U.uLeaf.value = (0.62 + 0.2 * high) * (phone ? 0.62 : 0.9);
     U.uScroll.value = -scr * 0.7; leaves.material.uniforms.uLift.value = 0.16 * Math.sin(scr * 0.55);

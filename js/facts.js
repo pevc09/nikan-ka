@@ -1,6 +1,6 @@
 // Los tres datos del santuario: una habitación real, el jardín visto desde el aire y la ruta desde la Ciudad de México
 // sobre un mapa de carreteras (datos de OpenStreetMap; el fondo se hace con herramientas/mapa.mjs).
-import { ROUTE, FROM, HERE } from './mapdata.js?v=13';
+import { ROUTE, FROM, HERE } from './mapdata.js?v=14';
 
 const { gsap } = window;
 const NS = 'http://www.w3.org/2000/svg';
@@ -11,7 +11,7 @@ const h = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag);
 // ───────────── el mapa ─────────────
 function buildMap(svg) {
   const art = $('.fm-art', svg);
-  h('image', { class: 'fm-band', href: 'assets/tex/mapa.webp?v=13', width: 1364, height: 1000, preserveAspectRatio: 'none' }, art);
+  h('image', { class: 'fm-band', href: 'assets/tex/mapa.webp?v=14', width: 1364, height: 1000, preserveAspectRatio: 'none' }, art);
   const road = { d: ROUTE, fill: 'none', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' };
   h('path', { ...road, stroke: '#FFFFFF', 'stroke-width': 17 }, art);
   h('path', { ...road, stroke: '#0C858A', 'stroke-width': 3, 'stroke-dasharray': '1 9', opacity: 0.8 }, art);

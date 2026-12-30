@@ -1,6 +1,6 @@
 // Alojamiento: cuatro edificios; al elegir uno se ven, debajo, sus habitaciones.
-import { el, t } from './lang.js?v=13';
-import { plan, onPlan, HOUSES } from './plan.js?v=13';
+import { el, t } from './lang.js?v=14';
+import { plan, onPlan, HOUSES } from './plan.js?v=14';
 
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];

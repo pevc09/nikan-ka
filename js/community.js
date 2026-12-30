@@ -64,6 +64,7 @@ export function initCommunity({ comments, send, sound, lang, albums, reduce, T }
     const items = all.length ? all : T.samples.map((s) => ({ ...s, sample: true }));
     list.replaceChildren(...items.slice(0, shown).map(card));
     list.classList.toggle('is-few', items.length < 3);
+    list.classList.toggle('is-sample', !all.length); // en el teléfono los ejemplos no se muestran
     more.hidden = items.length <= shown;
     note.textContent = all.length ? '' : T.empty;
   }

@@ -1,8 +1,8 @@
 // Visor de 360 grados: una esfera con la foto por dentro. Se arrastra, se acerca con la rueda o dos dedos,
 // se mueve con las flechas del teclado y se pasa de una vista a otra por las puertas marcadas en la foto.
 // Sin WebGL, la foto completa se recorre de lado con el dedo.
-import { el, t, lang } from './lang.js?v=13';
-import { TOURS } from './tours.js?v=13';
+import { el, t, lang } from './lang.js?v=14';
+import { TOURS } from './tours.js?v=14';
 
 const L = lang === 'es' ? 1 : 0;
 const src = (place, i, small) => `assets/pano/${place}-${i + 1}${small ? '-s' : ''}.webp`;

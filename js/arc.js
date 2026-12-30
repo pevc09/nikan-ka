@@ -1,7 +1,7 @@
 // El arco del día: del amanecer (izquierda) a la noche (derecha). Cada experiencia se posa a su hora.
-import { sun, moonAge, moonPath, moonName } from './astro.js?v=13';
-import { toMin } from './plan.js?v=13';
-import { t, lang } from './lang.js?v=13';
+import { sun, moonAge, moonPath, moonName } from './astro.js?v=14';
+import { toMin } from './plan.js?v=14';
+import { t, lang } from './lang.js?v=14';
 
 const NS = 'http://www.w3.org/2000/svg';
 const s = (tag, attrs = {}, ...kids) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); n.append(...kids); return n; };
@@ -19,7 +19,7 @@ export function dayArc({ day, items = [], onpick, label }) {
   const svg = s('svg', { viewBox: `0 0 ${W} 520`, class: 'arc', role: 'img', 'aria-label': label });
   const x = (min) => ((at(min)[0] - (CX - R * 1.06)) / (R * 2.12) * 100).toFixed(1) + '%';
   const grad = s('linearGradient', { id: `${id}g`, x1: 0, x2: 1 });
-  [['0%', '#27424F'], [x(rise - 25), '#6E6C74'], [x(rise + 20), '#F2B27E'], [x(rise + 110), '#F4D9A0'], [x(12.5 * 60), '#F7E8BE'], [x(set - 110), '#F2C988'], [x(set), '#E8854F'], [x(set + 55), '#6B4A63'], [x(set + 130), '#1D3947'], ['100%', '#0D222B']].forEach(([o, c]) => grad.append(s('stop', { offset: o, 'stop-color': c })));
+  [['0%', '#05616D'], [x(rise - 25), '#82B0B6'], [x(rise + 20), '#F4CFAC'], [x(rise + 110), '#FBE7C5'], [x(12.5 * 60), '#FDF3E2'], [x(set - 110), '#F9D193'], [x(set), '#E99E59'], [x(set + 55), '#B96609'], [x(set + 130), '#05616D'], ['100%', '#05616D']].forEach(([o, c]) => grad.append(s('stop', { offset: o, 'stop-color': c })));
   svg.append(s('defs', {}, grad));
   const [x0, y0] = at(START), [x1, y1] = at(END);
   const dome = `M${x0} ${y0}A${R * 1.06} ${R} 0 0 1 ${x1} ${y1}`;
@@ -27,15 +27,15 @@ export function dayArc({ day, items = [], onpick, label }) {
   // estrellas, solo del lado de la noche
   for (let i = 0; i < 26; i++) {
     const m = set + 70 + ((i * 47) % (END - set - 80)), [px, py] = at(m, R * (0.3 + ((i * 29) % 60) / 100));
-    if (px > at(set + 60)[0]) svg.append(s('circle', { cx: px, cy: py, r: 1.2 + (i % 3) * 0.6, fill: '#FDF1DD', opacity: 0.35 + (i % 4) * 0.14 }));
+    if (px > at(set + 60)[0]) svg.append(s('circle', { cx: px, cy: py, r: 1.2 + (i % 3) * 0.6, fill: '#FEFAF3', opacity: 0.35 + (i % 4) * 0.14 }));
   }
   // la luna de esa noche, con su fase real
   const [mx, my] = at(set + (END - set) * 0.52, R * 0.55), age = moonAge(day);
-  svg.append(s('g', { transform: `translate(${mx} ${my})` }, s('circle', { r: 25, fill: '#26424D' }), s('path', { d: moonPath(age, 25), fill: '#F6EDD0' }), s('title', {}, moonName(day)[lang === 'es' ? 1 : 0])));
+  svg.append(s('g', { transform: `translate(${mx} ${my})` }, s('circle', { r: 25, fill: '#05616D' }), s('path', { d: moonPath(age, 25), fill: '#FBE7C5' }), s('title', {}, moonName(day)[lang === 'es' ? 1 : 0])));
   const sunAt = items.length ? toMin(items[Math.floor((items.length - 1) / 2)].at) : 12 * 60 + 30;
   const [sx, sy] = at(Math.min(set - 60, Math.max(rise + 60, sunAt)), R * 0.55);
-  const rays = s('g', { transform: `translate(${sx} ${sy})`, class: 'arc__sun' }, s('circle', { r: 27, fill: '#E08A1E' }));
-  for (let i = 0; i < 16; i++) rays.append(s('path', { d: i % 2 ? 'M-4 -33L0 -44L4 -33Z' : 'M-5 -33L0 -56L5 -33Z', fill: '#E08A1E', transform: `rotate(${i * 22.5})` }));
+  const rays = s('g', { transform: `translate(${sx} ${sy})`, class: 'arc__sun' }, s('circle', { r: 27, fill: '#F3A427' }));
+  for (let i = 0; i < 16; i++) rays.append(s('path', { d: i % 2 ? 'M-4 -33L0 -44L4 -33Z' : 'M-5 -33L0 -56L5 -33Z', fill: '#F3A427', transform: `rotate(${i * 22.5})` }));
   svg.append(rays);
   svg.append(s('path', { d: dome, fill: 'none', class: 'arc__line' }), s('path', { d: `M10 ${CY}H${W - 10}`, class: 'arc__line' }));
   for (const [m, lab] of [[rise, t('Sunrise', 'Amanecer')], [set, t('Sunset', 'Atardecer')]]) {

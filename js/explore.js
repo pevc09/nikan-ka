@@ -1,6 +1,6 @@
 // Las vistas de 360 grados: el plano del santuario, su lista y la insignia «360°» de cada tarjeta.
 // El visor (tour.js, con three.js) solo se descarga al abrir la primera.
-import { el, t } from './lang.js?v=13';
+import { el, t } from './lang.js?v=14';
 
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 
@@ -11,7 +11,7 @@ export function initExplore({ sound, reduce, onLeave }) {
     const [place, scene] = name.split(':');
     sound.whoosh();
     try {
-      viewer ||= (await import('./tour.js?v=13')).createTour({ sound, reduce, onLeave });
+      viewer ||= (await import('./tour.js?v=14')).createTour({ sound, reduce, onLeave });
       if (new URLSearchParams(location.search).has('pruebas')) window.__tour = viewer;
       viewer.open(place, scene ? +scene - 1 : null);
     } catch (err) { viewer = null; console.warn('No se pudo abrir la vista de 360 grados.', err); }

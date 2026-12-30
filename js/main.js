@@ -1,17 +1,18 @@
 // Nikan Ká — un día, del amanecer a la noche.
 // Cada bloque con clase .scene declara su hora, su paleta (data-theme) y su
 // ambiente sonoro (data-amb). Al entrar en pantalla, la página entera cambia con él.
-import { Soundscape } from './audio.js?v=13';
-import { buildFacts, animateFacts } from './facts.js?v=13';
-import { publicData, sendComment } from './store.js?v=13';
-import { applyContent } from './content.js?v=13';
-import { initAlbums } from './albums.js?v=13';
-import { initCommunity } from './community.js?v=13';
-import { initExplore } from './explore.js?v=13';
-import { initRooms } from './rooms.js?v=13';
-import { initPlanner } from './planner.js?v=13';
-import { initExtras } from './extras.js?v=13';
-import { lang, translate, switchLang } from './lang.js?v=13';
+import { Soundscape } from './audio.js?v=14';
+import { buildFacts, animateFacts } from './facts.js?v=14';
+import { publicData, sendComment } from './store.js?v=14';
+import { applyContent } from './content.js?v=14';
+import { initAlbums } from './albums.js?v=14';
+import { initCommunity } from './community.js?v=14';
+import { initExplore } from './explore.js?v=14';
+import { initRooms } from './rooms.js?v=14';
+import { initPlanner } from './planner.js?v=14';
+import { initGuide } from './guide.js?v=14';
+import { initExtras } from './extras.js?v=14';
+import { lang, translate, switchLang } from './lang.js?v=14';
 
 const { gsap, ScrollTrigger } = window;
 gsap.registerPlugin(ScrollTrigger);
@@ -65,8 +66,8 @@ langBtn.addEventListener('click', switchLang);
 
 // ───────────── escena activa: paleta, atmósfera y sonido ─────────────
 const AIR = {
-  dawn: { day: 0.7 }, morning: { day: 1 }, midday: { day: 1 }, day: { day: 0.9 }, noon: { day: 0.6 },
-  dusk: { day: 0.25, night: 0.3 }, evening: { night: 0.7 }, night: { night: 1 }, predawn: { night: 0.55, day: 0.1 },
+  dawn: { day: 0.7 }, morning: { day: 1 }, midday: { day: 1 }, day: { day: 0.9 }, noon: { day: 0.95 },
+  dusk: { day: 0.8 }, evening: { night: 0.7 }, night: { night: 1 }, predawn: { night: 0.55, day: 0.1 },
 };
 const air = { day: 0.7, night: 0, ember: 0, min: 390 };
 let current = null;
@@ -80,6 +81,7 @@ function setScene(el) {
   // El menú subraya el apartado en el que se está.
   const here = el.closest('main > section');
   navLinks.forEach((a) => { if (here && a.hash === `#${here.id}`) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+  root.dataset.at = here ? here.id : '';
   const theme = el.dataset.theme;
   root.dataset.theme = theme;
   const a = AIR[theme] || {};
@@ -171,8 +173,8 @@ function initHero() {
   };
   const next = () => { if (!document.hidden && scrollY < innerHeight * 0.6) go((at + 1) % slides.length); };
   thumbs.forEach((b, i) => {
-    b.addEventListener('click', () => { clearInterval(timer); go(i); sound.play(['drop', 'splash', 'clink', 'steam', 'flare'][i]); }); // al elegir una, dejan de pasar solas
-    b.addEventListener('pointerenter', () => sound.bowl([146.83, 196, 220, 293.66, 392][i], 0.1, i * 0.3 - 0.6));
+    b.addEventListener('click', () => { clearInterval(timer); go(i); sound.play(['splash', 'flare', 'clink', 'steam', 'drop'][i]); }); // al elegir una, dejan de pasar solas
+    b.addEventListener('pointerenter', () => sound.bowl([196, 392, 220, 293.66, 146.83][i], 0.1, i * 0.3 - 0.6));
   });
   if (!reduce) timer = setInterval(next, 6500);
   // Las siguientes fotos se piden cuando la página ya cargó, para no frenar la primera.
@@ -282,6 +284,7 @@ function initUI() {
   const explore = initExplore({ sound, reduce, onLeave: () => current && sound.scene(parseMix(current.dataset.amb)) });
   initPlanner({ site, sound, reduce });
   initRooms({ albums, sound, explore, reduce });
+  initGuide({ sound });
 }
 
 // ───────────── entrada ─────────────
@@ -311,7 +314,7 @@ async function start() {
   const wakeHero = initHero();
   setScene($('#top'));
   try {
-    const [gl, { initWall }] = await Promise.all([import('./gl.js?v=13'), import('./wall.js?v=13')]);
+    const [gl, { initWall }] = await Promise.all([import('./gl.js?v=14'), import('./wall.js?v=14')]);
     initWall($('#atmos'), air, { still: reduce }).then((w) => {
       if (new URLSearchParams(location.search).has('pruebas')) window.__wall = w;
     }).catch((err) => console.warn('El fondo se queda en color liso.', err));
