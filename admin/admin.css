@@ -254,9 +254,11 @@ th { font-weight: 600; } td:last-child, th:last-child { text-align: right; font-
   .menu-open .side { translate: 0 0; visibility: visible; }
   .menu-open .shade { display: block; position: fixed; z-index: 8; inset: 0; background: rgba(30, 18, 13, .55); }
   .tabs button { min-height: 2.75rem; }
-  .savebar { left: 0; }
+  .savebar { left: 0; gap: .5rem; }
   .savebar span { width: 100%; }
+  .savebar .btn { flex: 1 1 auto; padding-inline: .8rem; }
   body:has(.savebar:not([hidden])) .toast { bottom: 9.5rem; }
+  body:has(.savebar:not([hidden])) .main { padding-bottom: 9rem; } /* que la barra no tape el último botón */
 }
 @media (max-width: 640px) {
   .cal, .inq__edit, .dlg__dates { grid-template-columns: minmax(0, 1fr); }

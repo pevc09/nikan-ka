@@ -2,7 +2,7 @@
 import * as store from '../js/store.js?v=18';
 import { toSpanish } from '../js/translate.js?v=18';
 import { SCHEMA, VERSION, srcOf, upgrade } from '../js/content.js?v=18';
-import { $, h, S, uid, toast, ask, run, render, head, VIEWS } from './ui.js?v=18';
+import { $, h, S, uid, toast, ask, run, render, go, head, VIEWS } from './ui.js?v=18';
 
 /** Lo publicado, completado con el original: si el sitio estrena un campo, los textos guardados antes no lo pierden. */
 export const merge = (def, saved) => {
@@ -41,7 +41,22 @@ async function syncSpanish() {
   todo.forEach((v, i) => { v.es = done[i] || ''; });
   return done.every(Boolean);
 }
+/** Primer elemento de una lista que se quedó sin nombre: en el sitio saldría una tarjeta vacía. */
+function unnamed() {
+  for (const [name, { list }] of Object.entries(SCHEMA)) {
+    const it = list && S.content[name].items.find((x) => x.title && !x.title.en.trim());
+    if (it) return { name, it, one: list.one };
+  }
+  return null;
+}
 export async function publish() {
+  const blank = unnamed();
+  if (blank) {
+    S.open.add(blank.it.id);
+    go(blank.name);
+    document.getElementById(`item-${blank.it.id}`)?.scrollIntoView({ block: 'center' });
+    return toast(`Write the name of this ${blank.one}, or remove it, before publishing.`, true);
+  }
   const save = $('#save'), label = save.textContent, view = $('#view');
   save.disabled = $('#discard').disabled = view.inert = true;
   save.textContent = 'Publishing…';
@@ -138,7 +153,7 @@ function listEditor(name, def, val) {
     wrap.replaceChildren(...val.items.map((it, i) => {
       const title = h('span', { class: 'item__name', text: nameOf(it, i) });
       const thumb = it.img && h('img', { src: srcOf(it.img.src, '../'), alt: '' });
-      const item = h('details', { class: 'card item', open: S.open.has(it.id), ontoggle: (e) => { S.open[e.target.open ? 'add' : 'delete'](it.id); } },
+      const item = h('details', { class: 'card item', id: `item-${it.id}`, open: S.open.has(it.id), ontoggle: (e) => { S.open[e.target.open ? 'add' : 'delete'](it.id); } },
         h('summary', {}, thumb, title),
         h('div', { class: 'item__body' },
           def.texts.map((f) => textField(f, it)),

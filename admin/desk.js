@@ -3,8 +3,8 @@ import * as store from '../js/store.js?v=18';
 import { srcOf, today, addDays, fmtDay, fmtRange, monthGrid } from '../js/content.js?v=18';
 import { HOUSES, icsOf, download } from '../js/plan.js?v=18';
 import { toSpanish } from '../js/translate.js?v=18';
-import { h, S, keep, uid, nights, plural, when, KIND, HOUSE, housesText, modal, ask, run, toast, btn, input, choice, check, csv, copy, head, render, go, VIEWS, clash, clashText } from './ui.js?v=18';
-import { FILTERS, openInquiry, typeOf } from './inquiries.js?v=18';
+import { h, S, keep, uid, nights, plural, when, STATUS, KIND, HOUSE, housesText, modal, ask, run, toast, btn, input, choice, check, csv, copy, head, render, go, VIEWS, clash, clashText } from './ui.js?v=18';
+import { FILTERS, openInquiry, releaseStay, typeOf } from './inquiries.js?v=18';
 import { seed } from './sample.js?v=18';
 
 const ROOMS = HOUSES.reduce((n, x) => n + x.rooms, 0);
@@ -128,6 +128,11 @@ async function editEntry(entry, isNew = false) {
     h('div', { class: 'dlg__actions' }, !isNew && btn('Free these dates', () => close('delete'), 'btn--danger'), btn('Cancel', () => close(null)), h('button', { class: 'btn btn--solid' }, 'Save')));
   });
   if (!result) return render();
+  const guest = result === 'delete' && S.inquiries.find((q) => q.id === entry.inquiry && q.status === 'confirmed');
+  if (guest) {
+    if (!await ask(`${guest.name} is confirmed for these dates. If you free them, the request goes back to “${STATUS.replied}”.`, 'Yes, free them')) return render();
+    return releaseStay(guest, 'replied');
+  }
   await saveDates([...S.calendar.filter((x) => x.id !== entry.id), ...(result === 'save' ? [draft] : [])], result === 'save' ? 'Dates saved' : 'Dates freed');
 }
 async function saveDates(list, done) {
@@ -190,8 +195,11 @@ async function editEvent(ev, start = {}) {
     return h('form', { class: 'dlg__body', noValidate: true, onsubmit: (e) => {
       e.preventDefault();
       if (!d.title.en.trim()) { msg.textContent = 'Write its name.'; return; }
+      if (!d.from || !d.to) { msg.textContent = 'Choose the first and the last day.'; return; }
       if (!(d.to > d.from)) { msg.textContent = 'The last day has to be after the first.'; return; }
       if (special && d.showFrom && d.showTo && d.showTo < d.showFrom) { msg.textContent = 'The last day of the announcement has to be after the first.'; return; }
+      if (d.price < 0) { msg.textContent = 'The price cannot be negative.'; return; }
+      if (d.spots < 0 || d.spots > 99) { msg.textContent = 'Places can go from 1 to 99. Leave it empty for no limit.'; return; }
       const hit = d.block && clash(d.from, d.to, [], S.calendar.find((x) => x.inquiry === `event:${d.id}`)?.id);
       if (hit) { msg.textContent = `Those dates overlap with ${clashText(hit)}.`; return; }
       close('save');

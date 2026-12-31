@@ -1,7 +1,7 @@
 // Piezas comunes del panel: crear elementos, avisos, diálogos, estado y navegación.
 // Todo el texto que viene de fuera (consultas, contenido) se pinta con textContent, nunca como HTML.
 import * as store from '../js/store.js?v=18';
-import { fmtRange } from '../js/content.js?v=18';
+import { fmtRange, SOCIAL } from '../js/content.js?v=18';
 import { clashOf, download } from '../js/plan.js?v=18';
 
 export const $ = (s, c = document) => c.querySelector(s);
@@ -32,7 +32,7 @@ export const housesText = (list) => (list?.length ? list.map((x) => HOUSE[x]).jo
 const now = new Date();
 export const S = {
   view: 'overview', defaults: null, content: null, saved: '', inquiries: [], calendar: [], comments: [], events: [], subscribers: [], history: [], settings: {},
-  filter: 'open', find: '', voices: 'new', month: { y: now.getFullYear(), m: now.getMonth() }, pick: null, open: new Set(),
+  filter: 'open', find: '', voices: 'new', month: { y: now.getFullYear(), m: now.getMonth() }, pick: null, open: new Set(), drafts: {},
 };
 
 // ───────────── avisos y diálogos ─────────────
@@ -67,8 +67,14 @@ export async function run(fn, done) {
 }
 
 // ───────────── piezas ─────────────
-/** Guarda un cambio en los ajustes. */
-export const keep = async (patch, done = 'Saved') => { const next = { ...S.settings, ...patch }; if (await run(() => store.saveSettings(next), done)) S.settings = next; render(); };
+/** Guarda un cambio en los ajustes. Con `redraw` en false no se vuelve a pintar, para no perder lo escrito en otras tarjetas. */
+export const keep = async (patch, done = 'Saved', redraw = true) => {
+  const next = { ...S.settings, ...patch };
+  // Sin contacto guardado, la web enseña las redes de siempre: se mandan con el primer ajuste para que el servidor no las guarde vacías.
+  if (!Object.keys(next.contact || {}).length) next.contact = { whatsapp: '', ...SOCIAL };
+  if (await run(() => store.saveSettings(next), done)) S.settings = next;
+  if (redraw) render();
+};
 export const btn = (text, onclick, cls = '') => h('button', { type: 'button', class: `btn ${cls}`, onclick, text });
 export const input = (label, props) => h('label', { class: 'field' }, h('span', { text: label }), h(props.rows ? 'textarea' : 'input', props.rows ? props : { type: 'text', ...props }));
 export const choice = (label, opts, value, onchange) => h('label', { class: 'field' }, h('span', { text: label }),
