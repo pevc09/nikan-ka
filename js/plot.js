@@ -1,6 +1,6 @@
 // Los 4,000 m² vistos desde arriba, a línea fina: el dibujo se traza solo cuando la tarjeta llega a la pantalla.
 // Sigue la disposición real del santuario (la foto del plano 360), simplificada.
-import { t } from './lang.js?v=15';
+import { t } from './lang.js?v=16';
 
 const NS = 'http://www.w3.org/2000/svg';
 const W = 1200, H = 880;

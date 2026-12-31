@@ -2,8 +2,8 @@
 // se mueve con las flechas del teclado y se pasa de una vista a otra por las puertas marcadas en la foto.
 // Sin WebGL, la foto completa se recorre de lado con el dedo.
 // También hace solo el recorrido completo: la cámara mira despacio y pasa de un lugar al siguiente con una disolvencia.
-import { el, t, lang } from './lang.js?v=15';
-import { TOURS } from './tours.js?v=15';
+import { el, t, lang } from './lang.js?v=16';
+import { TOURS } from './tours.js?v=16';
 
 const L = lang === 'es' ? 1 : 0;
 /** Paradas de cada recorrido: [lugar, vista]. «all» va por la mejor vista de cada área y una habitación por edificio. */

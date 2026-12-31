@@ -1,10 +1,10 @@
 // «Diseña tu estancia»: lo que se elige en la página se vuelve un día completo, y ese día, una solicitud.
-import { el, t, lang, locale } from './lang.js?v=15';
-import { monthGrid, fmtDay, fmtRange, today as todayISO } from './content.js?v=15';
-import { sendInquiry } from './store.js?v=15';
-import { moonEvent } from './astro.js?v=15';
-import { dayArc, clock } from './arc.js?v=15';
-import { plan, onPlan, setPlan, clearPlan, restorePlan, planLink, nightsOf, daysOf, dayDate, arrange, freeTime, toMin, HOUSES, capacity, MAX_PER_DAY, clashOf, freeHouses, nightState, estimate, money } from './plan.js?v=15';
+import { el, t, lang, locale } from './lang.js?v=16';
+import { monthGrid, fmtDay, fmtRange, today as todayISO } from './content.js?v=16';
+import { sendInquiry } from './store.js?v=16';
+import { moonEvent } from './astro.js?v=16';
+import { dayArc, clock } from './arc.js?v=16';
+import { plan, onPlan, setPlan, clearPlan, restorePlan, planLink, nightsOf, daysOf, dayDate, arrange, freeTime, toMin, HOUSES, capacity, MAX_PER_DAY, clashOf, freeHouses, nightState, estimate, money } from './plan.js?v=16';
 
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];

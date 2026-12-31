@@ -28,11 +28,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500&display=swap&text=NM" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Kodchasan:wght@300;400;500&family=Nunito+Sans:opsz,wght@6..12,300..700&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="assets/img/pool.webp">
-<link rel="stylesheet" href="css/styles.css?v=15">
-<link rel="stylesheet" href="css/stay.css?v=15">
-<link rel="stylesheet" href="css/day.css?v=15">
-<!-- El inicio se anima al cargar; si el script no llega, a los 5 s se muestra igual. -->
-<script>document.documentElement.classList.add('js');try{if(sessionStorage.getItem('nk-in'))document.documentElement.classList.add('no-intro')}catch(e){}setTimeout(function(){document.documentElement.classList.add('is-ready')},5000);</script>
+<link rel="stylesheet" href="css/styles.css?v=16">
+<link rel="stylesheet" href="css/stay.css?v=16">
+<link rel="stylesheet" href="css/day.css?v=16">
+<!-- El inicio se anima al cargar; si el script no llega, a los 5 s se muestra igual. El tiempo del logo cuenta desde que la página se ve de verdad, no desde que carga en segundo plano. -->
+<script>document.documentElement.classList.add('js');(function(d){try{var t=performance.getEntriesByType('navigation')[0].type;if(t==='back_forward'||(t==='navigate'&&document.referrer.indexOf(location.origin)===0))d.add('no-intro')}catch(e){}window.nkSeen=new Promise(function(ok){requestAnimationFrame(function(){requestAnimationFrame(function(){d.add('is-seen');setTimeout(function(){d.add('is-ready')},5000);ok(performance.now())})})})})(document.documentElement.classList);</script>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
 </script>
@@ -646,6 +646,6 @@ Or meals you arrange yourself</p></li>
 
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
-<script type="module" src="js/main.js?v=15"></script>
+<script type="module" src="js/main.js?v=16"></script>
 </body>
 </html>

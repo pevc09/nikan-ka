@@ -1,19 +1,19 @@
 // Nikan Ká — un día, del amanecer a la noche.
 // Cada bloque con clase .scene declara su hora, su paleta (data-theme) y su
 // ambiente sonoro (data-amb). Al entrar en pantalla, la página entera cambia con él.
-import { Soundscape } from './audio.js?v=15';
-import { buildFacts, animateFacts } from './facts.js?v=15';
-import { publicData, sendComment } from './store.js?v=15';
-import { applyContent } from './content.js?v=15';
-import { initAlbums } from './albums.js?v=15';
-import { initCommunity } from './community.js?v=15';
-import { initExplore } from './explore.js?v=15';
-import { initRooms } from './rooms.js?v=15';
-import { initPlanner } from './planner.js?v=15';
-import { initGuide } from './guide.js?v=15';
-import { initCollage } from './collage.js?v=15';
-import { initExtras } from './extras.js?v=15';
-import { lang, translate, switchLang } from './lang.js?v=15';
+import { Soundscape } from './audio.js?v=16';
+import { buildFacts, animateFacts } from './facts.js?v=16';
+import { publicData, sendComment } from './store.js?v=16';
+import { applyContent } from './content.js?v=16';
+import { initAlbums } from './albums.js?v=16';
+import { initCommunity } from './community.js?v=16';
+import { initExplore } from './explore.js?v=16';
+import { initRooms } from './rooms.js?v=16';
+import { initPlanner } from './planner.js?v=16';
+import { initGuide } from './guide.js?v=16';
+import { initCollage } from './collage.js?v=16';
+import { initExtras } from './extras.js?v=16';
+import { lang, translate, switchLang } from './lang.js?v=16';
 
 const { gsap, ScrollTrigger } = window;
 gsap.registerPlugin(ScrollTrigger);
@@ -309,11 +309,12 @@ async function initIntro() {
   const letters = $$('.hero__title .char');
   gsap.set(letters, { y: 42, autoAlpha: 0 });
   gsap.set(['.hero__tag', '.hero__lede', '.hero__event', '.hero__now', '.hero__cue', '.hero__thumbs', '.nav'], { autoAlpha: 0 });
-  // El logo se ve completo una vez por visita; si la foto de entrada tarda, espera por ella, sin pasar de cuatro segundos.
+  // El logo se ve completo al entrar y al recargar, no al volver desde otra página de la web. Cuenta desde el primer cuadro visible:
+  // una pestaña abierta en segundo plano lo espera. Si la foto de entrada tarda, aguarda por ella, sin pasar de cuatro segundos.
   const seen = root.classList.contains('no-intro'), photo = $('.hero__slide.is-on img');
-  try { sessionStorage.setItem('nk-in', '1'); } catch { /* sin almacenamiento */ }
+  const from = (await window.nkSeen) ?? performance.now();
   const wait = (ms) => new Promise((ok) => { setTimeout(ok, Math.max(0, ms)); });
-  await Promise.all([wait(seen ? 0 : 2100 - performance.now()), Promise.race([photo?.decode().catch(() => {}), wait(4000 - performance.now())])]);
+  await Promise.all([wait(seen ? 0 : from + 2200 - performance.now()), Promise.race([photo?.decode().catch(() => {}), wait(from + 4000 - performance.now())])]);
   root.classList.add('is-ready');
   setTimeout(away, 1300);
   gsap.timeline({ defaults: { ease: 'power3.out' }, delay: seen ? 0 : 0.25 })
@@ -330,7 +331,7 @@ async function start() {
   const wakeHero = initHero();
   setScene($('#top'));
   try {
-    const [gl, { initWall }] = await Promise.all([import('./gl.js?v=15'), import('./wall.js?v=15')]);
+    const [gl, { initWall }] = await Promise.all([import('./gl.js?v=16'), import('./wall.js?v=16')]);
     initWall($('#atmos'), air, { still: reduce }).then((w) => {
       if (new URLSearchParams(location.search).has('pruebas')) window.__wall = w;
     }).catch((err) => console.warn('El fondo se queda en color liso.', err));
