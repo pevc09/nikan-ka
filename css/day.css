@@ -86,8 +86,8 @@ html:has(.tour[open], .album[open]) { scrollbar-gutter: auto; } /* lo que llena 
 .facts .fact__fade { position: relative; }
 .fact__fade img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.06); transition: opacity 1.7s ease, transform 5.4s linear; }
 .fact__fade img.is-on { opacity: 1; transform: none; }
-.plot { background: #FDF3E2; }
-.plot__names text { font: 500 42px var(--font-display); fill: #1E120D; paint-order: stroke; stroke: rgba(254, 250, 243, .92); stroke-width: 9px; stroke-linejoin: round; }
+.facts .garden { position: relative; background: #3E6B2A; }
+.garden__live { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* ───────── Evento especial ───────── */
 .special { display: grid; gap: clamp(1.4rem, 3vw, 2.2rem); }
@@ -143,15 +143,31 @@ html:has(.tour[open], .album[open]) { scrollbar-gutter: auto; } /* lo que llena 
 
 /* Recorrido automático */
 .tour__book { position: absolute; z-index: 2; top: max(.9rem, env(safe-area-inset-top)); left: clamp(.8rem, 3vw, 2rem); padding: .7em 1.3em; }
-.tour__ride { display: grid; justify-items: center; gap: .8rem; width: min(100%, 34rem); margin-top: .6rem; pointer-events: auto; }
-.tour__ride[hidden], .tour__end[hidden], .tour__play[hidden] { display: none; }
+.tour__ride { display: grid; justify-items: center; gap: .5rem; width: min(100%, 34rem); margin-top: .6rem; pointer-events: auto; }
+.tour__end[hidden], .tour__turn[hidden], .tour__key[hidden] { display: none; }
 .tour__marks { display: flex; gap: .3rem; width: 100%; }
 .tour__marks i { flex: 1; height: 3px; border-radius: 3px; overflow: hidden; background: rgba(254, 250, 243, .3); }
 .tour__marks i::before { content: ''; display: block; height: 100%; background: #F3A427; transform: scaleX(var(--k, 0)); transform-origin: 0 0; }
 .tour__keys { display: flex; align-items: center; gap: .7rem; }
-.tour__step { display: grid; place-items: center; width: 2.9rem; height: 2.9rem; padding: 0 0 .15rem; border: 1px solid rgba(254, 250, 243, .5); border-radius: 50%; background: rgba(30, 18, 13, .5); color: var(--cream); font-size: 1.6rem; line-height: 1; cursor: pointer; transition: background .3s; }
-.tour__step:hover:not(:disabled) { background: var(--deep); } .tour__step:disabled { opacity: .35; cursor: default; }
-.tour__play { min-width: 12.5rem; padding: .7em 1.2em; font-size: .97rem; }
+.tour__key { min-height: 2.75rem; padding: .3rem .9rem; border: 0; background: none; color: var(--cream); font-size: .95rem; font-weight: 600; cursor: pointer; text-underline-offset: .3em; }
+.tour__key:hover { text-decoration: underline; } .tour__key:disabled { visibility: hidden; }
+/* Las puertas de al lado, discretas; el punto naranja es el camino. */
+.door:not(.door--next) i { width: 2.3rem; height: 2.3rem; border-width: 1.5px; background: rgba(30, 18, 13, .5); }
+.door:not(.door--next) span { font-size: .8rem; font-weight: 500; }
+.door--next { z-index: 1; }
+.door--next i { position: relative; width: 3.6rem; height: 3.6rem; border-color: #FEFAF3; background: #F3A427; color: #1E120D; box-shadow: 0 6px 22px rgba(30, 18, 13, .45); }
+.door--next i::after { content: ''; position: absolute; inset: -.3rem; border: 3px solid #F3A427; border-radius: 50%; animation: next-ring 2.2s ease-out infinite; }
+.door--next span { margin-top: .35rem; padding: .32rem .95rem; background: #FEFAF3; color: #1E120D; font-size: .98rem; }
+@keyframes next-ring { from { scale: 1; opacity: .95; } to { scale: 1.9; opacity: 0; } }
+.is-flat .tour__doors { display: grid; place-items: end center; padding-bottom: 13rem; } .is-flat .door--next { position: static; }
+/* El punto quedó fuera de la vista: hacia dónde girar. */
+.tour__turn { position: absolute; z-index: 1; top: 50%; right: clamp(.6rem, 2vw, 1.6rem); translate: 0 -50%; display: flex; flex-direction: row-reverse; align-items: center; gap: .6rem; max-width: 15rem; padding: .55rem .7rem .55rem 1.1rem; border: 0; border-radius: 99px; background: #F3A427; color: #1E120D; font-weight: 600; font-size: .98rem; line-height: 1.2; text-align: left; cursor: pointer; box-shadow: 0 6px 22px rgba(30, 18, 13, .4); animation: nudge 1.5s ease-in-out infinite alternate; }
+.tour__turn i { flex: none; width: .75rem; height: .75rem; margin-right: .35rem; border: solid; border-width: 3px 3px 0 0; rotate: 45deg; }
+.tour__turn.is-left { right: auto; left: clamp(.6rem, 2vw, 1.6rem); flex-direction: row; padding: .55rem 1.1rem .55rem .7rem; animation-name: nudge-left; }
+.tour__turn.is-left i { margin: 0 0 0 .35rem; rotate: -135deg; }
+@keyframes nudge { to { transform: translateX(.5rem); } } @keyframes nudge-left { to { transform: translateX(-.5rem); } }
+.tour:has(.tour__end:not([hidden])) :is(.tour__turn, .tour__doors) { display: none; }
+@media (prefers-reduced-motion: reduce) { .door--next i::after, .tour__turn { animation: none; } }
 .tour__end { position: absolute; inset: 0; z-index: 3; display: grid; align-content: center; justify-items: center; gap: 1.2rem; padding: 2rem; background: radial-gradient(circle at 50% 45%, rgba(5, 97, 109, .72), rgba(30, 18, 13, .86)); text-align: center; animation: open .8s ease; }
 .tour__end h2 { font-size: clamp(2rem, 1.4rem + 2.6vw, 3.4rem); color: #FBE7C5; }
 .tour:has(.tour__end:not([hidden])) :is(.tour__book, .tour__info, .tour__hint, .tour__doors) { visibility: hidden; }
@@ -260,7 +276,7 @@ html:has(.tour[open], .album[open]) { scrollbar-gutter: auto; } /* lo que llena 
 .sky__sun { position: absolute; left: -9rem; top: -9rem; width: 18rem; height: 18rem; border-radius: 50%; opacity: calc(1 - var(--night)); mix-blend-mode: screen; background: radial-gradient(circle, #FEFAF3 0 6.5%, rgba(251, 231, 197, .92) 8.5%, rgba(243, 164, 39, calc(.34 + var(--low) * .34)) 17%, rgba(233, 158, 89, calc(.12 + var(--low) * .2)) 38%, transparent 68%); }
 .sky__moon { position: absolute; left: -2.1rem; top: -2.1rem; width: 4.2rem; height: 4.2rem; overflow: visible; opacity: var(--night); filter: drop-shadow(0 0 14px rgba(254, 250, 243, .75)) drop-shadow(0 0 44px rgba(134, 194, 197, .6)); }
 .sky__hour { position: absolute; left: clamp(3rem, var(--x), calc(100% - 3rem)); top: .8rem; translate: -50% 0; padding: .25rem .8rem; border-radius: 99px; background: rgba(30, 18, 13, .62); color: var(--cream); font-size: .9rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sky__item { position: absolute; z-index: 1; bottom: calc(4.3rem + var(--lane) * 5.2rem); width: 5.4rem; margin-left: -2.7rem; padding: 0; border: 0; background: none; color: var(--cream); cursor: grab; touch-action: pan-x; animation: pop .6s calc(var(--i) * 70ms) var(--ease) both; }
+.sky__item { position: absolute; z-index: 1; bottom: calc(5rem + var(--lane) * 5.1rem); width: 5.4rem; margin-left: -2.7rem; padding: 0; border: 0; background: none; color: var(--cream); cursor: grab; touch-action: pan-x; animation: pop .6s calc(var(--i) * 70ms) var(--ease) both; }
 .sky.is-still .sky__item { animation: none; }
 .sky__pic { display: block; width: 5.4rem; aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--cream); overflow: hidden; box-shadow: 0 8px 22px rgba(30, 18, 13, .6); transition: scale .45s var(--ease), border-color .3s; }
 .sky__pic img { width: 100%; height: 100%; object-fit: cover; }
@@ -387,7 +403,7 @@ html:has(.tour[open], .album[open]) { scrollbar-gutter: auto; } /* lo que llena 
 
   .tour__book { font-size: .92rem; padding: .65em 1.1em; }
   .tour__hint { top: 4.4rem; }
-  .tour__ride { gap: .7rem; } .tour__play { min-width: 11rem; }
+  .door:not(.door--next) span { display: none; } .tour__turn { font-size: .92rem; max-width: 11rem; }
 
   #houses { gap: .7rem; } .cards--over .house__el { font-size: .88rem; }
   .inside__front { aspect-ratio: 4 / 3; min-height: 0; margin-inline: calc(var(--gutter) * -.35); width: auto; }
@@ -437,3 +453,16 @@ html:has(.tour[open], .album[open]) { scrollbar-gutter: auto; } /* lo que llena 
 /* Sobre los fondos claros, un halo de luz detrás de los títulos: la sombra de las palmas no les quita lectura. */
 :root:is([data-theme="dawn"], [data-theme="morning"], [data-theme="midday"], [data-theme="noon"], [data-theme="dusk"]) :is(.head h2, .statement, .time, .inside h4, .facts dt, .find__text h3, .footer__main > p) { text-shadow: 0 0 .35em #FEFAF3, 0 0 .9em #FEFAF3, 0 0 1.6em rgba(254, 250, 243, .7); }
 @media (max-width: 760px) { .head__how { display: block; } .head__how i { display: inline-grid; vertical-align: -.35rem; margin-right: .45rem; } }
+
+/* Las comidas incluidas, en la panorámica y en el itinerario. */
+.sky__item.is-meal { bottom: 3.75rem; width: 2.9rem; margin-left: -1.45rem; cursor: pointer; } .is-meal .sky__pic { width: 2.9rem; border-width: 2px; }
+.hours li.is-meal { min-height: 3.2rem; } .hours li.is-meal time { padding-left: .95rem; font-variant-numeric: tabular-nums; }
+.hours__in, .sum__days small { justify-self: end; padding: .2rem .75rem; border-radius: 99px; background: color-mix(in srgb, #0C858A 16%, transparent); color: #05616D; font-size: .82rem; font-weight: 600; white-space: nowrap; }
+.hours li.is-meal .hours__in { grid-column: 3 / -1; }
+.hours__meals { justify-content: center; margin-top: .9rem; }
+.itin .hours li { grid-template-columns: 6rem 1fr auto; } .itin .hours li.is-meal time { padding-left: 0; } .itin .hours li.is-meal .hours__in { grid-column: 3; }
+.sum__trip { border-bottom: 1px solid var(--line); padding-bottom: .9rem; } .sum__trip .sum__line { width: 100%; border: 0; padding-bottom: .35rem; }
+.sum__days { display: grid; gap: .9rem; max-height: 21rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-right: .3rem; }
+.sum__days h4 { margin-bottom: .25rem; font: 500 1.02rem/1.3 var(--font-display); color: var(--accent); } .sum__days h4::first-letter { text-transform: uppercase; }
+.sum__days li { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr) auto; gap: .6rem; align-items: baseline; padding: .28rem 0; line-height: 1.35; } .sum__days time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .92rem; }
+@media (max-width: 760px) { .hours li.is-meal { grid-template-columns: 5.4rem minmax(0, 1fr) auto; } .hours li.is-meal .hours__name { grid-column: 2; } .hours li.is-meal .hours__in { grid-column: 3; } .hours li.is-meal time { padding-left: 0; grid-row: 1; } }

@@ -1,7 +1,7 @@
-// Los tres datos del santuario: una habitación real, el jardín visto desde el aire y la ruta desde la Ciudad de México
+// Los tres datos del santuario: una habitación real, el jardín en 3D visto desde arriba y la ruta desde la Ciudad de México
 // sobre un mapa de carreteras (datos de OpenStreetMap; el fondo se hace con herramientas/mapa.mjs).
-import { ROUTE, FROM, HERE } from './mapdata.js?v=16';
-import { drawPlot, animatePlot } from './plot.js?v=16';
+import { ROUTE, FROM, HERE } from './mapdata.js?v=17';
+import { initGarden } from './garden.js?v=17';
 
 const { gsap } = window;
 const NS = 'http://www.w3.org/2000/svg';
@@ -12,7 +12,7 @@ const h = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag);
 // ───────────── el mapa ─────────────
 function buildMap(svg) {
   const art = $('.fm-art', svg);
-  h('image', { class: 'fm-band', href: 'assets/tex/mapa.webp?v=16', width: 1364, height: 1000, preserveAspectRatio: 'none' }, art);
+  h('image', { class: 'fm-band', href: 'assets/tex/mapa.webp?v=17', width: 1364, height: 1000, preserveAspectRatio: 'none' }, art);
   const road = { d: ROUTE, fill: 'none', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' };
   h('path', { ...road, stroke: '#FFFFFF', 'stroke-width': 17 }, art);
   h('path', { ...road, stroke: '#0C858A', 'stroke-width': 3, 'stroke-dasharray': '1 9', opacity: 0.8 }, art);
@@ -29,11 +29,13 @@ function buildMap(svg) {
   h('use', { href: '#star' }, h('svg', { x: HERE[0] - 34, y: HERE[1] - 34, width: 68, height: 68, viewBox: '0 0 200 200' }, star));
 }
 
+let garden = null;
 /** Dibuja la ruta: la del dato y la grande de «cómo llegar». */
 export function buildFacts() {
   buildMap($('#fact-route svg'));
   buildMap($('#find svg'));
-  drawPlot($('#plot'));
+  garden = initGarden($('#garden'));
+  if (new URLSearchParams(location.search).has('pruebas')) window.__garden = garden;
   dissolve($('#fact-rooms .fact__fade'));
 }
 
@@ -83,10 +85,10 @@ export function animateFacts(sound) {
     resets.push(() => { num.textContent = final; });
   };
 
-  // Las fotos se asientan mientras sube su número; la del jardín se dibuja sola.
+  // Las fotos se asientan mientras sube su número; el jardín, además, levanta su relieve.
   const settle = (tl, row, count) => { tl.fromTo($('.fact__art', row), { scale: 1.16 }, { scale: 1, duration: 1.1, ease: 'power2.out' }, 0); count(0, 0.8, 'power2.out'); };
   fact('#fact-rooms', settle, { enter: () => sound.knock(0.1) });
-  fact('#fact-garden', (tl, row, count) => { animatePlot(tl, row); count(0, 0.8, 'power2.out'); }, { enter: () => sound.drop() });
+  fact('#fact-garden', (tl, row, count) => { settle(tl, row, count); if (garden) tl.to(garden.rise, { v: 1, duration: 1.1, ease: 'power2.out' }, 0.1); }, { enter: () => sound.drop() });
   fact('#fact-route', (tl, row, count) => { travel(tl, row); count(0.2, 0.66); }, { leave: () => sound.bowl(293.66, 0.16, 0.3) });
 
   // El mapa grande, al final de la página, hace el mismo viaje cuando se llega a él.

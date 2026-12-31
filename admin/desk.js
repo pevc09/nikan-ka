@@ -1,11 +1,11 @@
 // El día a día: resumen, calendario, retiros, comentarios y boletín.
-import * as store from '../js/store.js?v=16';
-import { srcOf, today, addDays, fmtDay, fmtRange, monthGrid } from '../js/content.js?v=16';
-import { HOUSES, icsOf, download } from '../js/plan.js?v=16';
-import { toSpanish } from '../js/translate.js?v=16';
-import { h, S, keep, uid, nights, plural, when, KIND, HOUSE, housesText, modal, ask, run, toast, btn, input, choice, check, csv, copy, head, render, go, VIEWS, clash, clashText } from './ui.js?v=16';
-import { FILTERS, openInquiry, typeOf } from './inquiries.js?v=16';
-import { seed } from './sample.js?v=16';
+import * as store from '../js/store.js?v=17';
+import { srcOf, today, addDays, fmtDay, fmtRange, monthGrid } from '../js/content.js?v=17';
+import { HOUSES, icsOf, download } from '../js/plan.js?v=17';
+import { toSpanish } from '../js/translate.js?v=17';
+import { h, S, keep, uid, nights, plural, when, KIND, HOUSE, housesText, modal, ask, run, toast, btn, input, choice, check, csv, copy, head, render, go, VIEWS, clash, clashText } from './ui.js?v=17';
+import { FILTERS, openInquiry, typeOf } from './inquiries.js?v=17';
+import { seed } from './sample.js?v=17';
 
 const ROOMS = HOUSES.reduce((n, x) => n + x.rooms, 0);
 const roomsOf = (e) => HOUSES.filter((x) => !e.houses?.length || e.houses.includes(x.id)).reduce((n, x) => n + x.rooms, 0);
@@ -44,7 +44,7 @@ VIEWS.overview = () => {
   ];
   const tile = (label, value, sub, view) => h('button', { type: 'button', class: 'card tile', onclick: () => go(view) }, h('span', { text: label }), h('strong', { text: value }), h('small', { text: sub }));
   const count = {};
-  S.inquiries.forEach((q) => (q.items || []).forEach((i) => { count[i.name.en] = (count[i.name.en] || 0) + 1; }));
+  S.inquiries.forEach((q) => (q.items || []).filter((i) => !i.id.startsWith('meal:')).forEach((i) => { count[i.name.en] = (count[i.name.en] || 0) + 1; }));
   const past = monthsFrom(-5, 6), next = monthsFrom(0, 6);
   const empty = !S.inquiries.length && !S.calendar.length;
   return [

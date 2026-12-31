@@ -1,10 +1,10 @@
 // La página de cada huésped: cómo va su solicitud, su cotización, sus días y la conversación.
-import { el, t, lang, locale, pick, translate, switchLang } from './lang.js?v=16';
-import { fmtDay, fmtRange, addDays } from './content.js?v=16';
-import { loadStay, stayAction, mode } from './store.js?v=16';
-import { dayArc, clock } from './arc.js?v=16';
-import { toMin, money, icsOf, download } from './plan.js?v=16';
-import { here, sun } from './astro.js?v=16';
+import { el, t, lang, locale, pick, translate, switchLang } from './lang.js?v=17';
+import { fmtDay, fmtRange, addDays } from './content.js?v=17';
+import { loadStay, stayAction, mode } from './store.js?v=17';
+import { dayArc, clock } from './arc.js?v=17';
+import { toMin, money, icsOf, download, isMeal } from './plan.js?v=17';
+import { here, sun } from './astro.js?v=17';
 
 const main = document.querySelector('#main');
 const PLACE = 'C. de los Doctores 15, Lomas de Jiutepec, 62550 Jiutepec, Morelos, México';
@@ -75,9 +75,9 @@ function days() {
   if (!q.items?.length) return null;
   const used = [...new Set(q.items.map((i) => i.day))].sort((a, b) => a - b);
   return el('section', {}, el('h2', { text: t('Your days', 'Tus días') }), el('div', { class: 'itin' }, used.map((d) => {
-    const date = addDays(q.arrival, d), list = q.items.filter((i) => i.day === d).sort((a, b) => toMin(a.at) - toMin(b.at)).map((i) => ({ at: i.at, img: /^assets\/img\/[\w-]+\.webp$/.test(i.img) ? i.img : 'assets/img/aerial-poster.webp', name: pick(i.name) }));
+    const date = addDays(q.arrival, d), list = q.items.filter((i) => i.day === d).sort((a, b) => toMin(a.at) - toMin(b.at)).map((i) => ({ at: i.at, img: /^assets\/img\/[\w-]+\.webp$/.test(i.img) ? i.img : 'assets/img/aerial-poster.webp', name: pick(i.name), meal: isMeal(i) }));
     return el('div', {}, el('h3', { text: fmtDay(date, lang, { weekday: 'long', day: 'numeric', month: 'long' }) }), dayArc({ day: date, items: list, label: list.map((i) => i.name).join(', ') }),
-      el('ul', { class: 'hours' }, list.map((i) => el('li', {}, el('time', { text: clock(toMin(i.at)) }), el('span', { class: 'hours__name', text: i.name })))));
+      el('ul', { class: 'hours' }, list.map((i) => el('li', { class: i.meal ? 'is-meal' : '' }, el('time', { text: clock(toMin(i.at)) }), el('span', { class: 'hours__name', text: i.name }), i.meal && el('span', { class: 'hours__in', text: t('Included', 'Incluido') })))));
   })));
 }
 function talk() {

@@ -250,7 +250,7 @@ switch ($_GET['r'] ?? '') {
     $code = 'NK-';
     for ($i = 0; $i < 10; $i += 2) $code .= 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[hexdec(substr($key, $i, 2)) % 32];
     $items = [];
-    foreach (array_slice(is_array($b['items'] ?? null) ? $b['items'] : [], 0, 40) as $i) {
+    foreach (array_slice(is_array($b['items'] ?? null) ? $b['items'] : [], 0, 120) as $i) {
       if (!is_array($i) || !preg_match('/^[a-z]+:\w{1,20}$/', (string) ($i['id'] ?? '')) || !preg_match('/^\d{2}:\d{2}$/', (string) ($i['at'] ?? ''))) continue;
       $items[] = ['id' => $i['id'], 'day' => max(0, min(60, (int) ($i['day'] ?? 0))), 'at' => $i['at'], 'name' => two($i['name'] ?? [], 120), 'img' => photo_src($i['img'] ?? '')];
     }

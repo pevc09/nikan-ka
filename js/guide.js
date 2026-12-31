@@ -1,6 +1,6 @@
 // Orden en el teléfono: lo largo se pliega y el plano se mira por grupos.
 // En computadora nada se pliega: lo decide el CSS (max-width: 760px).
-import { el, t } from './lang.js?v=16';
+import { el, t } from './lang.js?v=17';
 
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];

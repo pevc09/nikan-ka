@@ -1,8 +1,8 @@
 // Solicitudes: respuestas, cotización, conversación, confirmación y exportación.
-import * as store from '../js/store.js?v=16';
-import { fmtDay, fmtRange, addDays, today } from '../js/content.js?v=16';
-import { estimate, money, toMin } from '../js/plan.js?v=16';
-import { h, S, uid, nights, plural, when, STATUS, housesText, modal, ask, run, toast, btn, input, choice, check, csv, copy, head, render, go, VIEWS, clash, clashText } from './ui.js?v=16';
+import * as store from '../js/store.js?v=17';
+import { fmtDay, fmtRange, addDays, today } from '../js/content.js?v=17';
+import { estimate, money, toMin } from '../js/plan.js?v=17';
+import { h, S, uid, nights, plural, when, STATUS, housesText, modal, ask, run, toast, btn, input, choice, check, csv, copy, head, render, go, VIEWS, clash, clashText } from './ui.js?v=17';
 
 export const FILTERS = {
   open: ['Pending', (q) => q.status === 'new' || q.status === 'replied'],
@@ -113,15 +113,18 @@ function quoteBox(q, save) {
   h('div', { class: 'row' }, btn('Change the cost', () => editQuote(q)),
     q.paid ? btn('Undo the payment mark', () => save({ paid: '', log: 'Payment mark removed' })) : btn('Mark as paid', () => save({ paid: new Date().toISOString(), log: 'Marked as paid' }))));
 }
+/** Lo que eligió el huésped, sin contar las comidas incluidas. */
+const chosen = (q) => (q.items || []).filter((i) => !i.id.startsWith('meal:'));
 async function editQuote(q) {
   const rates = S.settings.rates || {}, est = typeOf(q) === 'stay' ? estimate({ ...q, items: q.items || [], houses: q.houses || [] }, rates) : null, ev = S.events.find((e) => e.id === q.event);
   // Los conceptos se proponen en el idioma del huésped: es quien los va a leer.
   const es = q.lang === 'es', item = (i) => (es && i.name.es) || i.name.en, n = q.arrival ? nights(q.arrival, q.departure) : 0;
   const place = es ? `${q.houses?.length ? `Edificio ${q.houses.map((k) => ({ fuego: 'Aire', tierra: 'Tierra', agua: 'Agua' })[k]).join(' + ')}` : 'Todo el santuario'}, ${plural(n, 'noche')}` : `${housesText(q.houses)}, ${plural(n, 'night')}`;
   const nameOf = (l) => (l.key === 'stay' ? place : item(q.items.find((i) => i.id === l.key)));
+  const food = q.items?.length > chosen(q).length ? [{ text: es ? 'Desayuno, almuerzo y cena' : 'Breakfast, lunch and dinner', amount: 0 }] : [];
   const d = structuredClone(q.quote) || { currency: rates.currency || ev?.currency || 'USD', deposit: 0, note: '', pay: '',
-    lines: est ? [...est.lines.map((l) => ({ text: nameOf(l), amount: l.total })), ...q.items.filter((i) => !est.lines.some((l) => l.key === i.id)).map((i) => ({ text: item(i), amount: 0 }))]
-      : ev?.price ? [{ text: (es && ev.title.es) || ev.title.en, amount: ev.price * q.guests }] : [{ text: place, amount: 0 }, ...(q.items || []).map((i) => ({ text: item(i), amount: 0 }))] };
+    lines: est ? [...est.lines.map((l) => ({ text: nameOf(l), amount: l.total })), ...food, ...chosen(q).filter((i) => !est.lines.some((l) => l.key === i.id)).map((i) => ({ text: item(i), amount: 0 }))]
+      : ev?.price ? [{ text: (es && ev.title.es) || ev.title.en, amount: ev.price * q.guests }] : [{ text: place, amount: 0 }, ...food, ...chosen(q).map((i) => ({ text: item(i), amount: 0 }))] };
   let tell = true;
   const result = await modal((close) => {
     const lines = h('div', { class: 'lines' }), total = h('p', { class: 'lines__total' }), msg = h('p', { class: 'msg', role: 'alert' });
@@ -172,6 +175,6 @@ async function remove(q) {
   render();
 }
 const exportAll = () => csv(`nikan-ka-inquiries-${today()}.csv`, [['Code', 'Received', 'Type', 'Status', 'Name', 'Email', 'Phone', 'Language', 'Arrival', 'Departure', 'Guests', 'Kind', 'Houses', 'Experiences', 'Message', 'Cost', 'Currency', 'Paid', 'Note'],
-  ...S.inquiries.map((q) => [q.code, q.at, TYPE[typeOf(q)], statusName(q), q.name, q.email, q.phone, q.lang, q.arrival, q.departure, q.guests, q.kind, typeOf(q) === 'stay' ? housesText(q.houses) : '', (q.items || []).map((i) => i.name.en).join('; '), q.message, q.quote?.total, q.quote?.currency, q.paid, q.note])]);
+  ...S.inquiries.map((q) => [q.code, q.at, TYPE[typeOf(q)], statusName(q), q.name, q.email, q.phone, q.lang, q.arrival, q.departure, q.guests, q.kind, typeOf(q) === 'stay' ? housesText(q.houses) : '', chosen(q).map((i) => i.name.en).join('; '), q.message, q.quote?.total, q.quote?.currency, q.paid, q.note])]);
 
 VIEWS.inquiries = viewInquiries;

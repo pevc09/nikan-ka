@@ -1,9 +1,9 @@
 // La estancia que el visitante va armando mientras recorre la página: fechas, casas y experiencias.
 // Vive en su navegador, viaja con la solicitud y se puede compartir en un enlace.
-import { addDays, overlaps } from './content.js?v=16';
+import { addDays, overlaps } from './content.js?v=17';
 
 const KEY = 'nk-plan';
-const FRESH = { arrival: '', departure: '', guests: 2, kind: 'Spiritual retreat', flexible: false, houses: [], items: [], event: '' };
+const FRESH = { arrival: '', departure: '', guests: 2, kind: 'Spiritual retreat', flexible: false, houses: [], items: [], event: '', meals: true };
 /**
  * Los tres edificios y cuántas habitaciones tiene cada uno (dos huéspedes por habitación).
  * El edificio Aire se llamaba Fuego: conserva el id «fuego» para que valgan las solicitudes, fechas y tarifas ya guardadas.
@@ -12,6 +12,13 @@ const FRESH = { arrival: '', departure: '', guests: 2, kind: 'Spiritual retreat'
 export const HOUSES = [{ id: 'fuego', el: 'air', rooms: 2 }, { id: 'tierra', el: 'earth', rooms: 2 }, { id: 'agua', el: 'water', rooms: 4 }];
 export const capacity = (houses) => HOUSES.filter((h) => !houses.length || houses.includes(h.id)).reduce((n, h) => n + h.rooms * 2, 0);
 export const MAX_PER_DAY = 6;
+/** Las comidas incluidas en la estancia: salen solas en el itinerario, salvo que el grupo prefiera organizar las suyas. */
+export const MEALS = [
+  { id: 'meal:breakfast', at: '09:00', en: 'Breakfast', es: 'Desayuno', img: 'assets/img/dining-table.webp' },
+  { id: 'meal:lunch', at: '14:00', en: 'Lunch', es: 'Almuerzo', img: 'assets/img/chef-plating.webp' },
+  { id: 'meal:dinner', at: '20:00', en: 'Dinner', es: 'Cena', img: 'assets/img/dining-long.webp' },
+];
+export const isMeal = (i) => i.id.startsWith('meal:');
 
 export const plan = { ...FRESH };
 const subs = new Set();
@@ -62,6 +69,20 @@ export function freeTime(items, day, best) {
   return toTime(want);
 }
 
+/** Las comidas de un día, sin encimarse con las experiencias. Al llegar (por la tarde) toca la cena; al salir, el desayuno. */
+export function mealsOf(day, p = plan) {
+  if (!p.meals) return [];
+  const days = daysOf(p), busy = p.items.filter((i) => i.day === day).map((i) => toMin(i.at));
+  const table = p.items.some((i) => i.day === day && i.id === 'spaces:o4'); // la cena en el comedor ya es la cena de ese día
+  const list = (days === 1 ? MEALS : day === 0 ? MEALS.slice(2) : day === days - 1 ? MEALS.slice(0, 1) : MEALS).filter((m) => !(table && m.id === 'meal:dinner'));
+  return list.map((m) => {
+    const want = toMin(m.at), near = [0, 30, -30, 60, -60, 90, -90].map((d) => want + d);
+    const gap = (at) => Math.min(999, ...busy.map((b) => Math.abs(b - at)));
+    const at = near.find((x) => gap(x) >= 60) ?? near.reduce((a, b) => (gap(b) > gap(a) ? b : a));
+    return { ...m, day, at: toTime(at) };
+  });
+}
+
 // ───────── disponibilidad por casa ─────────
 /** Una fecha ocupada sin casas aparta el santuario entero. */
 const hits = (b, houses) => !b.houses?.length || !houses.length || b.houses.some((h) => houses.includes(h));
@@ -85,6 +106,7 @@ export function estimate(p, rates) {
   lines.push({ key: 'stay', qty: nights, unit: night, total: night * nights });
   let open = 0; // experiencias sin precio publicado: se cotizan aparte
   for (const it of p.items) {
+    if (isMeal(it)) continue; // ya van en la estancia
     const x = rates.extras?.[it.id];
     if (!x || !+x.price) { open++; continue; }
     const qty = x.per === 'group' ? 1 : p.guests;
@@ -98,8 +120,8 @@ export const money = (n, currency = 'USD', locale = 'en-US') => new Intl.NumberF
 const b64 = { enc: (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), dec: (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))) };
 /** El enlace lleva solo la estancia, nunca nombre ni correo. */
 export function planLink() {
-  const { arrival, departure, guests, kind, houses, items } = plan;
-  return `${location.origin}${location.pathname}#plan=${b64.enc(JSON.stringify([arrival, departure, guests, kind, houses, items.map((i) => [i.id, i.day, i.at])]))}`;
+  const { arrival, departure, guests, kind, houses, items, meals } = plan;
+  return `${location.origin}${location.pathname}#plan=${b64.enc(JSON.stringify([arrival, departure, guests, kind, houses, items.map((i) => [i.id, i.day, i.at]), meals ? 1 : 0]))}`;
 }
 const isDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(+new Date(s));
 /** Deja pasar solo lo que tiene la forma esperada: el enlace o lo guardado pueden venir de cualquier sitio. */
@@ -107,7 +129,7 @@ function clean(p) {
   const dates = isDay(p.arrival) && isDay(p.departure) && p.departure > p.arrival;
   return {
     arrival: dates ? p.arrival : '', departure: dates ? p.departure : '', guests: Math.min(capacity([]), Math.max(1, Math.round(+p.guests) || 2)),
-    kind: String(p.kind || FRESH.kind).slice(0, 80), flexible: !!p.flexible, event: String(p.event || '').slice(0, 24),
+    kind: String(p.kind || FRESH.kind).slice(0, 80), flexible: !!p.flexible, meals: p.meals !== false && p.meals !== 0, event: String(p.event || '').slice(0, 24),
     houses: HOUSES.map((h) => h.id).filter((id) => Array.isArray(p.houses) && p.houses.includes(id)),
     items: (Array.isArray(p.items) ? p.items : []).filter((i) => i && /^[a-z]+:\w{1,20}$/.test(i.id)).slice(0, 40).map((i) => ({ id: i.id, day: Math.min(14, Math.max(0, i.day | 0)), at: /^\d{2}:\d{2}$/.test(i.at) ? i.at : '10:00' })),
   };
@@ -117,7 +139,7 @@ export function restorePlan(today, known) {
   let saved = null, shared = false;
   const m = /^#plan=([\w-]+)$/.exec(location.hash);
   if (m) {
-    try { const [arrival, departure, guests, kind, houses, items] = JSON.parse(b64.dec(m[1])); saved = { arrival, departure, guests, kind, houses, items: items.map(([id, day, at]) => ({ id, day, at })) }; shared = true; } catch { /* enlace cortado o alterado */ }
+    try { const [arrival, departure, guests, kind, houses, items, meals] = JSON.parse(b64.dec(m[1])); saved = { arrival, departure, guests, kind, houses, meals, items: items.map(([id, day, at]) => ({ id, day, at })) }; shared = true; } catch { /* enlace cortado o alterado */ }
   }
   if (!saved) try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* nada guardado */ }
   if (!saved || typeof saved !== 'object') return false;

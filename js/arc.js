@@ -1,8 +1,8 @@
 // «Tu día»: una panorámica con fotos reales del santuario, del amanecer a la noche. El sol (o la luna, con su fase
 // de esa noche) la recorre y cada experiencia se posa a su hora; al arrastrarla cambian la hora, la luz y el sonido.
-import { sun, moonAge, moonPath, moonName } from './astro.js?v=16';
-import { toMin, toTime } from './plan.js?v=16';
-import { el, t, lang } from './lang.js?v=16';
+import { sun, moonAge, moonPath, moonName } from './astro.js?v=17';
+import { toMin, toTime } from './plan.js?v=17';
+import { el, t, lang } from './lang.js?v=17';
 
 const START = 5 * 60, END = 24 * 60;
 /** Las fotos de la panorámica y la franja del día que cubre cada una (en % del ancho). */
@@ -48,18 +48,18 @@ export function dayArc({ day, items = [], onpick, onmove, label, sound, still = 
 
   // ───── experiencias ─────
   const heights = [], placed = [];
-  const lay = (list) => { // las que quedan muy juntas suben o bajan para no taparse
+  const lay = (all) => { const list = all.filter((it) => !it.meal); all.forEach((it, i) => { heights[i] = 0; }); // las que quedan muy juntas suben o bajan para no taparse
     placed.length = 0;
-    list.map((it, i) => [toMin(it.at), i]).sort((a, b) => a[0] - b[0]).forEach(([m, i]) => { const near = placed.filter((p) => m - p[0] < 105).map((p) => p[1]); const lane = [1, 0, 2].find((l) => !near.includes(l)) ?? 1; placed.push([m, lane]); heights[i] = lane; });
+    list.map((it) => [toMin(it.at), all.indexOf(it)]).sort((a, b) => a[0] - b[0]).forEach(([m, i]) => { const near = placed.filter((p) => m - p[0] < 105).map((p) => p[1]); const lane = [1, 0, 2].find((l) => !near.includes(l)) ?? 1; placed.push([m, lane]); heights[i] = lane; });
   };
   lay(items);
   const dots = items.map((it, i) => {
     const tag = el('time', { text: clock(toMin(it.at)) });
-    const b = el('button', { type: 'button', class: 'sky__item', style: `left:${x(toMin(it.at)).toFixed(2)}%;--lane:${heights[i]};--i:${i}`, 'aria-label': `${clock(toMin(it.at))}, ${it.name}${onmove ? t('. Use the arrow keys to change the time', '. Usa las flechas para cambiar la hora') : ''}` },
+    const b = el('button', { type: 'button', class: `sky__item${it.meal ? ' is-meal' : ''}`, style: `left:${x(toMin(it.at)).toFixed(2)}%;--lane:${heights[i]};--i:${i}`, 'aria-label': `${clock(toMin(it.at))}, ${it.name}${onmove ? t('. Use the arrow keys to change the time', '. Usa las flechas para cambiar la hora') : ''}` },
       el('span', { class: 'sky__pic' }, el('img', { src: it.img, alt: '', draggable: false })), el('span', { class: 'sky__name' }, tag, it.name));
     b.addEventListener('pointerenter', () => { if (!run) glide(toMin(b.__at || it.at)); });
     b.addEventListener('focus', () => { if (!run) glide(toMin(b.__at || it.at)); });
-    if (!onmove) return b;
+    if (!onmove || it.meal) return b;
     const put = (min) => { const m = Math.max(6 * 60, Math.min(22 * 60 + 30, Math.round(min / 15) * 15)); if (toTime(m) !== (b.__at || it.at)) sound?.knock(0.03); b.__at = toTime(m); b.style.left = `${x(m)}%`; tag.textContent = clock(m); shine(m); hear(m); };
     let grab = null;
     b.addEventListener('pointerdown', (e) => { if (e.button) return; grab = { x: e.clientX, y: e.clientY, m: toMin(b.__at || it.at), moved: false }; cancelAnimationFrame(anim); if (e.pointerType !== 'touch') b.setPointerCapture(e.pointerId); });
@@ -110,7 +110,7 @@ export function dayArc({ day, items = [], onpick, onmove, label, sound, still = 
     anim = requestAnimationFrame(step);
   }
   const playText = t('See my full day', 'Ver mi día completo');
-  const play = onmove && items.length > 1 && !reduce ? el('button', { type: 'button', class: 'btn sky__play', onclick: () => (run ? stop() : start()), text: playText }) : null;
+  const play = onmove && items.filter((i) => !i.meal).length > 1 && !reduce ? el('button', { type: 'button', class: 'btn sky__play', onclick: () => (run ? stop() : start()), text: playText }) : null;
   scene.append(hourTag);
   if (play) box.append(play);
   view.addEventListener('pointerdown', (e) => { if (run && !e.target.closest('.sky__play')) stop(); });

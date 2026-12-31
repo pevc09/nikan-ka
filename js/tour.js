@@ -1,19 +1,27 @@
 // Visor de 360 grados: una esfera con la foto por dentro. Se arrastra, se acerca con la rueda o dos dedos,
 // se mueve con las flechas del teclado y se pasa de una vista a otra por las puertas marcadas en la foto.
 // Sin WebGL, la foto completa se recorre de lado con el dedo.
-// También hace solo el recorrido completo: la cámara mira despacio y pasa de un lugar al siguiente con una disolvencia.
-import { el, t, lang } from './lang.js?v=16';
-import { TOURS } from './tours.js?v=16';
+// El visitante camina: en cada foto, un punto naranja marca por dónde seguir. Si queda fuera de la vista, una flecha
+// en el borde dice hacia dónde girar. Las otras puertas siguen abiertas, y el punto se acomoda a donde uno esté.
+import { el, t, lang } from './lang.js?v=17';
+import { TOURS } from './tours.js?v=17';
 
 const L = lang === 'es' ? 1 : 0;
-/** Paradas de cada recorrido: [lugar, vista]. «all» va por la mejor vista de cada área y una habitación por edificio. */
-const ROUTES = {
-  all: [['terrace', 1], ['xochipilli', 3], ['pool', 1], ['lounge', 3], ['kitchen', 3], ['tlaloc', 2], ['studio', 4], ['omecatl', 3], ['temazcal', 1], ['fire', 0]],
-  fuego: [['terrace', 1], ['xochipilli', 3], ['xochipilli', 1], ['xochipilli', 4], ['itztli', 2], ['itztli', 4], ['studio', 1]],
-  agua: [['tlaloc', 2], ['tlaloc', 4], ['tlaloc', 1], ['cipactli', 1], ['cipactli', 0], ['petecatl', 3], ['petecatl', 4], ['chimalma', 1], ['chimalma', 4]],
-  tierra: [['omecatl', 0], ['omecatl', 3], ['omecatl', 1], ['mayahuel', 3], ['mayahuel', 0], ['mayahuel', 1]],
+/** El santuario en el orden en que se camina. Cada edificio usa los lugares suyos, en este mismo orden. */
+const ALL = ['pool', 'kitchen', 'lounge', 'tlaloc', 'cipactli', 'chimalma', 'petecatl', 'fire', 'temazcal', 'terrace', 'studio', 'xochipilli', 'itztli', 'mayahuel', 'omecatl'];
+const ROUTES = { all: ALL, fuego: ['terrace', 'studio', 'xochipilli', 'itztli'], agua: ['tlaloc', 'cipactli', 'chimalma', 'petecatl'], tierra: ['mayahuel', 'omecatl'] };
+/** Vistas de cada lugar que marca el punto naranja (en orden) y por dónde se sale de la última: giro y altura de la puerta, la escalera o el sendero. */
+const WALK = {
+  pool: [[1, 0], -4, 0], kitchen: [[4, 3], -176, 6], lounge: [[3, 2], -139, -7], tlaloc: [[0, 2, 4], 138, -8], cipactli: [[0, 1], -20, -12],
+  chimalma: [[0, 1], -82, -9], petecatl: [[1, 3], -93, -7], fire: [[0, 1], -128, -14], temazcal: [[0, 1], 80, -5], terrace: [[2, 1], -161, -6],
+  studio: [[0, 2, 4], 9, -8], xochipilli: [[1, 2, 3, 4], 144, -7], itztli: [[2, 4], 37, -6], mayahuel: [[3, 2, 0], -126, -10], omecatl: [[0, 1, 3], 138, -9],
 };
-const STOP = 9; // segundos en cada parada
+/** Primer paso para ir de una vista a otra dentro del mismo lugar, por las puertas que hay. */
+function step(place, from, to) {
+  const { scenes } = TOURS[place], seen = new Set([from]), line = scenes[from].h.map(([n]) => [n, n]);
+  while (line.length) { const [n, first] = line.shift(); if (n === to) return first; if (seen.has(n)) continue; seen.add(n); scenes[n].h.forEach(([m]) => line.push([m, first])); }
+  return null;
+}
 /** Cómo suena cada lugar mientras se mira. */
 const AMB = { pool: { water: 0.5, birds: 0.35 }, fire: { fire: 0.4, crickets: 0.3, water: 0.2 }, kitchen: { sizzle: 0.25, birds: 0.15 }, lounge: { crickets: 0.25, wind: 0.15 }, temazcal: { wind: 0.3, crickets: 0.25, fire: 0.15 }, studio: { wind: 0.35, birds: 0.35 }, terrace: { birds: 0.4, wind: 0.25 }, tlaloc: { water: 0.35, birds: 0.2 }, cipactli: { water: 0.3, birds: 0.2 }, petecatl: { wind: 0.3, birds: 0.25 }, chimalma: { water: 0.25, birds: 0.25 } };
 const src = (place, i, small) => `assets/pano/${place}-${i + 1}${small ? '-s' : ''}.webp`;
@@ -24,22 +32,24 @@ const load = (url) => new Promise((ok, no) => { const im = new Image(); im.onloa
 export function createTour({ sound, reduce, onLeave }) {
   const dlg = document.querySelector('#tour');
   const canvas = el('canvas', { class: 'tour__gl' }), flat = el('div', { class: 'tour__flat', hidden: true }), doors = el('div', { class: 'tour__doors' });
-  const veil = el('div', { class: 'tour__veil' }), title = el('h2', { id: 'tour-title' }), sub = el('p', { class: 'tour__sub', 'aria-live': 'polite' }), strip = el('div', { class: 'tour__strip' });
-  // Recorrido automático: anterior, pausa, siguiente y una raya por parada.
+  const veil = el('div', { class: 'tour__veil' }), title = el('h2', { id: 'tour-title' }), sub = el('p', { class: 'tour__sub', 'aria-live': 'polite' });
+  // Una raya por lugar, regresar y saltar al lugar que sigue.
   const marks = el('div', { class: 'tour__marks', 'aria-hidden': 'true' });
-  const prevB = el('button', { type: 'button', class: 'tour__step', 'aria-label': t('Previous place', 'Lugar anterior'), text: '‹', onclick: () => stop(auto.i - 1) });
-  const nextB = el('button', { type: 'button', class: 'tour__step', 'aria-label': t('Next place', 'Lugar siguiente'), text: '›', onclick: () => stop(auto.i + 1) });
-  const playB = el('button', { type: 'button', class: 'btn btn--cream tour__play', onclick: () => (auto.on ? pause() : resume()) });
-  const ride = el('div', { class: 'tour__ride', hidden: true }, marks, el('div', { class: 'tour__keys' }, prevB, playB, nextB));
+  const backB = el('button', { type: 'button', class: 'tour__key', onclick: () => goBack(), text: t('‹ Back', '‹ Regresar') });
+  const skipB = el('button', { type: 'button', class: 'tour__key', onclick: () => skip() });
+  const ride = el('div', { class: 'tour__ride' }, marks, el('div', { class: 'tour__keys' }, backB, skipB));
+  // El punto que sigue y la flecha que lo señala cuando no se ve.
+  const nextTag = el('span'), dot = el('button', { type: 'button', class: 'door door--next', onclick: () => forward() }, el('i'), nextTag);
+  const turnTag = el('span'), turnB = el('button', { type: 'button', class: 'tour__turn', hidden: true, onclick: () => { touched(); face(next.y, level(next.p)); } }, el('i', { 'aria-hidden': 'true' }), turnTag);
   const leaveTo = () => dlg.close(); // el enlace lleva a #reserve; main.js se encarga del deslizamiento
   const book = el('a', { class: 'btn btn--solid tour__book', href: '#reserve', onclick: leaveTo, text: t('Reserve', 'Reservar') });
-  const end = el('div', { class: 'tour__end', hidden: true }, el('h2', { text: t('When are you coming?', '¿Cuándo vienes?') }), el('a', { class: 'btn btn--solid', href: '#reserve', onclick: leaveTo, text: t('Book your stay', 'Reserva tu estancia') }), el('button', { type: 'button', class: 'link', onclick: () => { end.hidden = true; stop(0); }, text: t('See the tour again', 'Ver el recorrido otra vez') }));
-  const hint = el('p', { class: 'tour__hint', text: t('Drag to look around', 'Arrastra para mirar alrededor') });
-  const stage = el('div', { class: 'tour__stage', tabIndex: 0, 'aria-label': t('360-degree view. Use the arrow keys to look around.', 'Vista de 360 grados. Usa las flechas para mirar alrededor.') }, canvas, flat, doors, veil);
-  dlg.replaceChildren(stage, el('button', { type: 'button', class: 'album__close', 'aria-label': t('Close', 'Cerrar'), text: '×', onclick: () => dlg.close() }), book, hint, el('div', { class: 'tour__info' }, title, sub, strip, ride), end);
+  const end = el('div', { class: 'tour__end', hidden: true }, el('h2', { text: t('When are you coming?', '¿Cuándo vienes?') }), el('a', { class: 'btn btn--solid', href: '#reserve', onclick: leaveTo, text: t('Book your stay', 'Reserva tu estancia') }), el('button', { type: 'button', class: 'link', onclick: () => { end.hidden = true; walk(route); }, text: t('Walk it again', 'Caminarlo otra vez') }));
+  const hint = el('p', { class: 'tour__hint', text: t('Drag to look around. The orange dot takes you on.', 'Arrastra para mirar. El punto naranja te lleva.') });
+  const stage = el('div', { class: 'tour__stage', tabIndex: 0, 'aria-label': t('360-degree view. Use the arrow keys to look around.', 'Vista de 360 grados. Usa las flechas para mirar alrededor.') }, canvas, flat, doors, turnB, veil);
+  dlg.replaceChildren(stage, el('button', { type: 'button', class: 'album__close', 'aria-label': t('Close', 'Cerrar'), text: '×', onclick: () => dlg.close() }), book, hint, el('div', { class: 'tour__info' }, title, sub, ride), end);
 
-  let place = '', at = 0, turn = 0, tilt = 0, fov = 72, vTurn = 0, vTilt = 0, idle = true, raf = 0, last = 0, gl = null, job = 0, opener = null, fade = 1;
-  let auto = null; // { route, i, t, on, from }
+  let place = '', at = 0, turn = 0, tilt = 0, fov = 72, vTurn = 0, vTilt = 0, raf = 0, last = 0, gl = null, job = 0, opener = null, fade = 1;
+  let route = [], stop = 0, reached = -1, next = null, past = [], aimAt = null, busy = false, fovTo = 0; // el camino, el lugar en que se va y lo que marca el punto
 
   async function boot() {
     if (gl) return gl;
@@ -55,7 +65,7 @@ export function createTour({ sound, reduce, onLeave }) {
       scene.add(old, ball);
       const max = renderer.capabilities.maxTextureSize;
       gl = { THREE, renderer, scene, camera, mat, old, oldMat, max, v: new THREE.Vector3() };
-    } catch (err) { console.warn('Sin WebGL: la vista de 360 se muestra plana.', err); gl = { flat: true }; canvas.hidden = true; flat.hidden = false; }
+    } catch (err) { console.warn('Sin WebGL: la vista de 360 se muestra plana.', err); gl = { flat: true }; canvas.hidden = true; flat.hidden = false; stage.classList.add('is-flat'); }
     return gl;
   }
   /** Punto de la esfera para un giro y una altura (en grados). */
@@ -81,113 +91,118 @@ export function createTour({ sound, reduce, onLeave }) {
     gl.mat.map?.dispose(); gl.mat.map = tex; gl.mat.color.set(0xffffff); gl.mat.needsUpdate = true;
   }
 
-  /** Entra en una vista. `from` es la vista de la que se viene: se sigue mirando hacia delante. */
-  async function enter(i, from = null) {
-    if (auto?.on) pause();
-    const scene = TOURS[place].scenes[i], mine = ++job, back = from != null && scene.h.find((h) => h[0] === from);
-    at = i;
-    const seen = gl && (gl.flat || gl.mat.map);
-    if (!seen) stage.classList.add('is-loading');
-    sub.textContent = scene.t[L];
-    [...strip.children].forEach((b, k) => { if (k === i) { b.setAttribute('aria-current', 'true'); b.scrollIntoView({ block: 'nearest', inline: 'center' }); } else b.removeAttribute('aria-current'); });
-    const small = await load(src(place, i, true)).catch(() => null);
+  // ───── el camino ─────
+  const wide = (f) => (Math.atan(Math.tan(rad(f) / 2) * (stage.clientWidth / stage.clientHeight)) * 180) / Math.PI; // mitad de lo que se ve de lado, en grados
+  /** Qué sigue desde aquí: otra vista de este lugar, el lugar siguiente o el final. */
+  function look() {
+    const [views, y, p] = WALK[place], ahead = views.slice(reached + 1), last = views[views.length - 1];
+    const hop = ahead.length ? step(place, at, ahead[0]) : at === last ? null : step(place, at, last);
+    if (hop != null) { const h = TOURS[place].scenes[at].h.find(([n]) => n === hop); return { place, to: hop, y: h[1], p: h[2], name: TOURS[place].scenes[hop].t[L] }; }
+    const then = route[stop + 1];
+    return { place: then || '', to: then ? WALK[then][0][0] : 0, y, p, name: then ? TOURS[then].t[L] : t('Finish the walk', 'Terminar el recorrido') };
+  }
+  function putDoors() {
+    next = look();
+    nextTag.textContent = next.name; dot.setAttribute('aria-label', next.place ? t(`Next: ${next.name}`, `Sigue: ${next.name}`) : next.name);
+    turnTag.textContent = next.name; turnB.setAttribute('aria-label', t(`Turn towards ${next.name}`, `Girar hacia ${next.name}`));
+    const others = gl.flat ? [] : TOURS[place].scenes[at].h.filter(([to, y]) => !(next.place === place && next.to === to) && Math.abs(wrap(y - next.y)) > 16);
+    doors.replaceChildren(...others.map(([to, y, p]) => Object.assign(el('button', { type: 'button', class: 'door', onclick: () => go(place, to) }, el('i'), el('span', { text: TOURS[place].scenes[to].t[L] })), { __at: [y, p] })), Object.assign(dot, { __at: [next.y, next.p] }));
+    const then = route[stop + 1];
+    skipB.hidden = !then || next.place === then; if (then) skipB.textContent = t(`Skip to ${TOURS[then].t[0]}`, `Saltar a ${TOURS[then].t[1]}`);
+    backB.disabled = !past.length;
+    const views = WALK[place][0];
+    [...marks.children].forEach((m, n) => m.style.setProperty('--k', n < stop ? 1 : n > stop ? 0 : (Math.max(0, reached) + 1) / views.length));
+    if (next.place) { load(src(next.place, next.to, true)).catch(() => {}); load(src(next.place, next.to)).catch(() => {}); }
+  }
+  /** Pasa a otra vista: la cámara avanza hacia la puerta y la foto nueva aparece encima. */
+  async function go(name, i, { back = false } = {}) {
+    if (busy && gl) return;
+    const mine = ++job, from = place, was = at, fresh = !gl || !(gl.flat || gl.mat.map);
+    if (!fresh && !back) past.push([place, at, stop, reached]);
+    busy = true;
+    sound.knock(0.1);
+    const pics = [load(src(name, i, true)).catch(() => null), load(src(name, i)).catch(() => null)];
+    if (fresh) stage.classList.add('is-loading');
+    else if (!reduce && !gl.flat && !back) { // un paso hacia donde se va
+      const h = name === from ? TOURS[from].scenes[was].h.find(([n]) => n === i)?.slice(1) : next && next.place === name && [next.y, next.p];
+      if (h) await face(h[0], Math.max(-12, Math.min(10, h[1])), fov * 0.62, 620);
+    }
+    // si la foto grande tarda, entra primero la pequeña
+    const big = await Promise.race([pics[1], new Promise((ok) => { setTimeout(ok, 700); })]), small = big || await pics[0], pic = small || await pics[1];
     if (mine !== job || !dlg.open) return;
-    const to = scene.y ?? (back ? wrap(back[1] + 180) : 0);
-    hold(to);
-    if (small) paint(small);
-    turn = scene.y ?? (back ? wrap(back[1] + 180) : 0); tilt = -4; vTurn = vTilt = 0; fov = innerWidth < innerHeight ? 82 : 72;
-    putDoors(i); doors.hidden = false;
-    stage.classList.remove('is-loading');
-    stage.classList.add('is-soft');
-    try { const big = await load(src(place, i)); if (mine === job && dlg.open) paint(big); } catch { sub.textContent = t('This view could not be loaded. Check your connection.', 'No se pudo cargar esta vista. Revisa tu conexión.'); }
-    if (mine === job) stage.classList.remove('is-soft');
+    busy = false;
+    if (!pic) { stage.classList.remove('is-loading'); if (!back && !fresh) [, , stop] = past.pop(); sub.textContent = t('This view could not be loaded. Check your connection.', 'No se pudo cargar esta vista. Revisa tu conexión.'); fovTo = open0(); if (!fresh) putDoors(); return; }
+    if (name !== from || fresh) { if (!back) reached = -1; sound.scene(AMB[name] || { birds: 0.25, wind: 0.2 }); if (!fresh) sound.bowl(146.83 * [1, 1.25, 1.5, 2][stop % 4], 0.16); }
+    place = name; at = i; reached = Math.max(reached, WALK[name][0].indexOf(i));
+    const scene = TOURS[name].scenes[i], door = name === from && !fresh && scene.h.find(([n]) => n === was);
+    next = look();
+    // se entra mirando lo mejor de la foto, un poco hacia donde sigue el camino
+    let to = scene.y ?? (door ? wrap(door[1] + 180) : 0); const off = wrap(next.y - to), half = wide(open0());
+    if (Math.abs(off) > half * 0.8) to = wrap(to + Math.sign(off) * Math.min(Math.abs(off) - half * 0.6, half * 0.6));
+    hold(to); paint(pic);
+    turn = to; tilt = level(next.p); vTurn = vTilt = 0; aimAt = null; if (fresh || reduce) fov = open0(); else fovTo = open0();
+    title.textContent = TOURS[name].t[L]; sub.textContent = scene.t[L];
+    stage.classList.remove('is-loading'); stage.classList.toggle('is-soft', !big);
+    putDoors();
+    if (!big) { const im = await pics[1]; if (mine !== job || !dlg.open) return; if (im) paint(im); stage.classList.remove('is-soft'); }
   }
-
-  // ───── recorrido automático ─────
-  const names = () => { const [p, i] = auto.route[auto.i]; place = p; at = i; title.textContent = TOURS[p].t[L]; sub.textContent = TOURS[p].scenes[i].t[L]; };
-  const paintKeys = () => {
-    playB.textContent = auto.on ? t('Pause', 'Pausa') : t('Continue the tour', 'Continuar el recorrido');
-    playB.hidden = reduce;
-    ride.classList.toggle('is-on', auto.on);
-    strip.hidden = auto.on || !auto.free || TOURS[place].scenes.length < 2;
-    doors.hidden = auto.on;
-  };
-  function fillStrip(name) { strip.replaceChildren(...TOURS[name].scenes.map((s, i) => el('button', { type: 'button', 'aria-label': s.t[L], title: s.t[L], onclick: () => { sound.knock(0.08); enter(i); } }, el('img', { src: src(name, i, true), alt: '', loading: 'lazy' })))); }
-  /** Se detiene donde está: a partir de ahí se mira con la mano. */
-  function pause() {
-    if (!auto?.on) return;
-    auto.on = false; auto.free = true; idle = false; vTurn = vTilt = 0;
-    fillStrip(place); [...strip.children][at]?.setAttribute('aria-current', 'true');
-    putDoors(at); paintKeys();
+  const level = (p) => (p > 15 ? p * 0.55 : -4); // si el punto está arriba de una escalera, se mira un poco hacia allá
+  const open0 = () => (innerWidth < innerHeight ? 84 : 74);
+  function forward() {
+    if (busy) return;
+    hint.classList.add('is-off');
+    if (!next.place) return finish();
+    if (next.place !== place) stop++;
+    go(next.place, next.to);
   }
-  function resume() {
-    const [p, i] = auto.route[auto.i];
-    if (place !== p || at !== i) return stop(auto.i); // se fue por una puerta: vuelve a la parada
-    auto.on = !reduce; auto.free = false; auto.y0 = turn; auto.t = Math.min(auto.t, STOP - 4); auto.a = auto.t; tilt0 = tilt; paintKeys();
+  function skip() { if (busy) return; next = { place: '' }; stop++; go(route[stop], WALK[route[stop]][0][0]); }
+  function goBack() { if (busy || !past.length) return; const [p, i, s, r] = past.pop(); stop = s; go(p, i, { back: true }).then(() => { if (place === p && at === i) { reached = r; putDoors(); } }); }
+  function finish() { [...marks.children].forEach((m) => m.style.setProperty('--k', 1)); end.hidden = false; end.querySelector('a').focus({ preventScroll: true }); sound.bowl(146.83, 0.4); sound.bowl(220, 0.25, 0.3); }
+  /** Gira la cámara hasta un punto; con `zoom`, además avanza. */
+  function face(y, p, zoom = 0, ms = 750) {
+    if (reduce || gl.flat) { turn = y; tilt = p; return Promise.resolve(); }
+    vTurn = vTilt = 0;
+    return new Promise((ok) => { aimAt = { y0: turn, dy: wrap(y - turn), p0: tilt, dp: p - tilt, f0: fov, df: zoom ? zoom - fov : 0, k: 0, ms: Math.max(ms, Math.abs(wrap(y - turn)) * 7), ok }; });
   }
-  let tilt0 = -4;
-  /** Va a una parada. La siguiente ya se está descargando. */
-  async function stop(i) {
-    if (i >= auto.route.length) return finish();
-    auto.i = Math.max(0, i); auto.on = false; auto.free = false; end.hidden = true;
-    const mine = ++job, [p, k] = auto.route[auto.i], scene = TOURS[p].scenes[k];
-    prevB.disabled = auto.i === 0;
-    const pics = Promise.all([load(src(p, k, true)).catch(() => null), load(src(p, k)).catch(() => null)]);
-    if (!gl || !(gl.flat || gl.mat.map)) stage.classList.add('is-loading');
-    const [small, big] = await pics;
-    if (mine !== job || !dlg.open) return;
-    if (!small && !big) { sub.textContent = t('This view could not be loaded. Check your connection.', 'No se pudo cargar esta vista. Revisa tu conexión.'); return; }
-    const to = (scene.y ?? 0) - (reduce ? 0 : 26);
-    hold(to); paint(big || small);
-    turn = to; tilt = tilt0 = -4; vTurn = vTilt = 0; fov = innerWidth < innerHeight ? 84 : 74;
-    stage.classList.remove('is-loading', 'is-soft'); names(); putDoors(k);
-    Object.assign(auto, { t: 0, a: 0, y0: to, on: !reduce }); idle = false;
-    if (reduce) { auto.free = false; doors.hidden = false; }
-    paintKeys(); sound.scene(AMB[p] || { birds: 0.25, wind: 0.2 }); if (auto.i) sound.bowl(146.83 * [1, 1.25, 1.5, 2][auto.i % 4], 0.16);
-    [...marks.children].forEach((m, n) => m.style.setProperty('--k', n < auto.i ? 1 : 0));
-    const n = auto.route[auto.i + 1]; if (n) { load(src(n[0], n[1], true)).catch(() => {}); load(src(...n)).catch(() => {}); }
-  }
-  function finish() { auto.on = false; [...marks.children].forEach((m) => m.style.setProperty('--k', 1)); end.hidden = false; paintKeys(); $first(end)?.focus({ preventScroll: true }); sound.bowl(146.83, 0.4); sound.bowl(220, 0.25, 0.3); }
-  const $first = (n) => n.querySelector('a');
-  function putDoors(i) {
-    doors.replaceChildren(...(gl.flat ? [] : TOURS[place].scenes[i].h).map(([to]) => el('button', { type: 'button', class: 'door', onclick: () => { sound.knock(0.12); if (auto && !auto.free) { auto.free = true; fillStrip(place); } enter(to, i); if (auto) paintKeys(); } }, el('i'), el('span', { text: TOURS[place].scenes[to].t[L] }))));
+  function walk(list) {
+    route = list; stop = 0; reached = -1; past = []; busy = false; next = null;
+    marks.replaceChildren(...route.map(() => el('i')));
+    return go(route[0], WALK[route[0]][0][0]);
   }
 
   function frame(ms) {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (ms - last) / 1000); last = ms;
-    if (auto?.on) {
-      auto.t += dt;
-      const k = Math.min(1, (auto.t - auto.a) / (STOP - auto.a)), e = k < 0.12 ? (k * k) / 0.24 : k - 0.06; // arranca suave y sigue parejo
-      turn = auto.y0 + 55 * ((STOP - auto.a) / STOP) * e; tilt = tilt0 + (-4 - tilt0) * Math.min(1, k * 3);
-      marks.children[auto.i]?.style.setProperty('--k', Math.min(1, auto.t / STOP).toFixed(3));
-      if (gl.flat) { const im = flat.firstChild; if (im) flat.scrollLeft = (im.offsetWidth - flat.clientWidth) * (0.25 + 0.5 * k); }
-      if (auto.t >= STOP) stop(auto.i + 1);
-    } else if (idle && !reduce) turn += 2.2 * dt; // gira despacio hasta que alguien lo toca
-    else { turn += vTurn * dt; tilt += vTilt * dt; const k = Math.exp(-4.5 * dt); vTurn *= k; vTilt *= k; }
+    if (aimAt) {
+      const a = aimAt; a.k = Math.min(1, a.k + (dt * 1000) / a.ms);
+      const e = a.k * a.k * (3 - 2 * a.k), z = a.k ** 3;
+      turn = a.y0 + a.dy * e; tilt = a.p0 + a.dp * e; fov = a.f0 + a.df * z;
+      if (a.k >= 1) { aimAt = null; a.ok(); }
+    } else { turn += vTurn * dt; tilt += vTilt * dt; const k = Math.exp(-4.5 * dt); vTurn *= k; vTilt *= k; }
+    if (fovTo && !aimAt) { fov += (fovTo - fov) * (1 - Math.exp(-4 * dt)); if (Math.abs(fovTo - fov) < 0.1) fovTo = 0; }
     tilt = Math.max(-78, Math.min(78, tilt));
     if (gl.flat) return;
-    if (fade < 1) { fade = Math.min(1, fade + dt / (auto ? 1.5 : 0.7)); gl.mat.opacity = fade * fade * (3 - 2 * fade); }
+    if (fade < 1) { fade = Math.min(1, fade + dt / 0.8); gl.mat.opacity = fade * fade * (3 - 2 * fade); }
     else if (gl.old.visible) { gl.mat.opacity = 1; gl.old.visible = false; gl.oldMat.map?.dispose(); gl.oldMat.map = null; }
     const { camera } = gl;
     camera.fov = fov; camera.updateProjectionMatrix();
     camera.lookAt(aim(turn, tilt)); camera.updateMatrixWorld();
     gl.renderer.render(gl.scene, camera);
     const w = stage.clientWidth, h = stage.clientHeight;
-    [...doors.children].forEach((b, k) => {
-      const [, y, p] = TOURS[place].scenes[at].h[k] || [0, 0, 0];
-      const front = Math.cos(rad(wrap(y - turn))) > 0.15, v = aim(y, p).project(camera), on = front && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15;
+    [...doors.children].forEach((b) => {
+      const [y, p] = b.__at, front = Math.cos(rad(wrap(y - turn))) > 0.15, v = aim(y, p).project(camera), on = front && Math.abs(v.x) < (b === dot ? 0.93 : 1.15) && Math.abs(v.y) < (b === dot ? 0.86 : 1.15);
       b.style.visibility = on ? 'visible' : 'hidden';
-      if (on) b.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px) translate(-50%, -50%)`;
+      if (on) b.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px) translate(-50%, -1.6rem)`;
+      if (b === dot) { const off = !on && !busy && !aimAt; if (turnB.hidden === off) turnB.hidden = !off; turnB.classList.toggle('is-left', wrap(y - turn) < 0); }
     });
   }
 
   // ───── mirar alrededor ─────
   const fingers = new Map();
   let pinch = 0;
-  const touched = () => { idle = false; hint.classList.add('is-off'); if (auto?.on) pause(); };
+  const touched = () => { hint.classList.add('is-off'); if (aimAt && !busy) aimAt = null; };
   stage.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.door')) return;
+    if (e.target.closest('.door, .tour__turn')) return;
     if (gl?.flat) return touched();
     fingers.set(e.pointerId, [e.clientX, e.clientY]); try { stage.setPointerCapture(e.pointerId); } catch { /* el puntero ya se fue */ }
     touched(); vTurn = vTilt = 0; pinch = 0; stage.classList.add('is-held');
@@ -199,7 +214,7 @@ export function createTour({ sound, reduce, onLeave }) {
     fingers.set(e.pointerId, [e.clientX, e.clientY]);
     if (fingers.size === 2) {
       const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      if (pinch) fov = Math.max(35, Math.min(95, fov * (pinch / d)));
+      fovTo = 0; if (pinch) fov = Math.max(35, Math.min(95, fov * (pinch / d)));
       pinch = d;
       return;
     }
@@ -210,21 +225,21 @@ export function createTour({ sound, reduce, onLeave }) {
   const lift = (e) => { fingers.delete(e.pointerId); pinch = 0; if (!fingers.size) stage.classList.remove('is-held'); };
   stage.addEventListener('pointerup', lift);
   stage.addEventListener('pointercancel', lift);
-  stage.addEventListener('wheel', (e) => { if (gl?.flat) return; e.preventDefault(); touched(); fov = Math.max(35, Math.min(95, fov + e.deltaY * 0.04)); }, { passive: false });
+  stage.addEventListener('wheel', (e) => { if (gl?.flat) return; e.preventDefault(); touched(); fovTo = 0; fov = Math.max(35, Math.min(95, fov + e.deltaY * 0.04)); }, { passive: false });
   dlg.addEventListener('keydown', (e) => {
     const go = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, 45], ArrowDown: [0, -45] }[e.key];
     if (!go || gl?.flat) return;
     e.preventDefault(); touched(); vTurn = go[0]; vTilt = go[1];
   });
   addEventListener('resize', size);
-  const run = () => { if (!raf && gl && (!gl.flat || auto) && dlg.open && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  const run = () => { if (!raf && gl && !gl.flat && dlg.open && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } };
   const rest = () => { cancelAnimationFrame(raf); raf = 0; };
   document.addEventListener('visibilitychange', () => (document.hidden ? rest() : run()));
 
   dlg.addEventListener('close', () => {
     rest(); job++;
     document.body.classList.remove('is-locked');
-    auto = null; ride.hidden = true; end.hidden = true;
+    aimAt = null; busy = false; end.hidden = true; turnB.hidden = true;
     if (gl && !gl.flat) { gl.oldMat.map?.dispose(); gl.oldMat.map = null; gl.old.visible = false; gl.mat.opacity = 1; fade = 1; gl.mat.map?.dispose(); gl.mat.map = null; gl.mat.color.set(0); gl.mat.needsUpdate = true; }
     flat.replaceChildren(); doors.replaceChildren();
     onLeave?.(); opener?.focus({ preventScroll: true });
@@ -237,28 +252,21 @@ export function createTour({ sound, reduce, onLeave }) {
     size(); run();
     return true;
   }
+  async function begin(list, scene = null) {
+    opener = document.activeElement; end.hidden = true; hint.classList.remove('is-off');
+    title.textContent = TOURS[list[0]].t[L]; sub.textContent = ''; skipB.hidden = true; doors.replaceChildren();
+    place = list[0]; at = -1;
+    if (!(await show())) return;
+    if (scene == null) return walk(list);
+    route = list; stop = 0; reached = -1; past = []; busy = false; marks.replaceChildren(...route.map(() => el('i')));
+    await go(list[0], scene);
+  }
   return {
-    async open(name, scene = null) {
-      auto = null; ride.hidden = true; end.hidden = true; doors.hidden = false;
-      place = name; idle = true; opener = document.activeElement;
-      title.textContent = TOURS[name].t[L];
-      hint.classList.remove('is-off');
-      strip.hidden = TOURS[name].scenes.length < 2;
-      fillStrip(name);
-      sound.scene(AMB[name] || { birds: 0.25, wind: 0.2 });
-      if (await show()) await enter(scene ?? TOURS[name].first);
-    },
-    /** Recorrido automático: 'all' o el id de un edificio. */
-    async play(name = 'all') {
-      opener = document.activeElement;
-      auto = { route: ROUTES[name] || ROUTES.all, i: 0, t: 0, a: 0, y0: 0, on: false, free: false };
-      ride.hidden = false; strip.hidden = true; end.hidden = true; hint.classList.remove('is-off'); idle = false;
-      marks.replaceChildren(...auto.route.map(() => el('i')));
-      [place, at] = auto.route[0]; title.textContent = TOURS[place].t[L]; sub.textContent = ''; paintKeys();
-      if (await show()) await stop(0);
-    },
+    /** Desde un lugar del plano: se entra ahí y el camino sigue por los demás, hasta dar la vuelta completa. */
+    open(name, scene = null) { const i = ALL.indexOf(name); return begin([...ALL.slice(i), ...ALL.slice(0, i)], scene); },
+    /** Recorrido desde el principio: 'all' o el id de un edificio. */
+    play(name = 'all') { return begin(ROUTES[name] || ALL); },
     /** Para las pruebas: qué se está viendo. */
-    state: () => ({ place, at, turn, tilt, fov, flat: !!gl?.flat, doors: doors.children.length, auto: auto && { i: auto.i, on: auto.on, t: auto.t, n: auto.route.length, free: auto.free }, end: !end.hidden, fade }),
-    skip: (s) => { if (auto) auto.t += s; }, // solo para las pruebas
+    state: () => ({ place, at, turn, tilt, fov, flat: !!gl?.flat, doors: doors.children.length, next, stop, reached, n: route.length, busy, past: past.length, end: !end.hidden, fade, arrow: !turnB.hidden }),
   };
 }

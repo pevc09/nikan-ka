@@ -1,10 +1,10 @@
 // «Diseña tu estancia»: lo que se elige en la página se vuelve un día completo, y ese día, una solicitud.
-import { el, t, lang, locale } from './lang.js?v=16';
-import { monthGrid, fmtDay, fmtRange, today as todayISO } from './content.js?v=16';
-import { sendInquiry } from './store.js?v=16';
-import { moonEvent } from './astro.js?v=16';
-import { dayArc, clock } from './arc.js?v=16';
-import { plan, onPlan, setPlan, clearPlan, restorePlan, planLink, nightsOf, daysOf, dayDate, arrange, freeTime, toMin, HOUSES, capacity, MAX_PER_DAY, clashOf, freeHouses, nightState, estimate, money } from './plan.js?v=16';
+import { el, t, lang, locale } from './lang.js?v=17';
+import { monthGrid, fmtDay, fmtRange, today as todayISO } from './content.js?v=17';
+import { sendInquiry } from './store.js?v=17';
+import { moonEvent } from './astro.js?v=17';
+import { dayArc, clock } from './arc.js?v=17';
+import { plan, onPlan, setPlan, clearPlan, restorePlan, planLink, nightsOf, daysOf, dayDate, arrange, freeTime, toMin, HOUSES, capacity, MAX_PER_DAY, clashOf, freeHouses, nightState, estimate, money, mealsOf, isMeal } from './plan.js?v=17';
 
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
@@ -189,16 +189,22 @@ export function initPlanner({ site, sound, reduce, again }) {
   // ───────── 3 · tu día ─────────
   const dayTabs = el('div', { class: 'days', role: 'group', 'aria-label': t('Days', 'Días') }), arcBox = el('div', { class: 'arc__box' }), rows = el('ul', { class: 'hours' }), shelf = el('div', { class: 'shelf' });
   const shelfTitle = el('p', { class: 'stay__hint' });
-  panels[2].append(dayTabs, arcBox, rows, el('div', { class: 'stay__tools' },
+  const mealBox = el('input', { type: 'checkbox', onchange: (e) => { setPlan({ meals: e.target.checked }); sound.knock(0.05); } });
+  const mealCheck = el('label', { class: 'stay__check hours__meals' }, mealBox, t('Include breakfast, lunch and dinner', 'Incluir desayuno, almuerzo y cena'));
+  panels[2].append(dayTabs, arcBox, rows, mealCheck, el('div', { class: 'stay__tools' },
     el('button', { type: 'button', class: 'btn', onclick: () => idea(plan.kind), text: t('Suggest a stay', 'Sugerir una estancia') }),
     el('button', { type: 'button', class: 'btn', onclick: async (e) => share(e.currentTarget), text: t('Share with my group', 'Compartir con mi grupo') }),
     el('button', { type: 'button', class: 'btn', onclick: () => { setPlan({ items: [] }); openDay = 0; drawDay(); }, text: t('Start over', 'Empezar de nuevo') })),
   shelfTitle, shelf);
+  /** Todo lo de un día, en orden: lo que se eligió y las comidas incluidas. */
+  const dayPlan = (d) => [...plan.items.filter((i) => i.day === d && catalog.has(i.id)).map((i) => ({ ...i, name: catalog.get(i.id).name, img: catalog.get(i.id).img })),
+    ...mealsOf(d).map((m) => ({ id: m.id, day: d, at: m.at, name: t(m.en, m.es), img: m.img, meal: true }))].sort((a, b) => toMin(a.at) - toMin(b.at));
   let drawn = '', touched = false;
   function drawDay() {
     const days = daysOf();
     openDay = Math.min(openDay, days - 1);
-    const mine = plan.items.filter((i) => i.day === openDay && catalog.has(i.id)).sort((a, b) => toMin(a.at) - toMin(b.at));
+    const mine = dayPlan(openDay);
+    mealBox.checked = plan.meals;
     dayTabs.hidden = days < 2;
     dayTabs.replaceChildren(...Array.from({ length: days }, (_, d) => {
       const n = plan.items.filter((i) => i.day === d).length;
@@ -208,13 +214,14 @@ export function initPlanner({ site, sound, reduce, again }) {
     const date = dayDate(openDay) || today, sig = JSON.stringify([date, mine]);
     if (sig !== drawn) { // solo se vuelve a dibujar (y a animar) si el día cambió
       drawn = sig;
-      const list = mine.map((i) => ({ at: i.at, img: catalog.get(i.id).img, name: catalog.get(i.id).name }));
+      const list = mine;
       const scroll = $('.sky__view', arcBox)?.scrollLeft;
       arcBox.replaceChildren(dayArc({ day: date, items: list, sound, still: touched, label: list.length ? list.map((i) => `${clock(toMin(i.at))}, ${i.name}`).join('; ') : t('An empty day, from dawn to night', 'Un día vacío, del amanecer a la noche'),
         onpick: (k) => rows.children[k]?.querySelector('input')?.focus(),
-        onmove: (k, at) => { const { id } = mine[k]; touched = true; setPlan({ items: plan.items.map((x) => (x.id === id ? { ...x, at } : x)) }); touched = false; } }));
+        onmove: (k, at) => { const { id, meal } = mine[k]; if (meal) return; touched = true; setPlan({ items: plan.items.map((x) => (x.id === id ? { ...x, at } : x)) }); touched = false; } }));
       if (touched && scroll != null) requestAnimationFrame(() => requestAnimationFrame(() => { const v = $('.sky__view', arcBox); if (v) v.scrollLeft = scroll; }));
       rows.replaceChildren(...mine.map((it) => {
+        if (it.meal) return el('li', { class: 'is-meal' }, el('time', { text: clock(toMin(it.at)) }), el('span', { class: 'hours__name', text: it.name }), el('span', { class: 'hours__in', text: t('Included', 'Incluido') }));
         const c = catalog.get(it.id), change = (patch) => { setPlan({ items: plan.items.map((x) => (x.id === it.id ? { ...x, ...patch } : x)) }); };
         return el('li', {}, el('input', { type: 'time', value: it.at, min: '06:00', max: '22:30', 'aria-label': t(`Time for ${c.name}`, `Hora de ${c.name}`), onchange: (e) => { if (e.target.value) change({ at: e.target.value }); } }),
           el('span', { class: 'hours__name', text: c.name }),
@@ -254,13 +261,20 @@ export function initPlanner({ site, sound, reduce, again }) {
   panels[3].append(el('div', { class: 'finish' }, summary, form));
   const line = (label, value, i) => el('button', { type: 'button', class: 'sum__line', onclick: () => go(i) }, el('span', { text: label }), el('strong', { text: value }));
   const houseText = () => (plan.houses.length ? plan.houses.map(houseName).join(', ') : t('The whole sanctuary', 'Todo el santuario'));
+  /** El itinerario completo, día por día, con las comidas. */
+  function itinerary() {
+    const days = Array.from({ length: daysOf() }, (_, d) => [d, dayPlan(d)]).filter(([, list]) => list.length);
+    return el('div', { class: 'sum__trip' }, el('button', { type: 'button', class: 'sum__line', onclick: () => go(2) }, el('span', { text: t('Your itinerary', 'Tu itinerario') }), !plan.items.length && el('strong', { text: t('No experiences yet; we can design them together', 'Aún sin experiencias; las diseñamos juntos') })),
+      days.length > 0 && el('div', { class: 'sum__days', tabIndex: days.length > 3 ? 0 : -1 }, days.map(([d, list]) => el('div', {}, nightsOf() > 0 && el('h4', { text: fmtDay(dayDate(d), lang, { weekday: 'long', day: 'numeric', month: 'long' }) }),
+        el('ul', {}, list.map((i) => el('li', { class: i.meal ? 'is-meal' : '' }, el('time', { text: clock(toMin(i.at)) }), el('span', { text: i.name }), i.meal && el('small', { text: t('Included', 'Incluido') }))))))));
+  }
   function drawSummary() {
     const est = estimate(plan, rates), kind = KINDS.find((k) => k[0] === plan.kind) || KINDS[5];
     summary.replaceChildren(
       line(STEPS[0], nightsOf() ? `${fmtRange(plan.arrival, plan.departure, lang)}, ${nightsText(nightsOf())}${plan.flexible ? t(', flexible', ', flexibles') : ''}` : t('Choose your dates', 'Elige tus fechas'), 0),
       line(t('Group', 'Grupo'), `${guestsText(plan.guests)}, ${t(...kind)}`, 0),
       line(STEPS[1], houseText(), 1),
-      line(STEPS[2], plan.items.length ? plan.items.map((i) => catalog.get(i.id)?.name).filter(Boolean).join(', ') : t('Nothing chosen yet; we can design it together', 'Aún sin elegir; lo diseñamos juntos'), 2),
+      itinerary(),
       est ? el('div', { class: 'sum__cost' }, el('span', { text: t('Estimate', 'Estimado') }), el('strong', { text: money(est.total, est.currency, locale) }), el('small', { text: [est.open && t(`Without ${things(est.open)} that we will quote for you.`, `Sin ${things(est.open)} que te cotizamos aparte.`), t('We confirm the final cost with you.', 'Te confirmamos el costo final.')].filter(Boolean).join(' ') }))
         : el('p', { class: 'sum__cost sum__cost--ask', text: t('We will send you the cost with our answer.', 'Te enviaremos el costo con nuestra respuesta.') }));
   }
@@ -277,6 +291,9 @@ export function initPlanner({ site, sound, reduce, again }) {
     next.disabled = true;
     say(t('Sending your request…', 'Enviando tu solicitud…'));
     const items = plan.items.filter((i) => catalog.has(i.id)).map((i) => { const c = catalog.get(i.id); return { ...i, name: { en: c.en, es: c.es }, img: c.img }; });
+    // las comidas viajan con la solicitud, para que el itinerario llegue completo
+    for (let d = 0; d < daysOf(); d++) items.push(...mealsOf(d).map((m) => ({ id: m.id, day: d, at: m.at, name: { en: m.en, es: m.es }, img: m.img })));
+    items.sort((a, b) => a.day - b.day || toMin(a.at) - toMin(b.at));
     const q = { type: 'stay', name: f.name.value.trim(), email: f.email.value.trim(), phone: f.phone.value.trim(), message: f.message.value.trim(), website: f.website.value, lang, arrival: plan.arrival, departure: plan.departure, guests: plan.guests, kind: plan.kind, flexible: plan.flexible, houses: plan.houses, items };
     try {
       const res = await sendInquiry(q);

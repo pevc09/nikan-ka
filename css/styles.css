@@ -331,12 +331,6 @@ html { scrollbar-gutter: stable; } /* abrir un álbum no mueve la página */
 .tour__info { position: absolute; inset: auto 0 0; display: grid; justify-items: center; gap: .25rem; padding: 4.5rem var(--gutter) max(1.1rem, env(safe-area-inset-bottom)); text-align: center; background: linear-gradient(transparent, rgba(30, 18, 13, .82) 60%); pointer-events: none; }
 .tour__info h2 { font-size: clamp(1.4rem, 1.1rem + 1.2vw, 2.1rem); }
 .tour__sub { color: var(--copper); font-weight: 600; font-size: .95rem; }
-.tour__strip { display: flex; gap: .55rem; max-width: 100%; margin-top: .5rem; padding: .3rem; overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
-.tour__strip[hidden] { display: none; }
-.tour__strip button { flex: none; width: 5.2rem; aspect-ratio: 5 / 3; padding: 0; border: 0; border-radius: .55rem; overflow: hidden; opacity: .7; cursor: pointer; transition: opacity .3s, box-shadow .3s; }
-.tour__strip button:hover { opacity: 1; }
-.tour__strip [aria-current] { opacity: 1; box-shadow: 0 0 0 2px var(--ember); }
-.tour__strip img { width: 100%; height: 100%; object-fit: cover; }
 .tour__hint { position: absolute; left: 50%; top: 1.3rem; translate: -50% 0; padding: .45rem 1.1rem; border-radius: 99px; background: rgba(30, 18, 13, .66); font-size: .92rem; white-space: nowrap; pointer-events: none; transition: opacity .5s; }
 .tour__hint.is-off { opacity: 0; }
 
