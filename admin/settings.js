@@ -30,25 +30,34 @@ VIEWS.rates = () => {
 };
 
 // ───────────── ajustes ─────────────
+/** Tarjeta de versiones anteriores. Se pinta sola al publicar, sin tocar las demás tarjetas. */
+export const historyCard = () => h('div', { class: 'card form', id: 'history' }, h('h2', { text: 'Earlier versions of the website' }), S.history.length ? [h('p', { class: 'hint', text: 'Bring one back to review it. It goes live only when you save and publish.' }), h('ul', { class: 'stays' }, S.history.map((at) => h('li', { class: 'row' }, h('span', { text: `Before the changes of ${when(at)}` }), btn('Bring back', async () => { await run(async () => { S.content = merge(S.defaults, await store.versionAt(at)); }, 'Ready. Review it and publish it.'); touched(); }))))] : h('p', { class: 'hint', text: 'Every time you publish, the version before it is kept here.' }));
+/** Las tarjetas de Ajustes guardan sin repintar y con copias: lo que siga sin guardar no se pierde ni se cuela en otra. */
+const keepCard = (patch, done) => keep(patch, done, false);
 VIEWS.settings = () => {
   const api = store.mode === 'api', s = S.settings, c = { whatsapp: '', ...SOCIAL, ...s.contact }, n = { on: false, en: '', es: '', ...s.notice };
   let email = s.email || '', auto = s.autoReply !== false;
   const set = (o, k) => (e) => { o[k] = e.target.value.trim(); };
   return [
     head('Settings'),
-    h('form', { class: 'card form', onsubmit: (e) => { e.preventDefault(); keep({ contact: c }); } }, h('h2', { text: 'Contact and social media' }), h('p', { class: 'hint', text: 'Each one appears on the website only if you fill it in.' }),
+    h('form', { class: 'card form', onsubmit: (e) => {
+      e.preventDefault();
+      const phone = c.whatsapp.replace(/\D/g, '');
+      if (c.whatsapp && (/[^\d\s()+.-]/.test(c.whatsapp) || phone.length < 8 || phone.length > 15)) return toast('Write the WhatsApp number with its country code, only in numbers.', true);
+      keepCard({ contact: { ...c, whatsapp: phone } });
+    } }, h('h2', { text: 'Contact and social media' }), h('p', { class: 'hint', text: 'Each one appears on the website only if you fill it in.' }),
       input('WhatsApp number, with country code', { type: 'tel', value: c.whatsapp, placeholder: '52 777 000 0000', oninput: set(c, 'whatsapp') }), input('Instagram user or link', { value: c.instagram, oninput: set(c, 'instagram') }), input('Facebook page or link', { value: c.facebook, oninput: set(c, 'facebook') }), h('button', { class: 'btn btn--solid' }, 'Save')),
     h('form', { class: 'card form', onsubmit: async (e) => {
       e.preventDefault();
       if (n.on && !n.en) return toast('Write the notice first.', true);
-      if (n.en !== s.notice?.en || !n.es) { [n.es] = n.en ? await toSpanish([n.en]) : ['']; n.es ||= ''; }
-      keep({ notice: n }, n.on ? 'The notice is on the website' : 'Saved. The notice is off');
+      if (n.en !== S.settings.notice?.en || !n.es) { [n.es] = n.en ? await toSpanish([n.en]) : ['']; n.es ||= ''; }
+      keepCard({ notice: { ...n } }, n.on ? 'The notice is on the website' : 'Saved. The notice is off');
     } }, h('h2', { text: 'Notice at the top of the website' }), h('p', { class: 'hint', text: 'For something visitors should know now: a special date, a change, a closed season.' }),
       input('Text', { value: n.en, maxLength: 300, oninput: set(n, 'en') }), check('Show it', n.on, (v) => { n.on = v; }), h('button', { class: 'btn btn--solid' }, 'Save')),
-    h('form', { class: 'card form', onsubmit: (e) => { e.preventDefault(); keep({ email, autoReply: auto }); } }, h('h2', { text: 'Email alerts' }),
+    h('form', { class: 'card form', onsubmit: (e) => { e.preventDefault(); keepCard({ email, autoReply: auto }); } }, h('h2', { text: 'Email alerts' }),
       input('Where you want to receive each inquiry and message', { type: 'email', value: email, placeholder: 'you@email.com', autocomplete: 'email', oninput: (e) => { email = e.target.value.trim(); } }), check('Send guests an email with the link to their page', auto, (v) => { auto = v; }),
       h('p', { class: 'hint', text: api ? 'Leave the address empty if you prefer to see them only here.' : 'Emails work once the website is on its hosting.' }), h('button', { class: 'btn btn--solid' }, 'Save')),
-    h('div', { class: 'card form' }, h('h2', { text: 'Earlier versions of the website' }), S.history.length ? [h('p', { class: 'hint', text: 'Bring one back to review it. It goes live only when you save and publish.' }), h('ul', { class: 'stays' }, S.history.map((at) => h('li', { class: 'row' }, h('span', { text: `Before the changes of ${when(at)}` }), btn('Bring back', async () => { await run(async () => { S.content = merge(S.defaults, await store.versionAt(at)); }, 'Ready. Review it and publish it.'); touched(); }))))] : h('p', { class: 'hint', text: 'Every time you publish, the version before it is kept here.' })),
+    historyCard(),
     h('div', { class: 'card form' }, h('h2', { text: 'Backup' }), h('p', { class: 'hint', text: 'A file with your texts, inquiries, dates, retreats, comments and subscribers. It contains personal data: keep it somewhere safe.' }),
       btn('Download the backup', async () => { await run(async () => { const { feed, ...settings } = S.settings; download(`nikan-ka-backup-${today()}.json`, JSON.stringify({ ...await store.load(), settings }, null, 1), 'application/json'); }); })),
     api && h('form', { class: 'card form', onsubmit: async (e) => {

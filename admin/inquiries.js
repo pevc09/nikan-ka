@@ -50,6 +50,17 @@ function card(q) {
   const kind = typeOf(q), stay = kind === 'stay', dated = !!q.arrival;
   const own = S.calendar.find((e) => e.inquiry === q.id), hit = stay && !own ? clash(q.arrival, q.departure, q.houses) : null;
   const save = (patch, done = 'Saved') => run(async () => put(q, await store.updateInquiry(q.id, patch)), done).then(render);
+  // El estado y el calendario van juntos: confirmar aparta las fechas y dejar de confirmar las libera.
+  const setStatus = async (status) => {
+    if (stay && status === 'confirmed' && !own) return confirmStay(q);
+    if (stay && status !== 'confirmed' && own) {
+      if (!await ask(`${q.name} has ${fmtRange(own.from, own.to)} reserved. Those dates will be free again on the website.`, 'Yes, free them')) return render();
+      return releaseStay(q, status);
+    }
+    return save({ status, log: `Status: ${STATUS[status]}` });
+  };
+  // La nota no repinta la tarjeta: al salir del campo se perdería el clic que se está dando en otro botón.
+  const saveNote = (note) => run(async () => { await store.updateInquiry(q.id, { note }); q.note = note; }, 'Saved');
   const news = q.status === 'new' ? 'New' : q.unread ? 'New message' : '';
   return h('details', { class: `card item inq${news ? ' is-new' : ''}`, id: `q-${q.id}`, open: S.open.has(q.id), ontoggle: (e) => {
     S.open[e.target.open ? 'add' : 'delete'](q.id);
@@ -72,8 +83,8 @@ function card(q) {
     hit && h('p', { class: 'note note--warn', text: `These dates overlap with ${clashText(hit)}.` }),
     quoteBox(q, save), thread(q),
     h('div', { class: 'inq__edit' },
-      choice('Status', Object.keys(STATUS).filter((k) => kind !== 'question' || k !== 'confirmed').map((k) => [k, kind === 'question' && k === 'declined' ? 'Closed' : STATUS[k]]), q.status, (status) => save({ status, log: `Status: ${STATUS[status]}` })),
-      input('Private note (only you can see it)', { rows: 2, value: q.note || '', onchange: (e) => save({ note: e.target.value }) })),
+      choice('Status', Object.keys(STATUS).filter((k) => kind !== 'question' || k !== 'confirmed').map((k) => [k, kind === 'question' && k === 'declined' ? 'Closed' : STATUS[k]]), q.status, setStatus),
+      input('Private note (only you can see it)', { rows: 2, value: q.note || '', onchange: (e) => saveNote(e.target.value) })),
     h('div', { class: 'inq__actions' },
       stay && !own && btn('Confirm and reserve dates', () => confirmStay(q), 'btn--solid'),
       kind === 'event' && q.status !== 'confirmed' && btn('Confirm the place', () => save({ status: 'confirmed', log: 'Place confirmed' }, 'Confirmed'), 'btn--solid'),
@@ -88,16 +99,16 @@ function card(q) {
 // ───────────── conversación ─────────────
 function thread(q) {
   const all = [...(q.message ? [{ by: 'guest', at: q.at, text: q.message }] : []), ...(q.thread || [])];
-  const area = h('textarea', { rows: 4, maxLength: 4000, 'aria-label': `Answer to ${q.name}`, placeholder: `Answer to ${q.name}` });
+  const area = h('textarea', { rows: 4, maxLength: 4000, 'aria-label': `Answer to ${q.name}`, placeholder: `Answer to ${q.name}`, value: S.drafts[q.id] || '', oninput: (e) => { S.drafts[q.id] = e.target.value; } });
   const send = async (e) => {
     const text = area.value.trim(), b = e.currentTarget;
     if (!text) return area.focus();
     b.disabled = true;
-    if (await run(async () => put(q, await store.replyInquiry(q.id, text)), store.mode === 'demo' ? 'Added to the guest’s page. In the demo no email is sent.' : 'Sent')) render(); else b.disabled = false;
+    if (await run(async () => { put(q, await store.replyInquiry(q.id, text)); delete S.drafts[q.id]; }, store.mode === 'demo' ? 'Added to the guest’s page. In the demo no email is sent.' : 'Sent')) render(); else b.disabled = false;
   };
   return h('div', { class: 'talk' }, h('h3', { text: 'Conversation' }),
     all.map((m) => h('div', { class: `msg${m.by === 'host' ? ' msg--mine' : ''}` }, m.text, h('small', { text: `${m.by === 'host' ? 'You' : q.name}, ${when(m.at)}` }))),
-    h('div', { class: 'chips' }, h('span', { class: 'hint', text: 'Start from:' }), templates(q).map(([label, text]) => h('button', { type: 'button', class: 'chip', onclick: () => { area.value = text; area.focus(); } }, label))),
+    h('div', { class: 'chips' }, h('span', { class: 'hint', text: 'Start from:' }), templates(q).map(([label, text]) => h('button', { type: 'button', class: 'chip', onclick: () => { area.value = S.drafts[q.id] = text; area.focus(); } }, label))),
     area,
     h('div', { class: 'row' }, btn('Send answer', send, 'btn--solid'),
       btn('Write it from my email', () => { location.href = `mailto:${q.email}?subject=${encodeURIComponent(`Nikan Ká ${q.code || ''}`)}&body=${encodeURIComponent(area.value)}`; })));
@@ -136,6 +147,8 @@ async function editQuote(q) {
     draw();
     return h('form', { class: 'dlg__body', noValidate: true, onsubmit: (e) => {
       e.preventDefault();
+      if (d.lines.some((l) => +l.amount && !l.text.trim())) { msg.textContent = 'Write a name for every line that has an amount.'; return; }
+      if (d.deposit < 0 || d.lines.some((l) => l.amount < 0)) { msg.textContent = 'Amounts cannot be negative.'; return; }
       if (!sum()) { msg.textContent = 'Write at least one amount.'; return; }
       if (d.pay && !/^https:\/\//i.test(d.pay)) { msg.textContent = 'The payment link has to start with https://'; return; }
       if (d.deposit > sum()) { msg.textContent = 'The deposit cannot be larger than the total.'; return; }
@@ -152,26 +165,38 @@ async function editQuote(q) {
     h('div', { class: 'dlg__actions' }, btn('Cancel', () => close(null)), h('button', { class: 'btn btn--solid' }, 'Save the cost')));
   }, true);
   if (!result) return;
+  // Un pago marcado vale para el importe de entonces: si cambia, se quita la marca.
+  const unpaid = !!q.paid && (q.quote?.total !== result.total || q.quote?.currency !== result.currency);
   await run(async () => {
-    put(q, await store.updateInquiry(q.id, { quote: result, log: `Cost sent: ${money(result.total, result.currency)}`, ...(q.status === 'new' && { status: 'replied' }) }));
+    put(q, await store.updateInquiry(q.id, { quote: result, ...(unpaid && { paid: '' }), log: `Cost sent: ${money(result.total, result.currency)}`, ...(q.status === 'new' && { status: 'replied' }) }));
     if (tell) put(q, await store.replyInquiry(q.id, q.lang === 'es' ? `Hola, ${q.name.split(' ')[0]}:\n\nEl costo de tu estancia ya está en tu página de Nikan Ká. Si todo está bien, acéptalo ahí mismo y te confirmamos.` : `Hello ${q.name.split(' ')[0]},\n\nThe cost of your stay is now on your Nikan Ká page. If everything is right, accept it there and we will confirm.`));
-  }, 'Cost saved on the guest’s page');
+  }, unpaid ? 'Cost saved. It is no longer marked as paid, because the amount changed.' : 'Cost saved on the guest’s page');
   render();
 }
 
 // ───────────── confirmar, borrar, exportar ─────────────
 async function confirmStay(q) {
   const hit = clash(q.arrival, q.departure, q.houses);
-  if (hit) return toast(`These dates cannot be reserved: they overlap with ${clashText(hit)}.`, true);
+  if (hit) { render(); return toast(`These dates cannot be reserved: they overlap with ${clashText(hit)}.`, true); }
   const entry = { id: uid(), from: q.arrival, to: q.departure, status: 'booked', label: q.name, inquiry: q.id, houses: q.houses || [] };
   S.calendar.push(entry);
   if (!await run(async () => { await store.saveCalendar(S.calendar); put(q, await store.updateInquiry(q.id, { status: 'confirmed', log: 'Stay confirmed and dates reserved' })); }, 'Confirmed: the dates are now booked')) S.calendar = S.calendar.filter((e) => e !== entry);
   render();
 }
+/** Libera las fechas de una estancia confirmada y deja su solicitud en otro estado. */
+export async function releaseStay(q, status) {
+  const calendar = S.calendar.filter((e) => e.inquiry !== q.id);
+  await run(async () => {
+    await store.saveCalendar(calendar);
+    S.calendar = calendar;
+    put(q, await store.updateInquiry(q.id, { status, log: `Status: ${STATUS[status]}. Dates freed` }));
+  }, 'Dates freed');
+  render();
+}
 async function remove(q) {
   const own = S.calendar.some((e) => e.inquiry === q.id);
   if (!await ask(`Delete the inquiry from ${q.name}? Its page will stop working and this cannot be undone.${own ? ' Its dates stay reserved in the calendar.' : ''}`, 'Yes, delete')) return;
-  if (await run(() => store.deleteInquiry(q.id), 'Inquiry deleted')) S.inquiries = S.inquiries.filter((x) => x !== q);
+  if (await run(() => store.deleteInquiry(q.id), 'Inquiry deleted')) { S.inquiries = S.inquiries.filter((x) => x !== q); delete S.drafts[q.id]; }
   render();
 }
 const exportAll = () => csv(`nikan-ka-inquiries-${today()}.csv`, [['Code', 'Received', 'Type', 'Status', 'Name', 'Email', 'Phone', 'Language', 'Arrival', 'Departure', 'Guests', 'Kind', 'Houses', 'Experiences', 'Message', 'Cost', 'Currency', 'Paid', 'Note'],
