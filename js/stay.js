@@ -1,10 +1,10 @@
 // La página de cada huésped: cómo va su solicitud, su cotización, sus días y la conversación.
-import { el, t, lang, locale, pick, translate, switchLang } from './lang.js?v=17';
-import { fmtDay, fmtRange, addDays } from './content.js?v=17';
-import { loadStay, stayAction, mode } from './store.js?v=17';
-import { dayArc, clock } from './arc.js?v=17';
-import { toMin, money, icsOf, download, isMeal } from './plan.js?v=17';
-import { here, sun } from './astro.js?v=17';
+import { el, t, lang, locale, pick, translate, switchLang } from './lang.js?v=18';
+import { fmtDay, fmtRange, addDays } from './content.js?v=18';
+import { loadStay, stayAction, mode } from './store.js?v=18';
+import { dayArc, clock } from './arc.js?v=18';
+import { toMin, money, icsOf, download, isMeal } from './plan.js?v=18';
+import { here, sun } from './astro.js?v=18';
 
 const main = document.querySelector('#main');
 const PLACE = 'C. de los Doctores 15, Lomas de Jiutepec, 62550 Jiutepec, Morelos, México';
@@ -68,7 +68,7 @@ function facts() {
     el('p', { class: 'guest__lede', text: [q.type === 'event' ? fmtRange(q.arrival, q.departure, lang) : t(`${nights} ${nights === 1 ? 'night' : 'nights'}`, `${nights} ${nights === 1 ? 'noche' : 'noches'}`), t(`${q.guests} ${q.guests === 1 ? 'guest' : 'guests'}`, `${q.guests} ${q.guests === 1 ? 'huésped' : 'huéspedes'}`), q.type !== 'event' && (q.houses?.length ? q.houses.map((h) => t(...(HOUSE[h] || [h, h]))).join(', ') : t('The whole sanctuary', 'Todo el santuario')), q.type !== 'event' && t(q.kind, KIND[q.kind] || q.kind)].filter(Boolean).join(', ') }),
     el('p', { class: 'stay__tools no-print' },
       el('button', { type: 'button', class: 'btn', text: t('Add to my calendar', 'Agregar a mi calendario'), onclick: () => download('nikan-ka.ics', icsOf({ id: q.code, arrival: q.arrival, departure: q.departure, title: `Nikan Ká${q.status === 'confirmed' ? '' : t(' (to be confirmed)', ' (por confirmar)')}`, place: PLACE, items: (q.items || []).map((i) => ({ date: addDays(q.arrival, i.day), at: i.at, name: pick(i.name) })) }), 'text/calendar') }),
-      link('https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(PLACE), t('How to get there', 'Cómo llegar')),
+      link('https://www.google.com/maps/dir/?api=1&destination_place_id=ChIJD_5UTKnfzYURX3ht2hqaSgk&destination=' + encodeURIComponent(`Nikan Ká, ${PLACE}`), t('How to get there', 'Cómo llegar')),
       el('button', { type: 'button', class: 'btn', text: t('Print', 'Imprimir'), onclick: () => print() })));
 }
 function days() {

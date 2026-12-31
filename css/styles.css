@@ -334,15 +334,6 @@ html { scrollbar-gutter: stable; } /* abrir un álbum no mueve la página */
 .tour__hint { position: absolute; left: 50%; top: 1.3rem; translate: -50% 0; padding: .45rem 1.1rem; border-radius: 99px; background: rgba(30, 18, 13, .66); font-size: .92rem; white-space: nowrap; pointer-events: none; transition: opacity .5s; }
 .tour__hint.is-off { opacity: 0; }
 
-/* ───────── La película del dron ───────── */
-.film { max-width: 62rem; margin: 0 auto clamp(1.2rem, 2.4vw, 2rem); }
-.film .shot { grid-area: 1 / 1; aspect-ratio: 16 / 9; border-radius: 1.1rem; }
-.film .shot::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgba(30, 18, 13, .78)); }
-.film .shot::before { content: ''; position: absolute; z-index: 1; left: 50%; top: 50%; width: 4.4rem; height: 4.4rem; margin: -2.2rem 0 0 -2.2rem; border: 2px solid var(--cream); border-radius: 50%; background: rgba(5, 97, 109, .6) conic-gradient(var(--cream) 0 0) no-repeat 54% 50% / 0 0; transition: background-color .3s, transform .4s var(--ease); }
-.film > i { grid-area: 1 / 1; z-index: 2; align-self: center; width: 1.3rem; height: 1.5rem; margin-left: .35rem; background: var(--cream); clip-path: polygon(0 0, 100% 50%, 0 100%); pointer-events: none; }
-.film h3 { grid-area: 1 / 1; z-index: 2; align-self: end; margin-bottom: 1.3rem; font-size: 1.6rem; color: var(--cream); pointer-events: none; }
-.film:hover .shot::before { background-color: var(--deep); transform: scale(1.08); }
-
 /* ───────── Álbum y hoja para compartir ───────── */
 dialog { --title: #FBE7C5; --accent: #F9D193; color: var(--cream); border: 0; padding: 0; }
 .album { width: 100vw; height: 100dvh; max-width: none; max-height: none; background: rgba(30, 18, 13, .97); overflow: hidden; }
@@ -484,8 +475,6 @@ dialog { --title: #FBE7C5; --accent: #F9D193; color: var(--cream); border: 0; pa
   .cards--over .house__el { bottom: .8rem; font-size: .84rem; }
   .house[data-soon] .house__el { bottom: .45rem; }
   
-  .film .shot::before { width: 3.4rem; height: 3.4rem; margin: -1.7rem 0 0 -1.7rem; }
-  .film h3 { font-size: 1.25rem; margin-bottom: .8rem; }
   .album__nav { display: none; } /* se pasa con el dedo o con las miniaturas */
   .album__slide { padding-inline: .8rem; }
 }

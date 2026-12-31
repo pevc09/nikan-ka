@@ -244,7 +244,6 @@ html:has(.tour[open], .album[open]) { scrollbar-gutter: auto; } /* lo que llena 
 .album__thumbs button { width: 2.6rem; border-radius: .35rem; opacity: .62; }
 .album__act { margin-top: .35rem; } .album__act .btn { padding: .55em 1.2em; font-size: .92rem; }
 .album__nav { top: calc(50% - 1.5rem); }
-.album.is-film .album__info { inset: 0 0 auto; padding: 1.5rem 5rem 3rem; background: linear-gradient(rgba(30, 18, 13, .7), transparent); }
 
 /* ───────── Alrededor del fuego: cada + es una silla de la foto ───────── */
 .fire { overflow-x: clip; }

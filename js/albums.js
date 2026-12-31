@@ -1,6 +1,6 @@
 // Álbumes: cada tarjeta (.card) es la portada de un álbum de fotos y videos.
 // Las fotos se listan en data-album; la portada siempre es la primera.
-import { mediaOf } from './content.js?v=17';
+import { mediaOf } from './content.js?v=18';
 
 /** Qué se ve en cada foto que solo aparece dentro de un álbum: [inglés, español]. */
 const CAPTIONS = {
@@ -104,7 +104,7 @@ export function initAlbums({ sound, lang, reduce, T, onClose }) {
   /** Fotos de una tarjeta: su portada (o el video de su portada) y las de data-album. */
   function photosOf(card) {
     const img = card.querySelector('.shot img');
-    const cover = img ? [{ src: img.dataset.full || clipOf(img.getAttribute('src')) || img.getAttribute('src'), poster: img.getAttribute('src'), alt: img.alt }] : [];
+    const cover = img ? [{ src: clipOf(img.getAttribute('src')) || img.getAttribute('src'), poster: img.getAttribute('src'), alt: img.alt }] : [];
     const seen = new Set(cover.map((c) => c.src));
     const rest = (card.dataset.album || '').split(/\s+/).filter(Boolean).map((t) => ({ src: mediaOf(t) })).filter((m) => !seen.has(m.src));
     const all = [...cover, ...rest], first = all.findIndex((p) => !TALL.has(nameOf(p.src)) && !SMALL.test(p.src));
@@ -136,7 +136,7 @@ export function initAlbums({ sound, lang, reduce, T, onClose }) {
     track.replaceChildren(...photos.map((p, i) => {
       const f = el('figure', `album__slide${SMALL.test(p.src) ? ' is-small' : ''}`);
       const m = isVideo(p.src) ? clip(p.src) : el('img');
-      if (m.tagName === 'IMG') { m.loading = Math.abs(i - start) < 2 ? 'eager' : 'lazy'; m.src = p.src; m.alt = p.alt || caption(p.src) || title; f.style.setProperty('--pic', `url("${new URL(p.src, document.baseURI).href}")`); } else { m.setAttribute('aria-label', p.alt || caption(p.src) || title); m.controls = reduce || /\/day\.mp4/.test(p.src); if (m.controls) { m.muted = reduce && !/\/day\.mp4/.test(p.src); m.removeAttribute('muted'); m.loop = false; f.classList.add('is-film'); } }
+      if (m.tagName === 'IMG') { m.loading = Math.abs(i - start) < 2 ? 'eager' : 'lazy'; m.src = p.src; m.alt = p.alt || caption(p.src) || title; f.style.setProperty('--pic', `url("${new URL(p.src, document.baseURI).href}")`); } else { m.setAttribute('aria-label', p.alt || caption(p.src) || title); m.controls = reduce; if (reduce) m.loop = false; }
       f.append(m);
       return f;
     }));
@@ -152,8 +152,6 @@ export function initAlbums({ sound, lang, reduce, T, onClose }) {
       b.addEventListener('click', () => show(i));
       return b;
     }));
-    dlg.classList.toggle('is-film', photos.some((p) => /\/day\.mp4/.test(p.src)));
-    if (dlg.classList.contains('is-film')) sound.scene({}); // la película trae su propio sonido
     dlg.showModal();
     document.body.classList.add('is-locked');
     show(start, false);
@@ -176,11 +174,11 @@ export function initAlbums({ sound, lang, reduce, T, onClose }) {
   function dress(card) {
     const btn = card.querySelector('.shot');
     if (!btn) return;
-    const n = card.closest('#photos, #chef, #film') ? 1 : (card.__photos || photosOf(card)).length;
+    const n = card.closest('#photos, #chef') ? 1 : (card.__photos || photosOf(card)).length;
     const name = card.querySelector('h3, .voice__name');
     const label = name ? name.textContent : caption(card.querySelector('img')?.getAttribute('src') || '');
     btn.setAttribute('aria-label', n > 1 ? `${label}. ${T.photos.replace('{n}', n)}` : label);
-    const img = btn.querySelector('img'), src = img && (img.dataset.clip || clipOf(img.getAttribute('src'))); // data-clip: un adelanto corto, distinto del video del álbum
+    const img = btn.querySelector('img'), src = img && clipOf(img.getAttribute('src'));
     if (src && !reduce && !navigator.connection?.saveData) {
       const v = clip(src);
       v.setAttribute('aria-hidden', 'true');

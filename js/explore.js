@@ -9,7 +9,7 @@ export function initExplore({ sound, reduce, onLeave }) {
     const [place, scene] = name.split(':');
     sound.whoosh();
     try {
-      viewer ||= (await import('./tour.js?v=17')).createTour({ sound, reduce, onLeave });
+      viewer ||= (await import('./tour.js?v=18')).createTour({ sound, reduce, onLeave });
       if (new URLSearchParams(location.search).has('pruebas')) window.__tour = viewer;
       viewer.open(place, scene ? +scene - 1 : null);
     } catch (err) { viewer = null; console.warn('No se pudo abrir la vista de 360 grados.', err); }
@@ -18,7 +18,7 @@ export function initExplore({ sound, reduce, onLeave }) {
   async function play(route = 'all') {
     sound.whoosh();
     try {
-      viewer ||= (await import('./tour.js?v=17')).createTour({ sound, reduce, onLeave });
+      viewer ||= (await import('./tour.js?v=18')).createTour({ sound, reduce, onLeave });
       if (new URLSearchParams(location.search).has('pruebas')) window.__tour = viewer;
       viewer.play(route);
     } catch (err) { viewer = null; console.warn('No se pudo abrir el recorrido.', err); }

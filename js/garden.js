@@ -74,7 +74,7 @@ export function initGarden(box) {
 
   // ───── vuelo: todo en unidades del alto de la tarjeta ─────
   const small = matchMedia('(max-width: 760px)').matches, flock = [], petals = [], herons = { at: 3, list: [] };
-  const born = (x, y, kind, burst) => { const a = R(0, TAU); flock.push({ x, y, a, turn: 0, k: kind, sp: R(0.06, 0.1), size: R(0.056, 0.08), ph: R(0, 9), beat: R(13, 17), rest: 0, hurry: burst ? 1.6 : 0, temp: !!burst, age: 0, op: burst ? 1 : 0 }); };
+  const born = (x, y, kind, burst) => { const a = R(0, TAU); flock.push({ x, y, a, turn: 0, k: kind, sp: R(0.06, 0.1), size: R(0.015, 0.019), ph: R(0, 9), beat: R(13, 17), rest: 0, hurry: burst ? 1.6 : 0, temp: !!burst, age: 0, op: burst ? 1 : 0 }); };
   for (let i = 0; i < (small ? 9 : 12); i++) born(R(0.1, 1.26), R(0.1, 0.9), i % 4);
   for (let i = 0; i < 7; i++) petals.push({ x: R(0, 1.36), y: R(0, 1), z: R(0.2, 1), r: R(0, TAU), v: R(0.4, 1.2) });
   const ducks = [0, 1].map((i) => ({ q: i * 2.6 }));
@@ -98,7 +98,7 @@ export function initGarden(box) {
       if (s.mouse) { const dx = b.x - s.mouse[0], dy = b.y - s.mouse[1], d = hypot(dx, dy); if (d < 0.17) { b.hurry = 0.9; b.a += sin(atan2(dy, dx) - b.a) * dt * 9; } }
       const v = b.sp * (1 + b.hurry * 1.8) * (0.8 + 0.4 * sin(T * 1.9 + b.ph)); b.x += cos(b.a) * v * dt; b.y += sin(b.a) * v * dt;
       if (b.temp && b.age > 7) { b.op -= dt * 0.8; if (b.op <= 0) { flock.splice(i, 1); continue; } } else b.op = min(1, b.op + dt * 1.5);
-      const glide = sin(T * 0.8 + b.ph * 2) > 0.72 && !b.hurry, w = glide ? 0.93 : 0.22 + 0.78 * (0.5 + 0.5 * sin(T * b.beat * (1 + b.hurry * 0.4) + b.ph)), hgt = 0.035 + 0.02 * sin(T * 0.9 + b.ph), bob = glide ? 0 : sin(T * b.beat + b.ph) * 0.003, a = b.a + PI / 2, sz = b.size * (0.9 + hgt * 3);
+      const glide = sin(T * 0.8 + b.ph * 2) > 0.72 && !b.hurry, w = glide ? 0.93 : 0.22 + 0.78 * (0.5 + 0.5 * sin(T * b.beat * (1 + b.hurry * 0.4) + b.ph)), hgt = 0.014 + 0.007 * sin(T * 0.9 + b.ph), bob = glide ? 0 : sin(T * b.beat + b.ph) * 0.0012, a = b.a + PI / 2, sz = b.size * (0.9 + hgt * 7);
       creature(b.k, 4, b.x + hgt * 1.1, b.y + hgt * 0.85, sz * 0.92, a, w, 1, 0.42 * b.op); over.push(() => creature(b.k, 4, b.x, b.y + bob, sz, a, w, 0, b.op));
     }
     if (T > herons.at) { const y = R(0.25, 0.85), a = R(-0.4, -0.1), back = random() < 0.4; herons.list = [[0, 0], [-0.1, 0.09], [-0.12, -0.08]].map(([i, j]) => ({ x: back ? ratio + 0.25 - i : -0.25 + i, y: y + j, a: back ? PI - a : a, ph: R(0, 6) })); herons.at = T + R(15, 22); }

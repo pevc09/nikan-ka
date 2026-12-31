@@ -1,8 +1,8 @@
 // «Tu día»: una panorámica con fotos reales del santuario, del amanecer a la noche. El sol (o la luna, con su fase
 // de esa noche) la recorre y cada experiencia se posa a su hora; al arrastrarla cambian la hora, la luz y el sonido.
-import { sun, moonAge, moonPath, moonName } from './astro.js?v=17';
-import { toMin, toTime } from './plan.js?v=17';
-import { el, t, lang } from './lang.js?v=17';
+import { sun, moonAge, moonPath, moonName } from './astro.js?v=18';
+import { toMin, toTime } from './plan.js?v=18';
+import { el, t, lang } from './lang.js?v=18';
 
 const START = 5 * 60, END = 24 * 60;
 /** Las fotos de la panorámica y la franja del día que cubre cada una (en % del ancho). */
