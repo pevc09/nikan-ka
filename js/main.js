@@ -1,18 +1,19 @@
 // Nikan Ká — un día, del amanecer a la noche.
 // Cada bloque con clase .scene declara su hora, su paleta (data-theme) y su
 // ambiente sonoro (data-amb). Al entrar en pantalla, la página entera cambia con él.
-import { Soundscape } from './audio.js?v=14';
-import { buildFacts, animateFacts } from './facts.js?v=14';
-import { publicData, sendComment } from './store.js?v=14';
-import { applyContent } from './content.js?v=14';
-import { initAlbums } from './albums.js?v=14';
-import { initCommunity } from './community.js?v=14';
-import { initExplore } from './explore.js?v=14';
-import { initRooms } from './rooms.js?v=14';
-import { initPlanner } from './planner.js?v=14';
-import { initGuide } from './guide.js?v=14';
-import { initExtras } from './extras.js?v=14';
-import { lang, translate, switchLang } from './lang.js?v=14';
+import { Soundscape } from './audio.js?v=15';
+import { buildFacts, animateFacts } from './facts.js?v=15';
+import { publicData, sendComment } from './store.js?v=15';
+import { applyContent } from './content.js?v=15';
+import { initAlbums } from './albums.js?v=15';
+import { initCommunity } from './community.js?v=15';
+import { initExplore } from './explore.js?v=15';
+import { initRooms } from './rooms.js?v=15';
+import { initPlanner } from './planner.js?v=15';
+import { initGuide } from './guide.js?v=15';
+import { initCollage } from './collage.js?v=15';
+import { initExtras } from './extras.js?v=15';
+import { lang, translate, switchLang } from './lang.js?v=15';
 
 const { gsap, ScrollTrigger } = window;
 gsap.registerPlugin(ScrollTrigger);
@@ -119,6 +120,9 @@ function updateClock() {
   root.classList.toggle('on-hero', y < heroEnd);
 }
 
+/** Cada elemento responde con su sonido. */
+const ELEMENT = { air: () => sound.play('steam'), fire: () => sound.flare(), earth: () => sound.drum(0.3), water: () => sound.splash() };
+
 // ───────────── movimiento ligado al scroll ─────────────
 function initScroll() {
   const mm = gsap.matchMedia();
@@ -144,9 +148,14 @@ function initScroll() {
 
     // Las fotos de cada apartado se abren del centro hacia los lados, siempre en simetría.
     $$('.cards').forEach((grid) => {
-      if (grid.id === 'voices' || !grid.children.length) return;
+      if (['voices', 'photos'].includes(grid.id) || grid.hidden || !grid.children.length) return;
       gsap.from(grid.children, { autoAlpha: 0, scale: 0.9, duration: 0.8, ease: 'power3.out', stagger: { amount: 0.35, from: 'center' }, clearProps: 'transform,opacity,visibility', scrollTrigger: { trigger: grid, start: 'top 88%', once: true } });
     });
+
+    // Los cuatro elementos llegan uno tras otro, y cada uno suena.
+    ScrollTrigger.create({ trigger: '#elements', start: 'top 82%', once: true, onEnter: () => $$('#elements li').forEach((li, i) => setTimeout(() => { li.classList.add('is-in'); ELEMENT[li.dataset.element]?.(); }, i * 260)) });
+    // Las cenefas de la guía de marca avanzan despacio con la página.
+    $$('.band').forEach((b, i) => gsap.fromTo(b, { x: i % 2 ? '-3rem' : '3rem' }, { x: i % 2 ? '3rem' : '-3rem', ease: 'none', scrollTrigger: { trigger: b, start: 'top bottom', end: 'bottom top', scrub: true } }));
 
     // La estrella del menú gira con el día.
     gsap.to('.nav__star', { rotate: 360, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: 1 } });
@@ -269,42 +278,49 @@ function initUI() {
     if (!touch) { c.addEventListener('pointerenter', on); c.addEventListener('pointerleave', off); }
   });
 
-  // Edificios: cada elemento responde con su sonido.
-  const ELEMENT = { air: () => sound.play('steam'), fire: () => sound.flare(), earth: () => sound.drum(0.3), water: () => sound.splash() };
-  $$('.house').forEach((h) => h.addEventListener(touch ? 'pointerdown' : 'pointerenter', () => ELEMENT[h.dataset.element]?.()));
+  if (!touch) $$('.house, .element').forEach((h) => h.addEventListener('pointerenter', () => ELEMENT[h.dataset.element]?.()));
 
   $$('.btn, .nav__links a').forEach((el) => el.addEventListener('pointerenter', () => sound.knock(0.05)));
 
   // Álbumes y comunidad
-  const albums = initAlbums({ sound, lang, reduce, T: TEXT });
-  initCommunity({ comments: site.comments, send: sendComment, sound, lang, reduce, albums, T: { ...TEXT, sending: TEXT.sending2 } });
+  const again = () => { if (current) sound.scene(parseMix(current.dataset.amb)); }; // al cerrar una vista, vuelve el ambiente del apartado
+  const albums = initAlbums({ sound, lang, reduce, T: TEXT, onClose: again });
+  initCommunity({ comments: site.comments, samples: site.samples !== false, send: sendComment, sound, lang, reduce, albums, T: { ...TEXT, sending: TEXT.sending2 } });
 
   // Estancia, retiros, artículos, preguntas y boletín
-  initExtras(site, { sound, albums });
-  const explore = initExplore({ sound, reduce, onLeave: () => current && sound.scene(parseMix(current.dataset.amb)) });
-  initPlanner({ site, sound, reduce });
-  initRooms({ albums, sound, explore, reduce });
+  initExtras(site, { sound, albums, planner: () => planner });
+  const explore = initExplore({ sound, reduce, onLeave: again });
+  const planner = initPlanner({ site, sound, reduce, again });
+  initRooms({ albums, sound, explore, planner, reduce, rescene: (el) => { if (current === el) { current = null; setScene(el); } } });
+  initCollage({ albums, reduce });
   initGuide({ sound });
 }
 
 // ───────────── entrada ─────────────
-// Sin pantalla previa: la página abre en el inicio y el título se compone al cargar.
-function initIntro() {
+// Mientras todo carga se dibuja el logo (index.html y css/day.css); después se retira y el título se compone.
+async function initIntro() {
   history.scrollRestoration = 'manual';
   scrollTo(0, 0);
   root.classList.add('on-hero');
   const old = $('#gate'); // una copia en caché del HTML anterior aún trae la pantalla de entrada
   if (old) old.remove();
-  if (reduce) return root.classList.add('is-ready');
+  const intro = $('#intro'), away = () => intro?.remove();
+  if (reduce) { away(); return root.classList.add('is-ready'); }
   const letters = $$('.hero__title .char');
   gsap.set(letters, { y: 42, autoAlpha: 0 });
-  gsap.set(['.hero__tag', '.hero__lede', '.hero__cta', '.hero__now', '.hero__thumbs', '.nav'], { autoAlpha: 0 });
+  gsap.set(['.hero__tag', '.hero__lede', '.hero__event', '.hero__now', '.hero__cue', '.hero__thumbs', '.nav'], { autoAlpha: 0 });
+  // El logo se ve completo una vez por visita; si la foto de entrada tarda, espera por ella, sin pasar de cuatro segundos.
+  const seen = root.classList.contains('no-intro'), photo = $('.hero__slide.is-on img');
+  try { sessionStorage.setItem('nk-in', '1'); } catch { /* sin almacenamiento */ }
+  const wait = (ms) => new Promise((ok) => { setTimeout(ok, Math.max(0, ms)); });
+  await Promise.all([wait(seen ? 0 : 2100 - performance.now()), Promise.race([photo?.decode().catch(() => {}), wait(4000 - performance.now())])]);
   root.classList.add('is-ready');
-  gsap.timeline({ defaults: { ease: 'power3.out' } })
+  setTimeout(away, 1300);
+  gsap.timeline({ defaults: { ease: 'power3.out' }, delay: seen ? 0 : 0.25 })
     .fromTo('.hero__media', { scale: 1.18 }, { scale: 1, duration: 2.6, ease: 'power2.out' })
     .to(letters, { y: 0, autoAlpha: 1, duration: 1.3, stagger: 0.07 }, 0.25)
     .to('.nav', { autoAlpha: 1, duration: 0.9 }, 0.4)
-    .to(['.hero__tag', '.hero__lede', '.hero__cta', '.hero__now', '.hero__thumbs'], { autoAlpha: 1, duration: 1, stagger: 0.12 }, 0.9);
+    .to(['.hero__tag', '.hero__lede', '.hero__event', '.hero__now', '.hero__cue', '.hero__thumbs'], { autoAlpha: 1, duration: 1, stagger: 0.12 }, 0.9);
 }
 
 // ───────────── arranque ─────────────
@@ -314,7 +330,7 @@ async function start() {
   const wakeHero = initHero();
   setScene($('#top'));
   try {
-    const [gl, { initWall }] = await Promise.all([import('./gl.js?v=14'), import('./wall.js?v=14')]);
+    const [gl, { initWall }] = await Promise.all([import('./gl.js?v=15'), import('./wall.js?v=15')]);
     initWall($('#atmos'), air, { still: reduce }).then((w) => {
       if (new URLSearchParams(location.search).has('pruebas')) window.__wall = w;
     }).catch((err) => console.warn('El fondo se queda en color liso.', err));

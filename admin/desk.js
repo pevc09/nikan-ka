@@ -1,11 +1,11 @@
 // El día a día: resumen, calendario, retiros, comentarios y boletín.
-import * as store from '../js/store.js?v=14';
-import { srcOf, today, addDays, fmtDay, fmtRange, monthGrid } from '../js/content.js?v=14';
-import { HOUSES, icsOf, download } from '../js/plan.js?v=14';
-import { toSpanish } from '../js/translate.js?v=14';
-import { h, S, uid, nights, plural, when, KIND, HOUSE, housesText, modal, ask, run, toast, btn, input, choice, check, csv, copy, head, render, go, VIEWS, clash, clashText } from './ui.js?v=14';
-import { FILTERS, openInquiry, typeOf } from './inquiries.js?v=14';
-import { seed } from './sample.js?v=14';
+import * as store from '../js/store.js?v=15';
+import { srcOf, today, addDays, fmtDay, fmtRange, monthGrid } from '../js/content.js?v=15';
+import { HOUSES, icsOf, download } from '../js/plan.js?v=15';
+import { toSpanish } from '../js/translate.js?v=15';
+import { h, S, keep, uid, nights, plural, when, KIND, HOUSE, housesText, modal, ask, run, toast, btn, input, choice, check, csv, copy, head, render, go, VIEWS, clash, clashText } from './ui.js?v=15';
+import { FILTERS, openInquiry, typeOf } from './inquiries.js?v=15';
+import { seed } from './sample.js?v=15';
 
 const ROOMS = HOUSES.reduce((n, x) => n + x.rooms, 0);
 const roomsOf = (e) => HOUSES.filter((x) => !e.houses?.length || e.houses.includes(x.id)).reduce((n, x) => n + x.rooms, 0);
@@ -153,20 +153,37 @@ async function importIcs(file) {
   await saveDates([...S.calendar, ...add], `${plural(add.length, 'date')} added as blocked${clashes ? `, ${clashes} skipped because they overlap` : ''}`);
 }
 
-// ───────────── retiros con fecha ─────────────
+// ───────────── eventos especiales y retiros con fecha ─────────────
+const nthSunday = (y, m, n) => { const d = new Date(y, m, 1); d.setDate(1 + ((7 - d.getDay()) % 7) + (n - 1) * 7); return `${y}-${String(m + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/** Plantillas: nombre, texto en los dos idiomas, foto y las fechas de ese año. */
+const TEMPLATES = [
+  { name: 'New Year', img: 'assets/img/fire-night.webp', days: (y) => [`${y}-12-30`, `${y + 1}-01-02`], title: { en: 'New Year around the fire', es: 'Año Nuevo alrededor del fuego' }, text: { en: 'Leave the old year in the flames and start the new one with the people you choose. Dinner at the long table, a fire at midnight and a slow first morning by the water.', es: 'Deja el año viejo en las llamas y empieza el nuevo con quienes tú elijas. Cena en la mesa larga, fogata a medianoche y una primera mañana sin prisa junto al agua.' } },
+  { name: 'Valentine’s Day', img: 'assets/img/pool-night.webp', days: (y) => [`${y}-02-13`, `${y}-02-15`], title: { en: 'Two nights for two', es: 'Dos noches para dos' }, text: { en: 'Phones away, one table under the lamps and nowhere else to be. Come and remember why you chose each other.', es: 'Los teléfonos guardados, una mesa bajo las lámparas y ningún otro lugar a donde ir. Vengan a recordar por qué se eligieron.' } },
+  { name: 'Mother’s Day', img: 'assets/img/garden-chairs.webp', days: (y) => [`${y}-05-09`, `${y}-05-11`], title: { en: 'This time, she rests', es: 'Esta vez, ella descansa' }, text: { en: 'She sits, you serve. A long breakfast in the garden, a massage and an afternoon with everyone at the same table.', es: 'Ella se sienta y ustedes sirven. Un desayuno largo en el jardín, un masaje y una tarde con todos en la misma mesa.' } },
+  { name: 'Father’s Day', img: 'assets/img/chef-flame.webp', days: (y) => { const d = nthSunday(y, 5, 3); return [addDays(d, -1), addDays(d, 1)]; }, title: { en: 'A weekend with dad', es: 'Un fin de semana con papá' }, text: { en: 'Cook together at the chef’s counter, swim until dark and stay up talking by the fire.', es: 'Cocinen juntos en la barra del chef, naden hasta que oscurezca y quédense platicando junto al fuego.' } },
+];
+/** Una plantilla con sus próximas fechas; se anuncia desde 60 días antes. */
+function fromTemplate(x) {
+  let y = +today().slice(0, 4), [from, to] = x.days(y);
+  if (from <= today()) [from, to] = x.days(y + 1);
+  return { type: 'special', from, to, showFrom: addDays(from, -60) < today() ? today() : addDays(from, -60), showTo: from, title: { ...x.title }, text: { ...x.text }, img: x.img };
+}
+const stateOf = (e, t) => (e.to <= t ? ['Past', ''] : !e.live ? ['Draft', 'tag--hold'] : e.type === 'special' && e.showFrom > t ? [`On the website from ${fmtDay(e.showFrom)}`, 'tag--hold'] : e.type === 'special' && e.showTo && e.showTo < t ? ['No longer announced', ''] : ['Published', 'tag--confirmed']);
 VIEWS.events = () => {
   const list = [...S.events].sort((a, b) => a.from.localeCompare(b.from)), t = today();
   return [
-    head('Retreats', 'Your own gatherings with a date and limited places. While there is one published, the website shows “Upcoming retreats”.', btn('Add a retreat', () => editEvent(null), 'btn--solid')),
+    head('Events & retreats', 'A special event has its own space near the top of the website, only between the days you choose. A retreat appears in “Upcoming retreats”. With none published, the website shows nothing.', btn('Add a special event', () => editEvent(null, { type: 'special' }), 'btn--solid'), btn('Add a retreat', () => editEvent(null))),
+    h('div', { class: 'card templates' }, h('h2', { text: 'Start from a template' }), h('p', { class: 'hint', text: 'It fills in the text in both languages, the photo and the dates of that celebration. You can change everything before saving.' }), h('div', { class: 'inq__actions' }, TEMPLATES.map((x) => btn(x.name, () => editEvent(null, fromTemplate(x)))))),
     list.length ? h('ul', { class: 'stays' }, list.map((e) => {
       const going = S.inquiries.filter((q) => q.event === e.id), sure = going.filter((q) => q.status === 'confirmed').reduce((n, q) => n + q.guests, 0), wait = going.filter((q) => q.status === 'new' || q.status === 'replied').length;
-      return h('li', { class: 'card stay' }, h('img', { src: srcOf(e.img || 'assets/img/gather-ceremony.webp', '../'), alt: '' }), h('span', { class: `tag ${e.to <= t ? '' : e.live ? 'tag--confirmed' : 'tag--hold'}`, text: e.to <= t ? 'Past' : e.live ? 'Published' : 'Draft' }),
-        h('p', { class: 'stay__what' }, h('strong', { text: e.title.en }), h('small', { text: [fmtRange(e.from, e.to), `${sure}${e.spots ? ` of ${e.spots}` : ''} places confirmed`, wait && `${plural(wait, 'request')} to answer`].filter(Boolean).join(', ') })), btn('Edit', () => editEvent(e)));
-    })) : h('p', { class: 'empty', text: 'No retreats yet. Add one with its dates, places and price.' }),
+      return h('li', { class: 'card stay' }, h('img', { src: srcOf(e.img || 'assets/img/temazcal-garden.webp', '../'), alt: '' }), h('span', { class: `tag ${stateOf(e, t)[1]}`, text: stateOf(e, t)[0] }),
+        h('p', { class: 'stay__what' }, h('strong', { text: e.title.en }), h('small', { text: [e.type === 'special' && 'Special event', fmtRange(e.from, e.to), `${sure}${e.spots ? ` of ${e.spots}` : ''} places confirmed`, wait && `${plural(wait, 'request')} to answer`].filter(Boolean).join(', ') })), btn('Edit', () => editEvent(e)));
+    })) : h('p', { class: 'empty', text: 'Nothing yet. Add one with its dates, places and price, or start from a template.' }),
   ];
 };
-async function editEvent(ev) {
-  const from = addDays(today(), 60), d = structuredClone(ev) || { id: uid(), from, to: addDays(from, 3), title: { en: '', es: '' }, text: { en: '', es: '' }, img: 'assets/img/gather-ceremony.webp', price: 0, currency: S.settings.rates?.currency || 'USD', spots: 12, live: true, block: true };
+async function editEvent(ev, start = {}) {
+  const from = addDays(today(), 60), d = structuredClone(ev) || { id: uid(), type: 'retreat', from, to: addDays(from, 3), showFrom: today(), showTo: from, title: { en: '', es: '' }, text: { en: '', es: '' }, img: 'assets/img/temazcal-garden.webp', price: 0, currency: S.settings.rates?.currency || 'USD', spots: start.type === 'special' ? 0 : 12, live: true, block: start.type !== 'special', ...structuredClone(start) };
+  const special = d.type === 'special', before = structuredClone(d);
   const result = await modal((close) => {
     const msg = h('p', { class: 'msg', role: 'alert' }), img = h('img', { src: srcOf(d.img, '../'), alt: '' });
     const file = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => { if (file.files[0] && await run(async () => { d.img = (await store.uploadImage(file.files[0])).src; })) img.src = srcOf(d.img, '../'); } });
@@ -174,27 +191,29 @@ async function editEvent(ev) {
       e.preventDefault();
       if (!d.title.en.trim()) { msg.textContent = 'Write its name.'; return; }
       if (!(d.to > d.from)) { msg.textContent = 'The last day has to be after the first.'; return; }
+      if (special && d.showFrom && d.showTo && d.showTo < d.showFrom) { msg.textContent = 'The last day of the announcement has to be after the first.'; return; }
       const hit = d.block && clash(d.from, d.to, [], S.calendar.find((x) => x.inquiry === `event:${d.id}`)?.id);
       if (hit) { msg.textContent = `Those dates overlap with ${clashText(hit)}.`; return; }
       close('save');
     } },
-    h('h2', { text: ev ? 'Edit retreat' : 'New retreat' }),
+    h('h2', { text: `${ev ? 'Edit' : 'New'} ${special ? 'special event' : 'retreat'}` }),
     input('Name', { value: d.title.en, maxLength: 120, oninput: (e) => { d.title.en = e.target.value; } }),
     input('Description', { rows: 4, value: d.text.en, maxLength: 1200, oninput: (e) => { d.text.en = e.target.value; } }),
     h('div', { class: 'photo' }, h('figure', {}, img), h('div', { class: 'photo__side' }, btn('Change photo', () => file.click()), file)),
     h('div', { class: 'dlg__dates' }, input('First day', { type: 'date', value: d.from, oninput: (e) => { d.from = e.target.value; } }), input('Last day', { type: 'date', value: d.to, oninput: (e) => { d.to = e.target.value; } }),
       input('Price per person (empty to hide it)', { type: 'number', min: 0, step: 'any', value: d.price || '', oninput: (e) => { d.price = +e.target.value || 0; } }), choice('Currency', ['USD', 'MXN', 'EUR', 'CAD'].map((x) => [x, x]), d.currency, (v) => { d.currency = v; }),
       input('Places (empty for no limit)', { type: 'number', min: 0, max: 99, value: d.spots || '', oninput: (e) => { d.spots = Math.round(+e.target.value) || 0; } })),
+    special && h('div', { class: 'dlg__dates' }, input('Announce it from', { type: 'date', value: d.showFrom, oninput: (e) => { d.showFrom = e.target.value; } }), input('Announce it until', { type: 'date', value: d.showTo, oninput: (e) => { d.showTo = e.target.value; } })),
     check('Show it on the website', d.live, (v) => { d.live = v; }), check('Reserve these dates in the calendar', d.block, (v) => { d.block = v; }), msg,
     h('div', { class: 'dlg__actions' }, ev && btn('Delete', () => close('delete'), 'btn--danger'), btn('Cancel', () => close(null)), h('button', { class: 'btn btn--solid' }, 'Save')));
   }, true);
   if (!result) return;
   if (result === 'delete' && !await ask(`Delete “${ev.title.en}”? The requests you received for it stay in Inquiries.`, 'Yes, delete')) return;
-  const todo = result === 'save' ? ['title', 'text'].filter((k) => d[k].en.trim() && (!d[k].es || d[k].en !== ev?.[k].en)) : [];
+  const todo = result === 'save' ? ['title', 'text'].filter((k) => d[k].en.trim() && (!d[k].es || d[k].en !== before[k].en)) : [];
   if (todo.length) { toast('Translating into Spanish…'); const es = await toSpanish(todo.map((k) => d[k].en.trim())); todo.forEach((k, i) => { d[k].es = es[i] || ''; }); }
   const events = [...S.events.filter((e) => e.id !== d.id), ...(result === 'save' ? [d] : [])], tag = `event:${d.id}`, old = S.calendar.find((e) => e.inquiry === tag);
   const calendar = [...S.calendar.filter((e) => e !== old), ...(result === 'save' && d.block ? [{ id: old?.id || uid(), from: d.from, to: d.to, status: 'booked', label: d.title.en, inquiry: tag, houses: [] }] : [])];
-  if (await run(async () => { await store.saveEvents(events); await store.saveCalendar(calendar); }, result === 'save' ? 'Retreat saved' : 'Retreat deleted')) { S.events = events; S.calendar = calendar; }
+  if (await run(async () => { await store.saveEvents(events); await store.saveCalendar(calendar); }, result === 'save' ? (special ? 'Event saved' : 'Retreat saved') : (special ? 'Event deleted' : 'Retreat deleted'))) { S.events = events; S.calendar = calendar; }
   render();
 }
 
@@ -205,6 +224,8 @@ VIEWS.comments = () => {
   const set = async (c, status, done) => { if (await run(() => store.updateComment(c.id, status), done)) c.status = status; render(); };
   return [
     head('Comments', 'What guests share “around the fire”. Nothing appears on the website until you publish it.'),
+    !S.comments.some((c) => c.status === 'approved') && h('div', { class: 'card samples' }, h('p', { text: S.settings.samples === false ? 'The three example stories are hidden. The website shows only the empty chairs until the first real comment is published.' : 'While there are no published comments, the website shows three stories marked “Example”.' }),
+      btn(S.settings.samples === false ? 'Show the examples again' : 'Remove the examples', () => keep({ samples: S.settings.samples === false }, S.settings.samples === false ? 'The examples are back' : 'The examples are no longer on the website'))),
     h('div', { class: 'chips', role: 'group', 'aria-label': 'Filter comments' }, Object.entries(VOICES).map(([k, label]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(S.voices === k), onclick: () => { S.voices = k; render(); } }, `${label} (${S.comments.filter((c) => c.status === k).length})`))),
     list.length ? list.map((c) => h('article', { class: 'card voice' },
       h('header', { class: 'inq__head' }, h('h2', { text: c.name }), h('p', { class: 'inq__when', text: when(c.at) })), h('blockquote', { text: c.text }),

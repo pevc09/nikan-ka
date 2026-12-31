@@ -1,6 +1,6 @@
 // Álbumes: cada tarjeta (.card) es la portada de un álbum de fotos y videos.
 // Las fotos se listan en data-album; la portada siempre es la primera.
-import { mediaOf } from './content.js?v=14';
+import { mediaOf } from './content.js?v=15';
 
 /** Qué se ve en cada foto que solo aparece dentro de un álbum: [inglés, español]. */
 const CAPTIONS = {
@@ -63,7 +63,8 @@ const CAPTIONS = {
   'mayahuel-bed': ['The bedroom', 'La recámara'], 'mayahuel-garden': ['The garden outside the room', 'El jardín frente a la habitación'], 'mayahuel-bath': ['The bathroom', 'El baño'],
   'gym-mats': ['Weights, mats and exercise balls', 'Pesas, tapetes y pelotas'], 'studio-shade': ['The rooftop studio, in the shade', 'El estudio de la azotea, a la sombra'],
   'studio-wide': ['The studio from end to end', 'El estudio de lado a lado'], 'studio-mats': ['Yoga mats ready for a class', 'Tapetes listos para una clase'], 'yoga-deck': ['The wooden deck above the palms', 'La tarima de madera sobre las palmas'], 'studio-deck': ['The open terrace of the studio', 'La terraza abierta del estudio'],
-  film: ['The sanctuary from the air', 'El santuario desde el aire'], circle: ['The ring of chairs around the fire pit', 'El círculo de sillas alrededor de la fogata'],
+  day: ['A day at Nikan Ká', 'Un día en Nikan Ká'], gardens: ['Carved stones and cacti beside the ponds', 'Piedras talladas y cactus junto a los estanques'], 'pool-day': ['The pool and the reflections of the garden', 'La alberca y los reflejos del jardín'],
+  cat: ['The cat of the house', 'El gato de la casa'], 'ducks-swim': ['The ducks, out for a swim', 'Los patos, de paseo'], 'chef-flame': ['Chef Iván Escalante and his pan', 'El chef Iván Escalante y su sartén'], 'hero-lilypond': ['The lily pond at nightfall', 'El estanque al anochecer'], circle: ['The ring of chairs around the fire pit', 'El círculo de sillas alrededor de la fogata'],
   'drone-pool': ['The pool from above', 'La alberca desde arriba'], 'drone-ponds': ['The ponds and the fire circle from above', 'Los estanques y el círculo de fuego desde arriba'], 'drone-circle': ['The fire circle from above', 'El círculo de fuego desde arriba'], 'drone-temazcal': ['The pond and its stone figures', 'El estanque y sus figuras de piedra'],
   'fire-night': ['Night around the fire', 'La noche alrededor del fuego'], 'fire-cactus': ['Fire in front of the organ cactus', 'El fuego frente a los órganos'], 'fire-stones': ['The fire pit and its stones', 'La fogata y sus piedras'],
   'fuego-living': ['A living room', 'Una sala'], 'fuego-tv': ['A sitting room with built-in shelves', 'Una sala con libreros'],
@@ -80,6 +81,10 @@ const CAPTIONS = {
   'spider-lily': ['A spider lily in bloom', 'Un lirio araña en flor'], ducks: ['The ducks, at the top of the waterfall', 'Los patos, en lo alto de la cascada'],
 };
 
+/** Fotos verticales: el álbum abre con una horizontal, que llena la pantalla. */
+const TALL = new Set('agua-sofa airplant blue-statue cards clay-vessel dining-kitchen dining-table fuego-bed fuego-bed2 fuego-suns gym-mats gym heliconia lilypond planter-skulls stela studio-shade studio-wide svc-cacao svc-guide svc-massage svc-walks temazcal terrace-stars tierra-bath tierra-bed2 torch-ginger waterfall-close waterfall-idol works yoga-deck'.split(' '));
+/** Fotos de baja resolución: se enseñan, pero no abren el álbum. */
+const SMALL = /\/(gather-|room-|svc-)/;
 const nameOf = (src) => src.split('/').pop().replace(/\.\w+$/, '').replace(/-poster$/, '');
 const isVideo = (src) => /\.mp4($|\?)/.test(src);
 /** Una portada «algo-poster.webp» es el primer cuadro de assets/video/algo.mp4. */
@@ -87,7 +92,7 @@ const clipOf = (src) => (/-poster\.webp$/.test(src) ? src.replace('/img/', '/vid
 const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
 const clip = (src) => { const v = el('video'); Object.assign(v, { src, muted: true, loop: true, playsInline: true, preload: 'metadata' }); v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); return v; };
 
-export function initAlbums({ sound, lang, reduce, T }) {
+export function initAlbums({ sound, lang, reduce, T, onClose }) {
   const dlg = document.querySelector('#album'), q = (s) => dlg.querySelector(s);
   const track = q('.album__track'), thumbs = q('.album__thumbs');
   const caption = (src) => (CAPTIONS[nameOf(src)] || [])[lang === 'es' ? 1 : 0] || '';
@@ -99,16 +104,17 @@ export function initAlbums({ sound, lang, reduce, T }) {
   /** Fotos de una tarjeta: su portada (o el video de su portada) y las de data-album. */
   function photosOf(card) {
     const img = card.querySelector('.shot img');
-    const cover = img ? [{ src: clipOf(img.getAttribute('src')) || img.getAttribute('src'), poster: img.getAttribute('src'), alt: img.alt }] : [];
+    const cover = img ? [{ src: img.dataset.full || clipOf(img.getAttribute('src')) || img.getAttribute('src'), poster: img.getAttribute('src'), alt: img.alt }] : [];
     const seen = new Set(cover.map((c) => c.src));
     const rest = (card.dataset.album || '').split(/\s+/).filter(Boolean).map((t) => ({ src: mediaOf(t) })).filter((m) => !seen.has(m.src));
-    return [...cover, ...rest];
+    const all = [...cover, ...rest], first = all.findIndex((p) => !TALL.has(nameOf(p.src)) && !SMALL.test(p.src));
+    return first > 0 ? [all[first], ...all.slice(0, first), ...all.slice(first + 1)] : all;
   }
 
   const mark = (i) => {
     at = i;
     [...thumbs.children].forEach((b, k) => { if (k === i) { b.setAttribute('aria-current', 'true'); b.scrollIntoView({ block: 'nearest', inline: 'center' }); } else b.removeAttribute('aria-current'); });
-    [...track.children].forEach((s, k) => { const v = s.querySelector('video'); if (v) { if (k === i && !reduce) v.play().catch(() => {}); else v.pause(); } });
+    [...track.children].forEach((s, k) => { const v = s.querySelector('video'); if (v) { if (k === i && (!reduce || v.controls)) v.play().catch(() => {}); else v.pause(); } });
     q('.album__nav--prev').disabled = i === 0;
     q('.album__nav--next').disabled = i === track.children.length - 1;
     if (captions) q('#album-title').textContent = captions[i];
@@ -128,9 +134,9 @@ export function initAlbums({ sound, lang, reduce, T }) {
     q('.album__text').hidden = !text;
     q('.album__act').replaceChildren(...(action ? [action] : []));
     track.replaceChildren(...photos.map((p, i) => {
-      const f = el('figure', 'album__slide');
+      const f = el('figure', `album__slide${SMALL.test(p.src) ? ' is-small' : ''}`);
       const m = isVideo(p.src) ? clip(p.src) : el('img');
-      if (m.tagName === 'IMG') { m.loading = Math.abs(i - start) < 2 ? 'eager' : 'lazy'; m.src = p.src; m.alt = p.alt || caption(p.src) || title; } else { m.setAttribute('aria-label', p.alt || caption(p.src) || title); m.controls = reduce || /\/film\.mp4/.test(p.src); }
+      if (m.tagName === 'IMG') { m.loading = Math.abs(i - start) < 2 ? 'eager' : 'lazy'; m.src = p.src; m.alt = p.alt || caption(p.src) || title; f.style.setProperty('--pic', `url("${new URL(p.src, document.baseURI).href}")`); } else { m.setAttribute('aria-label', p.alt || caption(p.src) || title); m.controls = reduce || /\/day\.mp4/.test(p.src); if (m.controls) { m.muted = reduce && !/\/day\.mp4/.test(p.src); m.removeAttribute('muted'); m.loop = false; f.classList.add('is-film'); } }
       f.append(m);
       return f;
     }));
@@ -146,6 +152,8 @@ export function initAlbums({ sound, lang, reduce, T }) {
       b.addEventListener('click', () => show(i));
       return b;
     }));
+    dlg.classList.toggle('is-film', photos.some((p) => /\/day\.mp4/.test(p.src)));
+    if (dlg.classList.contains('is-film')) sound.scene({}); // la película trae su propio sonido
     dlg.showModal();
     document.body.classList.add('is-locked');
     show(start, false);
@@ -161,18 +169,17 @@ export function initAlbums({ sound, lang, reduce, T }) {
   q('.album__close').addEventListener('click', () => dlg.close());
   // Tocar fuera de la foto cierra el álbum.
   dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.classList.contains('album__slide')) dlg.close(); });
-  dlg.addEventListener('close', () => { document.body.classList.remove('is-locked'); track.replaceChildren(); if (opener) opener.focus({ preventScroll: true }); });
+  dlg.addEventListener('close', () => { document.body.classList.remove('is-locked'); track.replaceChildren(); onClose?.(); if (opener) opener.focus({ preventScroll: true }); });
 
-  // Cada portada anuncia cuántas fotos guarda; las que tienen video lo reproducen al estar a la vista.
+  // El nombre accesible dice cuántas fotos guarda cada portada; las que tienen video lo reproducen al estar a la vista.
   const eye = new IntersectionObserver((es) => es.forEach(({ target, isIntersecting }) => { if (isIntersecting) target.play().catch(() => {}); else target.pause(); }), { rootMargin: '120px' });
   function dress(card) {
     const btn = card.querySelector('.shot');
     if (!btn) return;
-    const n = card.closest('#photos') ? 1 : (card.__photos || photosOf(card)).length;
+    const n = card.closest('#photos, #chef, #film') ? 1 : (card.__photos || photosOf(card)).length;
     const name = card.querySelector('h3, .voice__name');
     const label = name ? name.textContent : caption(card.querySelector('img')?.getAttribute('src') || '');
     btn.setAttribute('aria-label', n > 1 ? `${label}. ${T.photos.replace('{n}', n)}` : label);
-    if (n > 1) btn.append(el('span', 'shot__n', T.photos.replace('{n}', n)));
     const img = btn.querySelector('img'), src = img && (img.dataset.clip || clipOf(img.getAttribute('src'))); // data-clip: un adelanto corto, distinto del video del álbum
     if (src && !reduce && !navigator.connection?.saveData) {
       const v = clip(src);
@@ -189,8 +196,8 @@ export function initAlbums({ sound, lang, reduce, T }) {
     const card = e.target.closest('.card');
     if (!card || e.target.closest('a, .pickit, .btn')) return;
     if (card.__open) return card.__open();
-    if (card.closest('#photos')) {
-      const all = [...card.parentNode.children], photos = all.map((c) => photosOf(c)[0]);
+    if (card.closest('#photos, #chef')) {
+      const all = [...card.parentNode.children], photos = [...all.map((c) => photosOf(c)[0]), ...(card.parentNode.__more || [])];
       return open(photos, { start: all.indexOf(card), titles: photos.map((p) => caption(p.src) || p.alt) });
     }
     if (card.__photos && !card.__photos.length) return; // comentario sin fotos

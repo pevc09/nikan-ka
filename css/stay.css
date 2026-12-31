@@ -94,14 +94,7 @@
 .day strong { font-weight: 500; } .day small { font-size: .8rem; color: var(--muted); }
 .day[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 .day[aria-pressed="true"] small { color: inherit; }
-.arc { display: block; width: min(100%, 52rem); height: auto; margin-inline: auto; overflow: visible; }
-.arc__line { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
-.arc__t { font: 500 18px var(--font-body); fill: var(--muted); }
-.arc__ring { fill: var(--cream); stroke: var(--ink); stroke-width: 2; }
-.arc__item { cursor: pointer; }
-.arc__pop { animation: pop .6s var(--ease) both; }
 @keyframes pop { from { transform: scale(0); } }
-.arc__item:hover .arc__ring { stroke: var(--accent); stroke-width: 5; }
 .hours { max-width: 44rem; margin: 1.1rem auto 0; }
 .hours li { display: grid; grid-template-columns: 8.4rem minmax(0, 1fr) auto 2.75rem; align-items: center; gap: .9rem; padding: .5rem 0; text-align: left; }
 .hours li + li { border-top: 1px solid var(--line); }
@@ -235,8 +228,6 @@
   .hours input { grid-row: 2; grid-column: 1; }
   .hours select { grid-row: 2; grid-column: 2 / 4; }
   .itin .hours li { grid-template-columns: 5.4rem 1fr; } .itin .hours__name { grid-column: 2; }
-  .arc__t { font-size: 27px; }
-  .arc__pop > * { scale: 1.12; }
   .planbar { width: calc(100vw - 1.5rem); justify-content: space-between; }
   .planbar p { font-size: .88rem; }
   .reader__in { padding-inline: 1.2rem; }

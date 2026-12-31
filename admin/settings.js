@@ -1,15 +1,10 @@
 // Tarifas y ajustes.
-import * as store from '../js/store.js?v=14';
-import { toSpanish } from '../js/translate.js?v=14';
-import { today, SOCIAL } from '../js/content.js?v=14';
-import { download } from '../js/plan.js?v=14';
-import { h, S, ask, run, toast, btn, input, choice, check, head, render, VIEWS, when, HOUSE } from './ui.js?v=14';
-import { merge, touched } from './site.js?v=14';
-
-const keep = async (patch, done = 'Saved') => {
-  const next = { ...S.settings, ...patch };
-  if (await run(() => store.saveSettings(next), done)) S.settings = next;
-};
+import * as store from '../js/store.js?v=15';
+import { toSpanish } from '../js/translate.js?v=15';
+import { today, SOCIAL } from '../js/content.js?v=15';
+import { download } from '../js/plan.js?v=15';
+import { h, S, keep, ask, run, toast, btn, input, choice, check, head, render, VIEWS, when, HOUSE } from './ui.js?v=15';
+import { merge, touched } from './site.js?v=15';
 
 // ───────────── tarifas ─────────────
 VIEWS.rates = () => {

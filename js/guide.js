@@ -1,6 +1,6 @@
-// Orden en el teléfono: lo largo se pliega, el plano se mira por grupos y la película se abre desde la entrada.
+// Orden en el teléfono: lo largo se pliega y el plano se mira por grupos.
 // En computadora nada se pliega: lo decide el CSS (max-width: 760px).
-import { el, t } from './lang.js?v=14';
+import { el, t } from './lang.js?v=15';
 
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
@@ -19,13 +19,10 @@ function fold(box, label) {
 }
 
 export function initGuide({ sound }) {
-  $('#film-open')?.addEventListener('click', () => $('#film .shot').click());
-
   const many = (id, one) => { const box = $(id), n = box ? box.children.length : 0; if (n > 6) fold(box, one(n)); };
   many('#index', (n) => t(`See all ${n} experiences`, `Ver las ${n} experiencias`));
   many('#photos', (n) => t(`See all ${n} photos`, `Ver las ${n} fotos`));
-  fold($('.sanctuary__text'), t('Read more', 'Leer más'));
-  fold($('#included'), t('See the full list', 'Ver la lista completa'));
+  fold($('#included'), t('What your stay includes', 'Qué incluye tu estancia'));
 
   // El plano por grupos: áreas comunes y cada edificio. Cada pestaña enseña sus puntos y su lista.
   const list = $('#plan-list'), groups = list ? $$(':scope > div', list) : [];
@@ -39,6 +36,8 @@ export function initGuide({ sound }) {
   };
   const tabs = groups.map((g, i) => el('button', { type: 'button', text: $('h3', g).textContent.replace(/^Edificio | building$/i, ''), onclick: () => { pick(i); sound.knock(); } }));
   const bar = el('div', { class: 'plan__tabs', role: 'group', 'aria-label': t('Places on the map', 'Lugares del plano') });
-  bar.append(...tabs); $('.plan__frame').before(bar);
+  bar.append(...tabs); $('.plan__stage').before(bar);
+  // En computadora la lista va en una sola cuadrícula: el color del punto dice de qué grupo es cada lugar.
+  list.after(el('p', { class: 'places__key', 'aria-hidden': 'true' }, groups.map((g) => { const dot = el('i'); dot.style.setProperty('--dot', getComputedStyle(g).getPropertyValue('--dot')); return el('span', {}, dot, $('h3', g).textContent); })));
   pick(0);
 }

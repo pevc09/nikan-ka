@@ -28,10 +28,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500&display=swap&text=NM" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Kodchasan:wght@300;400;500&family=Nunito+Sans:opsz,wght@6..12,300..700&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="assets/img/pool.webp">
-<link rel="stylesheet" href="css/styles.css?v=14">
-<link rel="stylesheet" href="css/stay.css?v=14">
+<link rel="stylesheet" href="css/styles.css?v=15">
+<link rel="stylesheet" href="css/stay.css?v=15">
+<link rel="stylesheet" href="css/day.css?v=15">
 <!-- El inicio se anima al cargar; si el script no llega, a los 5 s se muestra igual. -->
-<script>document.documentElement.classList.add('js');setTimeout(function(){document.documentElement.classList.add('is-ready')},5000);</script>
+<script>document.documentElement.classList.add('js');try{if(sessionStorage.getItem('nk-in'))document.documentElement.classList.add('no-intro')}catch(e){}setTimeout(function(){document.documentElement.classList.add('is-ready')},5000);</script>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
 </script>
@@ -49,6 +50,9 @@
   <symbol id="word" viewBox="0 0 421.1 100"><g fill="currentColor" stroke="currentColor" stroke-width="4.05"><path d="M45.4 23.4C45.9 22.8 46.2 22.6 46.2 22.6L47.4 22.6C48.1 22.6 48.7 22.8 49.2 23.4C49.7 23.9 50 24.5 50 25.2L50 95.2L50 95.3L50 95.7C50 95.8 49.9 96 49.8 96.3C49.8 96.4 49.7 96.5 49.7 96.6L49.6 96.7C49.5 96.8 49.4 96.9 49.3 97L49.2 97.1C49.2 97.2 49.1 97.3 48.9 97.3L48.8 97.5L48.7 97.6L48.5 97.7L48.3 97.7C48.2 97.8 48.1 97.8 47.9 97.8L47.9 97.9L47.8 97.9L47.4 97.9L47.3 97.9L46.9 97.9L46.8 97.9C46.6 97.8 46.5 97.8 46.3 97.7L46.2 97.7C46.1 97.6 46 97.5 45.9 97.5L45.8 97.5C45.7 97.4 45.6 97.3 45.5 97.1L45.4 97.1C45.3 97.1 45.2 97 45.1 96.8L45 96.7L44.9 96.6L7.6 35L7.6 95.2C7.6 95.9 7.3 96.5 6.7 97.1C6.2 97.6 5.5 97.9 4.8 97.9C4 97.9 3.4 97.6 2.8 97.1C2.3 96.5 2 95.9 2 95.2L2 25.2C2 25.2 2.1 25 2.1 24.7C2.1 24.6 2.2 24.5 2.2 24.4L2.2 24.2C2.3 24.1 2.4 24 2.4 23.9L2.4 23.7C2.5 23.7 2.7 23.6 2.8 23.4C2.8 23.3 2.8 23.3 2.9 23.3C3 23.2 3 23.2 3.1 23.1L3.2 23L3.3 23L3.5 22.9L3.7 22.9L3.7 22.8C3.8 22.7 3.9 22.7 4.1 22.7L4.3 22.7C4.4 22.6 4.5 22.6 4.7 22.6L4.8 22.6C5 22.6 5.1 22.6 5.3 22.7L5.4 22.7C5.5 22.7 5.7 22.7 5.8 22.8C6 22.9 6.1 22.9 6.2 23L6.4 23C6.4 23.1 6.5 23.2 6.7 23.3L6.7 23.4C6.7 23.4 6.8 23.5 6.9 23.6C7 23.8 7 23.9 7.1 23.9L44.6 85.4L44.6 25.2C44.6 24.5 44.9 23.9 45.4 23.4"/><path d="M69.3 23.4C69.8 22.8 70.5 22.6 71.2 22.6C72 22.6 72.6 22.8 73.2 23.4C73.7 23.9 74 24.5 74 25.2L74 95.2C74 95.9 73.7 96.5 73.2 97.1C72.6 97.6 72 97.9 71.2 97.9C70.5 97.9 69.8 97.6 69.3 97.1C68.7 96.5 68.5 95.9 68.5 95.2L68.5 25.2C68.5 24.5 68.7 23.9 69.3 23.4"/><path d="M101.5 60.2L132.3 93.4C132.8 93.9 133.1 94.5 133.1 95.3C133.1 96 132.8 96.7 132.2 97.2C131.6 97.7 131 98 130.2 97.9C129.5 97.9 128.8 97.6 128.3 97L97.9 64.3L97.9 95.2C97.9 95.9 97.6 96.5 97 97.1C96.5 97.6 95.8 97.9 95.1 97.9C94.4 97.9 93.7 97.6 93.2 97.1C92.6 96.5 92.3 95.9 92.3 95.2L92.3 25.2C92.3 24.5 92.6 23.9 93.2 23.4C93.7 22.8 94.4 22.6 95.1 22.6C95.8 22.6 96.5 22.8 97 23.4C97.6 23.9 97.9 24.5 97.9 25.2L97.9 56.1L97.8 56.2L97.9 56.2L97.9 56.1L128.3 23.4C128.8 22.9 129.5 22.6 130.2 22.6C131 22.6 131.6 22.8 132.2 23.3C132.8 23.8 133.1 24.4 133.1 25.2C133.1 26 132.8 26.6 132.3 27.2Z"/><path d="M189.5 45.2L189.5 44.1L189.5 43.1C189.2 38.9 187.5 35.3 184.3 32.4C181.2 29.4 177.5 27.9 173.3 27.9C169.1 27.9 165.5 29.3 162.4 32.1C159.3 34.9 157.5 38.4 157.1 42.5L157.1 44.1L157.1 45.8L157.1 58L189.5 58ZM194.9 42.9C194.9 43.3 195 43.7 195 44.1C195 44.6 194.9 45 194.9 45.4L194.9 95.2C194.9 95.9 194.6 96.5 194.1 97.1C193.5 97.6 192.9 97.9 192.1 97.9C191.4 97.9 190.7 97.6 190.2 97.1C189.7 96.5 189.5 95.9 189.5 95.2L189.5 63.5L157.1 63.5L157.1 95.2C157.1 95.9 156.8 96.5 156.3 97.1C155.8 97.6 155.2 97.9 154.4 97.9C153.7 97.9 153 97.6 152.5 97.1C151.9 96.5 151.7 95.9 151.7 95.2L151.7 46C151.6 45.4 151.5 44.7 151.5 44.1C151.5 43.5 151.6 42.9 151.7 42.3C152 37.5 153.8 33.3 157.1 29.7C161.4 24.9 166.8 22.6 173.3 22.6C179.8 22.6 185.2 25 189.5 29.8C192.8 33.5 194.6 37.9 194.9 42.9"/><path d="M256.7 23.4C257.3 22.8 257.5 22.6 257.5 22.6L258.7 22.6C259.4 22.6 260.1 22.8 260.6 23.4C261.1 23.9 261.3 24.5 261.3 25.2L261.3 95.2L261.3 95.3L261.3 95.7C261.3 95.8 261.2 96 261.1 96.3C261.1 96.4 261.1 96.5 261 96.6L260.9 96.7C260.8 96.8 260.7 96.9 260.7 97L260.6 97.1C260.5 97.2 260.4 97.3 260.3 97.3L260.1 97.5L260 97.6L259.8 97.7L259.6 97.7C259.5 97.8 259.4 97.8 259.3 97.8L259.3 97.9L259.2 97.9L258.7 97.9L258.6 97.9L258.2 97.9L258.1 97.9L257.7 97.7L257.5 97.7C257.4 97.6 257.3 97.5 257.2 97.5L257.1 97.5C257 97.4 256.9 97.3 256.8 97.1L256.7 97.1C256.6 97.1 256.5 97 256.5 96.8L256.4 96.7L256.2 96.6L218.9 35L218.9 95.2C218.9 95.9 218.6 96.5 218.1 97.1C217.5 97.6 216.9 97.9 216.1 97.9C215.3 97.9 214.7 97.6 214.2 97.1C213.6 96.5 213.3 95.9 213.3 95.2L213.3 25.2C213.3 25.2 213.4 25 213.5 24.7C213.5 24.6 213.5 24.5 213.6 24.4L213.6 24.2C213.6 24.1 213.7 24 213.8 23.9L213.8 23.7C213.9 23.7 214 23.6 214.1 23.4C214.1 23.3 214.2 23.3 214.2 23.3C214.3 23.2 214.4 23.2 214.4 23.1L214.5 23L214.6 23L214.9 22.9L215 22.9L215.1 22.8C215.2 22.7 215.3 22.7 215.4 22.7L215.6 22.7C215.7 22.6 215.9 22.6 216.1 22.6L216.2 22.6C216.3 22.6 216.5 22.6 216.6 22.7L216.7 22.7C216.8 22.7 217 22.7 217.1 22.8C217.3 22.9 217.4 22.9 217.6 23L217.7 23C217.8 23.1 217.9 23.2 218 23.3L218 23.4C218.1 23.4 218.1 23.5 218.2 23.6C218.3 23.8 218.4 23.9 218.4 23.9L255.9 85.4L255.9 25.2C255.9 24.5 256.2 23.9 256.7 23.4"/><path d="M325.6 60.2L356.4 93.4C356.9 93.9 357.2 94.5 357.2 95.3C357.2 96 356.9 96.7 356.3 97.2C355.7 97.7 355.1 98 354.3 97.9C353.5 97.9 352.9 97.6 352.4 97L321.9 64.3L321.9 95.2C321.9 95.9 321.7 96.5 321.1 97.1C320.6 97.6 319.9 97.9 319.2 97.9C318.4 97.9 317.8 97.6 317.2 97.1C316.7 96.5 316.4 95.9 316.4 95.2L316.4 25.2C316.4 24.5 316.7 23.9 317.2 23.4C317.8 22.8 318.4 22.6 319.2 22.6C319.9 22.6 320.6 22.8 321.1 23.4C321.7 23.9 321.9 24.5 321.9 25.2L321.9 56.1L321.8 56.2L321.9 56.2L321.9 56.1L352.4 23.4C352.9 22.9 353.5 22.6 354.3 22.6C355.1 22.6 355.7 22.8 356.3 23.3C356.9 23.8 357.2 24.4 357.2 25.2C357.2 26 356.9 26.6 356.4 27.2Z"/><path d="M413.6 45.2L413.6 44.1L413.6 43.1C413.3 38.9 411.6 35.3 408.4 32.4C405.3 29.4 401.6 27.9 397.3 27.9C393.2 27.9 389.5 29.3 386.4 32.1C383.3 34.9 381.6 38.4 381.2 42.5L381.2 44.1L381.2 45.8L381.2 58L413.6 58ZM419 42.9C419 43.3 419.1 43.7 419.1 44.1C419.1 44.6 419 45 419 45.4L419 95.2C419 95.9 418.7 96.5 418.1 97.1C417.6 97.6 416.9 97.9 416.2 97.9C415.4 97.9 414.8 97.6 414.3 97.1C413.8 96.5 413.6 95.9 413.6 95.2L413.6 63.5L381.2 63.5L381.2 95.2C381.2 95.9 380.9 96.5 380.4 97.1C379.9 97.6 379.2 97.9 378.5 97.9C377.7 97.9 377.1 97.6 376.6 97.1C376 96.5 375.7 95.9 375.7 95.2L375.7 46C375.7 45.4 375.6 44.7 375.6 44.1C375.6 43.5 375.7 42.9 375.7 42.3C376.1 37.5 377.9 33.3 381.2 29.7C385.5 24.9 390.9 22.6 397.3 22.6C403.8 22.6 409.2 25 413.6 29.8C416.9 33.5 418.7 37.9 419 42.9"/><path d="M406.5 12.5L406.5 12.5L390.2 12.5C387.3 12.5 385 10.1 385 7.2C385 4.4 387.3 2 390.2 2L390.2 2L406.5 2C409.4 2 411.7 4.4 411.7 7.3C411.7 10.1 409.4 12.5 406.5 12.5"/></g></symbol>
 </svg>
 
+<!-- Mientras la página carga: la estrella abre el ojo y se escribe el nombre. La retira js/main.js. -->
+<div class="intro" id="intro" aria-hidden="true"><div class="intro__mark"><svg class="intro__star" viewBox="0 0 200 200"><use href="#star"/></svg><svg class="intro__word" viewBox="0 0 421.1 100"><use href="#word"/></svg><i></i></div></div>
+
 <a class="skip" href="#sanctuary" data-es="Saltar al contenido">Skip to content</a>
 
 <header class="nav" id="nav">
@@ -62,9 +66,9 @@
     <a href="#sanctuary" data-es="Nosotros">About</a>
     <a href="#practices" data-es="Servicios">Services</a>
     <a href="#explore" data-es="Recorrido 360°">360° Tour</a>
+    <a href="#rooms" data-es="Alojamiento">Accommodations</a>
     <a href="#gallery" data-es="Galería">Gallery</a>
     <a href="#testimonials" data-es="Testimonios">Testimonials</a>
-    <a href="#rooms" data-es="Alojamiento">Accommodations</a>
     <a href="#journal" data-es="Blog y noticias">Blog &amp; News</a>
     <a href="#reserve" data-es="Contacto y reservas">Contact &amp; Bookings</a>
   </nav>
@@ -81,6 +85,7 @@
 </header>
 
 <canvas class="atmos" id="atmos" aria-hidden="true"></canvas>
+<div class="glow" aria-hidden="true"></div>
 
 <main>
 
@@ -98,9 +103,10 @@
       <p class="hero__tag" data-es="Un espacio para experiencias">A Space for Experiences</p>
       <h1 class="hero__title" translate="no"><span class="sr">Nikan Ká</span><svg viewBox="0 0 421.1 100" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="4.05"><g class="char"><path d="M45.4 23.4C45.9 22.8 46.2 22.6 46.2 22.6L47.4 22.6C48.1 22.6 48.7 22.8 49.2 23.4C49.7 23.9 50 24.5 50 25.2L50 95.2L50 95.3L50 95.7C50 95.8 49.9 96 49.8 96.3C49.8 96.4 49.7 96.5 49.7 96.6L49.6 96.7C49.5 96.8 49.4 96.9 49.3 97L49.2 97.1C49.2 97.2 49.1 97.3 48.9 97.3L48.8 97.5L48.7 97.6L48.5 97.7L48.3 97.7C48.2 97.8 48.1 97.8 47.9 97.8L47.9 97.9L47.8 97.9L47.4 97.9L47.3 97.9L46.9 97.9L46.8 97.9C46.6 97.8 46.5 97.8 46.3 97.7L46.2 97.7C46.1 97.6 46 97.5 45.9 97.5L45.8 97.5C45.7 97.4 45.6 97.3 45.5 97.1L45.4 97.1C45.3 97.1 45.2 97 45.1 96.8L45 96.7L44.9 96.6L7.6 35L7.6 95.2C7.6 95.9 7.3 96.5 6.7 97.1C6.2 97.6 5.5 97.9 4.8 97.9C4 97.9 3.4 97.6 2.8 97.1C2.3 96.5 2 95.9 2 95.2L2 25.2C2 25.2 2.1 25 2.1 24.7C2.1 24.6 2.2 24.5 2.2 24.4L2.2 24.2C2.3 24.1 2.4 24 2.4 23.9L2.4 23.7C2.5 23.7 2.7 23.6 2.8 23.4C2.8 23.3 2.8 23.3 2.9 23.3C3 23.2 3 23.2 3.1 23.1L3.2 23L3.3 23L3.5 22.9L3.7 22.9L3.7 22.8C3.8 22.7 3.9 22.7 4.1 22.7L4.3 22.7C4.4 22.6 4.5 22.6 4.7 22.6L4.8 22.6C5 22.6 5.1 22.6 5.3 22.7L5.4 22.7C5.5 22.7 5.7 22.7 5.8 22.8C6 22.9 6.1 22.9 6.2 23L6.4 23C6.4 23.1 6.5 23.2 6.7 23.3L6.7 23.4C6.7 23.4 6.8 23.5 6.9 23.6C7 23.8 7 23.9 7.1 23.9L44.6 85.4L44.6 25.2C44.6 24.5 44.9 23.9 45.4 23.4"/></g><g class="char"><path d="M69.3 23.4C69.8 22.8 70.5 22.6 71.2 22.6C72 22.6 72.6 22.8 73.2 23.4C73.7 23.9 74 24.5 74 25.2L74 95.2C74 95.9 73.7 96.5 73.2 97.1C72.6 97.6 72 97.9 71.2 97.9C70.5 97.9 69.8 97.6 69.3 97.1C68.7 96.5 68.5 95.9 68.5 95.2L68.5 25.2C68.5 24.5 68.7 23.9 69.3 23.4"/></g><g class="char"><path d="M101.5 60.2L132.3 93.4C132.8 93.9 133.1 94.5 133.1 95.3C133.1 96 132.8 96.7 132.2 97.2C131.6 97.7 131 98 130.2 97.9C129.5 97.9 128.8 97.6 128.3 97L97.9 64.3L97.9 95.2C97.9 95.9 97.6 96.5 97 97.1C96.5 97.6 95.8 97.9 95.1 97.9C94.4 97.9 93.7 97.6 93.2 97.1C92.6 96.5 92.3 95.9 92.3 95.2L92.3 25.2C92.3 24.5 92.6 23.9 93.2 23.4C93.7 22.8 94.4 22.6 95.1 22.6C95.8 22.6 96.5 22.8 97 23.4C97.6 23.9 97.9 24.5 97.9 25.2L97.9 56.1L97.8 56.2L97.9 56.2L97.9 56.1L128.3 23.4C128.8 22.9 129.5 22.6 130.2 22.6C131 22.6 131.6 22.8 132.2 23.3C132.8 23.8 133.1 24.4 133.1 25.2C133.1 26 132.8 26.6 132.3 27.2Z"/></g><g class="char"><path d="M189.5 45.2L189.5 44.1L189.5 43.1C189.2 38.9 187.5 35.3 184.3 32.4C181.2 29.4 177.5 27.9 173.3 27.9C169.1 27.9 165.5 29.3 162.4 32.1C159.3 34.9 157.5 38.4 157.1 42.5L157.1 44.1L157.1 45.8L157.1 58L189.5 58ZM194.9 42.9C194.9 43.3 195 43.7 195 44.1C195 44.6 194.9 45 194.9 45.4L194.9 95.2C194.9 95.9 194.6 96.5 194.1 97.1C193.5 97.6 192.9 97.9 192.1 97.9C191.4 97.9 190.7 97.6 190.2 97.1C189.7 96.5 189.5 95.9 189.5 95.2L189.5 63.5L157.1 63.5L157.1 95.2C157.1 95.9 156.8 96.5 156.3 97.1C155.8 97.6 155.2 97.9 154.4 97.9C153.7 97.9 153 97.6 152.5 97.1C151.9 96.5 151.7 95.9 151.7 95.2L151.7 46C151.6 45.4 151.5 44.7 151.5 44.1C151.5 43.5 151.6 42.9 151.7 42.3C152 37.5 153.8 33.3 157.1 29.7C161.4 24.9 166.8 22.6 173.3 22.6C179.8 22.6 185.2 25 189.5 29.8C192.8 33.5 194.6 37.9 194.9 42.9"/></g><g class="char"><path d="M256.7 23.4C257.3 22.8 257.5 22.6 257.5 22.6L258.7 22.6C259.4 22.6 260.1 22.8 260.6 23.4C261.1 23.9 261.3 24.5 261.3 25.2L261.3 95.2L261.3 95.3L261.3 95.7C261.3 95.8 261.2 96 261.1 96.3C261.1 96.4 261.1 96.5 261 96.6L260.9 96.7C260.8 96.8 260.7 96.9 260.7 97L260.6 97.1C260.5 97.2 260.4 97.3 260.3 97.3L260.1 97.5L260 97.6L259.8 97.7L259.6 97.7C259.5 97.8 259.4 97.8 259.3 97.8L259.3 97.9L259.2 97.9L258.7 97.9L258.6 97.9L258.2 97.9L258.1 97.9L257.7 97.7L257.5 97.7C257.4 97.6 257.3 97.5 257.2 97.5L257.1 97.5C257 97.4 256.9 97.3 256.8 97.1L256.7 97.1C256.6 97.1 256.5 97 256.5 96.8L256.4 96.7L256.2 96.6L218.9 35L218.9 95.2C218.9 95.9 218.6 96.5 218.1 97.1C217.5 97.6 216.9 97.9 216.1 97.9C215.3 97.9 214.7 97.6 214.2 97.1C213.6 96.5 213.3 95.9 213.3 95.2L213.3 25.2C213.3 25.2 213.4 25 213.5 24.7C213.5 24.6 213.5 24.5 213.6 24.4L213.6 24.2C213.6 24.1 213.7 24 213.8 23.9L213.8 23.7C213.9 23.7 214 23.6 214.1 23.4C214.1 23.3 214.2 23.3 214.2 23.3C214.3 23.2 214.4 23.2 214.4 23.1L214.5 23L214.6 23L214.9 22.9L215 22.9L215.1 22.8C215.2 22.7 215.3 22.7 215.4 22.7L215.6 22.7C215.7 22.6 215.9 22.6 216.1 22.6L216.2 22.6C216.3 22.6 216.5 22.6 216.6 22.7L216.7 22.7C216.8 22.7 217 22.7 217.1 22.8C217.3 22.9 217.4 22.9 217.6 23L217.7 23C217.8 23.1 217.9 23.2 218 23.3L218 23.4C218.1 23.4 218.1 23.5 218.2 23.6C218.3 23.8 218.4 23.9 218.4 23.9L255.9 85.4L255.9 25.2C255.9 24.5 256.2 23.9 256.7 23.4"/></g><g class="char"><path d="M325.6 60.2L356.4 93.4C356.9 93.9 357.2 94.5 357.2 95.3C357.2 96 356.9 96.7 356.3 97.2C355.7 97.7 355.1 98 354.3 97.9C353.5 97.9 352.9 97.6 352.4 97L321.9 64.3L321.9 95.2C321.9 95.9 321.7 96.5 321.1 97.1C320.6 97.6 319.9 97.9 319.2 97.9C318.4 97.9 317.8 97.6 317.2 97.1C316.7 96.5 316.4 95.9 316.4 95.2L316.4 25.2C316.4 24.5 316.7 23.9 317.2 23.4C317.8 22.8 318.4 22.6 319.2 22.6C319.9 22.6 320.6 22.8 321.1 23.4C321.7 23.9 321.9 24.5 321.9 25.2L321.9 56.1L321.8 56.2L321.9 56.2L321.9 56.1L352.4 23.4C352.9 22.9 353.5 22.6 354.3 22.6C355.1 22.6 355.7 22.8 356.3 23.3C356.9 23.8 357.2 24.4 357.2 25.2C357.2 26 356.9 26.6 356.4 27.2Z"/></g><g class="char"><path d="M413.6 45.2L413.6 44.1L413.6 43.1C413.3 38.9 411.6 35.3 408.4 32.4C405.3 29.4 401.6 27.9 397.3 27.9C393.2 27.9 389.5 29.3 386.4 32.1C383.3 34.9 381.6 38.4 381.2 42.5L381.2 44.1L381.2 45.8L381.2 58L413.6 58ZM419 42.9C419 43.3 419.1 43.7 419.1 44.1C419.1 44.6 419 45 419 45.4L419 95.2C419 95.9 418.7 96.5 418.1 97.1C417.6 97.6 416.9 97.9 416.2 97.9C415.4 97.9 414.8 97.6 414.3 97.1C413.8 96.5 413.6 95.9 413.6 95.2L413.6 63.5L381.2 63.5L381.2 95.2C381.2 95.9 380.9 96.5 380.4 97.1C379.9 97.6 379.2 97.9 378.5 97.9C377.7 97.9 377.1 97.6 376.6 97.1C376 96.5 375.7 95.9 375.7 95.2L375.7 46C375.7 45.4 375.6 44.7 375.6 44.1C375.6 43.5 375.7 42.9 375.7 42.3C376.1 37.5 377.9 33.3 381.2 29.7C385.5 24.9 390.9 22.6 397.3 22.6C403.8 22.6 409.2 25 413.6 29.8C416.9 33.5 418.7 37.9 419 42.9"/><path d="M406.5 12.5L406.5 12.5L390.2 12.5C387.3 12.5 385 10.1 385 7.2C385 4.4 387.3 2 390.2 2L390.2 2L406.5 2C409.4 2 411.7 4.4 411.7 7.3C411.7 10.1 409.4 12.5 406.5 12.5"/></g></svg></h1>
       <p class="hero__lede" data-es="Un santuario privado para renovar cuerpo, mente y espíritu, entre jardines tropicales en Cuernavaca, México.">A private sanctuary for body, mind and spirit renewal, set in tropical gardens in Cuernavaca, Mexico.</p>
-      <p class="hero__cta"><a class="btn btn--solid" href="#reserve" data-es="Diseñar mi estancia">Design my stay</a><button class="btn hero__film" id="film-open" type="button"><i aria-hidden="true"></i><span data-es="Ver la película">Watch the film</span></button></p>
+      <a class="hero__event" id="hero-event" href="#special" hidden></a>
       <p class="hero__now" id="now" hidden></p>
     </div>
+    <a class="hero__cue" href="#sanctuary"><span data-es="Desliza hacia abajo">Scroll down</span><i></i></a>
     <div class="hero__thumbs" id="hero-thumbs">
       <button type="button" aria-current="true"><img src="assets/img/pool.webp" width="1536" height="1024" alt=""><span class="sr" data-es="La alberca">The pool</span></button>
       <button type="button"><img src="assets/img/hero-fire.webp" width="1672" height="941" alt=""><span class="sr" data-es="La fogata">The fire pit</span></button>
@@ -110,36 +116,31 @@
     </div>
   </section>
 
-  <!-- 7:00 · Cuatro caminos: quien llega sabe enseguida a dónde ir -->
-  <section class="ways scene pad" id="ways" data-theme="morning" data-time="7:00" data-amb="birds:.5,water:.2,wind:.2">
-    <h2 data-es="¿Qué quieres ver primero?">What would you like to see first?</h2>
-    <ul class="grid grid--4 ways__list">
-      <li><a class="way" href="#rooms"><img src="assets/img/agua-bed.webp" width="1400" height="933" loading="lazy" alt=""><strong data-es="Habitaciones">Rooms</strong><span data-es="8 cuartos, 16 huéspedes">8 rooms, 16 guests</span></a></li>
-      <li><a class="way" href="#practices"><img src="assets/img/temazcal-garden.webp" width="1536" height="1024" loading="lazy" alt=""><strong data-es="Experiencias">Experiences</strong><span data-es="Temazcal, yoga, cacao">Temazcal, yoga, cacao</span></a></li>
-      <li><a class="way" href="#explore"><img src="assets/img/sanctuary-map.webp" width="1800" height="1080" loading="lazy" alt=""><strong data-es="Recorrido 360°">360° tour</strong><span data-es="Entra desde aquí">Step inside from here</span></a></li>
-      <li><a class="way" href="#gatherings"><img src="assets/img/dining-long.webp" width="1536" height="1024" loading="lazy" alt=""><strong data-es="Grupos">Groups</strong><span data-es="Retiros, equipos, familias">Retreats, teams, families</span></a></li>
-    </ul>
-  </section>
-
   <!-- 7:30 · El santuario y sus tres datos -->
   <section class="sanctuary scene pad" id="sanctuary" data-theme="morning" data-time="7:30" data-amb="birds:.5,water:.15,wind:.22">
     <p class="time">7:30 am<span data-es="Nosotros">About</span></p>
-    <h2 class="statement" data-es="Ya sea un encuentro espiritual, corporativo o creativo, Nikan Ká te invita a diseñar tu propio viaje de descanso, conexión y crecimiento personal.">Whether for spiritual, corporate, or creative events, Nikan Ká invites you to design your own journey of rest, connection, and personal growth.</h2>
+    <h2 class="statement" data-es="Aire, tierra, agua y fuego: así entendían el mundo los antiguos mexicas. Así se vive aquí.">Air, earth, water and fire: this is how the ancient Mexica understood the world. This is how you live here.</h2>
+    <ul class="grid grid--4 elements" id="elements">
+      <li class="element" data-element="air"><img src="assets/img/airplant.webp" width="1067" height="1600" loading="lazy" alt=""><h3 data-es="Aire">Air</h3><p class="element__text" data-es="La brisa cruza la terraza y la cabeza se queda en silencio.">A breeze crosses the terrace and your head goes quiet.</p></li>
+      <li class="element" data-element="earth"><img src="assets/img/stela.webp" width="1067" height="1600" loading="lazy" alt=""><h3 data-es="Tierra">Earth</h3><p class="element__text" data-es="Piedra tibia bajo los pies. El cuerpo baja el ritmo.">Warm stone under your feet. The body slows down.</p></li>
+      <li class="element" data-element="water"><img src="assets/img/waterfall-close.webp" width="1067" height="1600" loading="lazy" alt=""><h3 data-es="Agua">Water</h3><p class="element__text" data-es="Flotas. Por un rato, nadie te necesita.">You float. For a while, nobody needs you.</p></li>
+      <li class="element" data-element="fire"><img src="assets/img/fire-stones.webp" width="1536" height="1024" loading="lazy" alt=""><h3 data-es="Fuego">Fire</h3><p class="element__text" data-es="De noche las sillas se llenan y la plática se alarga.">At night the chairs fill up and the talk runs long.</p></li>
+    </ul>
     <div class="sanctuary__text">
-      <p data-es="Este oasis de paz ofrece espacios versátiles, alojamiento cómodo y una atmósfera serena, ideal para retiros, talleres, reuniones familiares y experiencias transformadoras.">This peaceful oasis offers versatile spaces, comfortable accommodations, and a serene atmosphere, ideal for retreats, workshops, family gatherings, and transformative experiences.</p>
-      <p data-es="Inspirado en la cosmología azteca y enclavado en el Triángulo Mágico de Energía de Malinalco, Tepozteco y Xochicalco, Nikan Ká une naturaleza y bienestar en un exuberante entorno tropical.">Inspired by Aztec cosmology and nestled in the Magical Energy Triangle of Malinalco, Tepozteco, and Xochicalco, Nikan Ká blends nature and well-being in a lush tropical setting.</p>
+      <p data-es="Nikan Ká nace de esa cosmología. Cada edificio lleva el nombre de un elemento y cada habitación, el de una deidad.">Nikan Ká was born from that cosmology. Each building is named after an element, and each room after a deity.</p>
+      <p data-es="Estamos dentro del triángulo que forman Malinalco, el Tepozteco y Xochicalco: tres lugares a los que se ha subido a buscar respuestas durante siglos.">We sit inside the triangle drawn by Malinalco, Tepozteco and Xochicalco: three places people have climbed for centuries in search of answers.</p>
     </div>
     <!-- Tres datos en tarjetas iguales: una habitación, el jardín desde el aire y la ruta desde la Ciudad de México (js/facts.js). -->
     <dl class="facts grid grid--3">
       <div id="fact-rooms">
         <dt><span data-count="8">8</span></dt>
         <dd data-es="habitaciones con baño privado, para 16 huéspedes">en-suite rooms, for 16 guests</dd>
-        <dd class="fact__art" aria-hidden="true"><img src="assets/img/agua-bed.webp" width="1400" height="933" loading="lazy" alt=""></dd>
+        <dd class="fact__art fact__fade" aria-hidden="true"><img class="is-on" src="assets/img/agua-bed.webp" width="1400" height="933" loading="lazy" alt=""></dd>
       </div>
       <div id="fact-garden">
         <dt><span data-count="4000">4,000</span><span class="fact__u">m²</span></dt>
         <dd data-es="de jardines tropicales con estanques, arroyo y aviario">of tropical gardens with ponds, a stream and an aviary</dd>
-        <dd class="fact__art" aria-hidden="true"><video src="assets/video/circle.mp4" poster="assets/img/circle-poster.webp" width="720" height="528" muted loop playsinline preload="none" tabindex="-1"></video></dd>
+        <dd class="fact__art" aria-hidden="true"><svg class="plot" id="plot" viewBox="0 0 1200 880"></svg></dd>
       </div>
       <div id="fact-route">
         <dt><span data-count="1.5" data-dec="1">1.5</span><span class="fact__u">h</span></dt>
@@ -163,17 +164,19 @@
     </dl>
   </section>
 
-  <!-- 10:00 · Encuentros y la mesa -->
+  <!-- 8:30 · Evento especial (fin de año, San Valentín…): se crea en el panel y aparece y desaparece solo, por fechas. -->
+  <section class="special scene pad" id="special" data-theme="morning" data-time="8:30" data-amb="birds:.4,wind:.2,water:.15"></section>
+
+  <!-- 10:00 · Encuentros -->
   <section class="gatherings scene pad" id="gatherings" data-theme="midday" data-time="10:00" data-amb="birds:.45,wind:.2,water:.12">
     <div class="head">
       <p class="time">10:00 am<span data-es="Grupos">Groups</span></p>
-      <h2 data-es="Ven en círculo, en familia o en equipo">Come as a circle, a family or a team</h2>
+      <h2 data-es="Ven en familia, con amigos o con tu equipo de trabajo">Come with your family, your friends or your team</h2>
     </div>
-    <ul class="grid grid--4 cards rail" id="events">
+    <ul class="grid grid--3 cards rail" id="events">
       <li class="card" data-kind="Spiritual retreat" data-album="temazcal hero-fire clay-cups"><button class="shot" type="button"><img src="assets/img/gather-ceremony.webp" width="429" height="354" loading="lazy" alt="A ceremony at night beside a carved stone in the garden"></button><h3 data-es="Retiros espirituales transformadores">Transformative spiritual retreats</h3><p class="card__text" data-es="Sesiones de meditación, ceremonias de cacao y sanación con medicinas a base de plantas.">Meditation sessions, cacao ceremonies, and healing with plant-based medicines.</p></li>
       <li class="card" data-kind="Corporate retreat" data-album="dining-long lounge firepit"><button class="shot" type="button"><img src="assets/img/gather-group.webp" width="423" height="350" loading="lazy" alt="A group of guests standing together among banana trees"></button><h3 data-es="Reuniones familiares y retiros corporativos">Family reunions &amp; corporate retreats</h3><p class="card__text" data-es="Actividades de integración, talleres de liderazgo y sesiones de planeación estratégica.">Team-building activities, leadership workshops, and strategic planning sessions.</p></li>
       <li class="card" data-kind="Creative workshop" data-album="cards masks clay-shelf flowers"><button class="shot" type="button"><img src="assets/img/gather-workshops.webp" width="453" height="348" loading="lazy" alt="A Día de Muertos altar covered in marigolds, fruit and portraits"></button><h3 data-es="Talleres creativos">Creative workshops</h3><p class="card__text" data-es="Escritura, pintura o cocina, y celebraciones culturales mexicanas como el Día de Muertos.">Writing, painting, or cooking classes, and Mexican cultural celebrations such as Día de los Muertos.</p></li>
-      <li class="card" data-album="dining chef-plating dining-kitchen molcajete dessert" data-foley="flare"><button class="shot" type="button"><img src="assets/img/chef-flame.webp" width="1400" height="934" loading="lazy" alt="Chef Iván Escalante smiles as flames rise from his pan in the Nikan Ká kitchen"></button><h3 data-es="La mesa">The table</h3><p class="card__text" data-es="Un chef privado de cinco estrellas de Nikan Ká, o comidas organizadas por tu cuenta: menús a medida, saludables y orgánicos, para hasta 20 comensales.">A private five-star Nikan Ká chef, or meals you arrange yourself: custom menus of healthy, organic food for up to 20 guests.</p></li>
     </ul>
   </section>
 
@@ -192,24 +195,46 @@
     <div class="head">
       <p class="time">12:00 pm<span data-es="El lugar">The place</span></p>
       <h2 data-es="Espacios comunes">Common spaces</h2>
-      <p class="head__lede" data-es="El lugar se descubre a pie: del jardín al agua, del vapor al fuego.">The place is best discovered on foot: from garden to water, from steam to fire.</p>
+      <p class="head__lede" data-es="Un espacio para desconectarte del ruido y conectar con los tuyos.">A place to switch off the noise and reconnect with your people.</p>
+      <p class="head__how"><i aria-hidden="true">+</i><span data-es="Toca + en lo que te guste y arma tu propio día.">Tap + on what you like and build your own day.</span></p>
     </div>
     <ul class="grid grid--3 cards cards--over" id="places">
-      <li class="card" data-amb="water:.6,birds:.35" data-foley="drop" data-album="drone-ponds lilypond fountain pond-idol waterfall-idol garden-chairs"><button class="shot" type="button"><img src="assets/img/garden-poster.webp" width="720" height="720" loading="lazy" alt="The lily pond and the ring of chairs around the fire pit, among tropical garden"></button><p class="card__time">10:00 am</p><h3 data-es="Amplios jardines y aviario">Expansive gardens &amp; aviary</h3><p class="card__text" data-es="Más de 4,000 m² de exuberantes jardines tropicales, estanques, cascadas, peces, aves, vida silvestre y senderos de selva.">Over 4,000 m² of lush tropical gardens, ponds, waterfalls, fish, birds, wildlife and jungle paths.</p></li>
-      <li class="card" data-amb="water:.3,birds:.3,wind:.2" data-foley="splash" data-album="drone-pool pool pool-serpent pool-night"><button class="shot" type="button"><img src="assets/img/pool-poster.webp" width="720" height="720" loading="lazy" alt="The green stone pool with the jacuzzi behind it"></button><p class="card__time">12:00 pm</p><h3 data-es="Alberca y jacuzzi">Swimming pool &amp; jacuzzi</h3><p class="card__text" data-es="Con regaderas y baños, un oasis refrescante para descansar y relajarse.">With showers and restrooms, a refreshing oasis to unwind and relax.</p></li>
+      <li class="card" data-amb="water:.6,birds:.35" data-at="10:00" data-foley="drop" data-album="drone-ponds lilypond fountain pond-idol waterfall-idol garden-chairs"><button class="shot" type="button"><img src="assets/img/gardens-poster.webp" width="720" height="720" loading="lazy" alt="Carved stelae and cacti beside the lily ponds, in the garden"></button><p class="card__time">10:00 am</p><h3 data-es="Amplios jardines y aviario">Expansive gardens &amp; aviary</h3><p class="card__text" data-es="Más de 4,000 m² de exuberantes jardines tropicales, estanques, cascadas, peces, aves, vida silvestre y senderos de selva.">Over 4,000 m² of lush tropical gardens, ponds, waterfalls, fish, birds, wildlife and jungle paths.</p></li>
+      <li class="card" data-amb="water:.3,birds:.3,wind:.2" data-at="12:00" data-foley="splash" data-album="pool drone-pool pool-serpent pool-night"><button class="shot" type="button"><img src="assets/img/pool-day-poster.webp" width="720" height="720" loading="lazy" alt="The pool with the garden reflected in its water"></button><p class="card__time">12:00 pm</p><h3 data-es="Alberca y jacuzzi">Swimming pool &amp; jacuzzi</h3><p class="card__text" data-es="Con regaderas y baños, un oasis refrescante para descansar y relajarse.">With showers and restrooms, a refreshing oasis to unwind and relax.</p></li>
       <li class="card" data-amb="fire:.22,wind:.22" data-at="17:30" data-foley="steam" data-album="temazcal temazcal-garden stela"><button class="shot" type="button"><img src="assets/img/temazcal-poster.webp" width="720" height="720" loading="lazy" alt="The white dome of the temazcal at the end of a path lined with petals"></button><p class="card__time">5:30 pm</p><h3 data-es="Temazcal azteca tradicional">Traditional Aztec temazcal</h3><p class="card__text" data-es="Un espacio sagrado para el renacimiento, la limpieza, las ceremonias, la conexión espiritual, el bienestar y la desintoxicación.">A sacred space for re-birth, cleansing, ceremonies, spiritual connection, wellness and detox.</p></li>
-      <li class="card" data-amb="wind:.2,crickets:.2" data-foley="clink" data-album="bar masks pond-bar"><button class="shot" type="button"><img src="assets/img/lounge.webp" width="1536" height="1024" loading="lazy" alt="The lounge at night, with woven lamps, bamboo and low chairs"></button><p class="card__time">6:45 pm</p><h3 data-es="Lounge, biblioteca y bar">Lounge, library &amp; bar</h3><p class="card__text" data-es="En el segundo nivel, con vista a la alberca y sistema completo de audio y video.">On the second level overlooking the swimming pool, with a full audio-visual sound system.</p></li>
+      <li class="card" data-amb="wind:.2,crickets:.2" data-at="18:45" data-foley="clink" data-album="bar masks pond-bar"><button class="shot" type="button"><img src="assets/img/lounge.webp" width="1536" height="1024" loading="lazy" alt="The lounge at night, with woven lamps, bamboo and low chairs"></button><p class="card__time">6:45 pm</p><h3 data-es="Lounge, biblioteca y bar">Lounge, library &amp; bar</h3><p class="card__text" data-es="En el segundo nivel, con vista a la alberca y sistema completo de audio y video.">On the second level overlooking the swimming pool, with a full audio-visual sound system.</p></li>
       <li class="card" data-amb="crickets:.35,sizzle:.1" data-at="20:00" data-foley="clink" data-album="dining-long dining-kitchen dining-table kitchen-bar jars"><button class="shot" type="button"><img src="assets/img/dining.webp" width="1536" height="1024" loading="lazy" alt="The long dining table set for a group under woven lamps"></button><p class="card__time">8:00 pm</p><h3 data-es="Cocina cinco estrellas y amplio comedor">Five-star kitchen &amp; spacious dining</h3><p class="card__text" data-es="Con chef privado y menús a medida, con comidas saludables y orgánicas adaptadas a cada dieta para hasta 20 personas.">With private chef and custom menus, featuring healthy, organic meals tailored to specific diets for up to 20 guests.</p></li>
-      <li class="card" data-amb="fire:.75,crickets:.4" data-at="21:30" data-foley="flare" data-album="fire-stones fire-cactus fire-night drone-circle"><button class="shot" type="button"><img src="assets/img/hero-fire.webp" width="1672" height="941" loading="lazy" alt="Wooden chairs circle the burning fire pit, ringed by tall organ cactus"></button><p class="card__time">9:30 pm</p><h3 data-es="Fogata íntima">Intimate fire pit</h3><p class="card__text" data-es="Perfecta para la contemplación, para fijar intenciones, meditar y convivir de noche bajo las estrellas.">Perfect for contemplation, intention setting, meditation and nighttime bonding under the stars.</p></li>
+      <li class="card" data-amb="fire:.75,crickets:.4" data-at="21:30" data-foley="flare" data-album="fire-stones fire-cactus drone-circle"><button class="shot" type="button"><img src="assets/img/fire-night.webp" width="1536" height="1024" loading="lazy" alt="The fire pit burning at night in front of the lit organ cactus"></button><p class="card__time">9:30 pm</p><h3 data-es="Fogata íntima">Intimate fire pit</h3><p class="card__text" data-es="Perfecta para la contemplación, para fijar intenciones, meditar y convivir de noche bajo las estrellas.">Perfect for contemplation, intention setting, meditation and nighttime bonding under the stars.</p></li>
     </ul>
   </section>
 
-  <!-- 3:00 · El estudio de la azotea: gimnasio, yoga y reuniones, por separado -->
-  <section class="studio scene pad" id="studio" data-theme="noon" data-time="15:00" data-amb="birds:.3,wind:.35">
+  <!-- 2:00 · La mesa del chef Iván Escalante -->
+  <section class="chef scene pad" id="table" data-theme="noon" data-time="14:00" data-amb="sizzle:.16,birds:.2,wind:.15">
+    <div class="band band--doble" aria-hidden="true"></div>
     <div class="head">
-      <p class="time">3:00 pm<span data-es="Bienestar">Wellness</span></p>
+      <p class="time">2:00 pm<span data-es="Gastronomía">Gastronomy</span></p>
+      <h2 data-es="La mesa de Iván Escalante">Iván Escalante’s table</h2>
+      <p class="head__lede" data-es="La cocina se abre al comedor, así que lo ves cocinar. Cada menú se escribe para el grupo que viene, con comida orgánica y para cualquier dieta.">The kitchen opens onto the dining room, so you watch him cook. Every menu is written for the group that is coming, with organic food for any diet.</p>
+    </div>
+    <ul class="cards cards--photo chef__pics" id="chef">
+      <li class="card chef__big" data-foley="flare"><button class="shot" type="button"><img src="assets/img/chef-flame.webp" width="1400" height="934" loading="lazy" alt="Chef Iván Escalante smiles as flames rise from his pan in the Nikan Ká kitchen"></button></li>
+      <li class="card" data-foley="clink"><button class="shot" type="button"><img src="assets/img/chef-plating.webp" width="1300" height="867" loading="lazy" alt="Chef Iván Escalante prepares a dish under woven lamps"></button></li>
+      <li class="card" data-foley="clink"><button class="shot" type="button"><img src="assets/img/molcajete.webp" width="1200" height="800" loading="lazy" alt="A volcanic stone molcajete"></button></li>
+      <li class="card" data-foley="clink"><button class="shot" type="button"><img src="assets/img/dining-long.webp" width="1536" height="1024" loading="lazy" alt="A table set for twenty under woven lamps"></button></li>
+      <li class="card" data-foley="clink"><button class="shot" type="button"><img src="assets/img/dessert.webp" width="1200" height="800" loading="lazy" alt="Dessert with mole"></button></li>
+    </ul>
+    <div class="chef__ways">
+      <div><h3 data-es="Cocina con él">Cook with him</h3><p class="chef__p1" data-es="El grupo trabaja en la barra: aprende a usar el molcajete, tuesta, muele y se come lo que preparó.">The group works at the counter: it learns to use the molcajete, toasts, grinds and eats what it made.</p></div>
+      <div><h3 data-es="Siéntate a la mesa">Sit at the table</h3><p class="chef__p2" data-es="Hasta 20 personas en una mesa larga. Algo ligero antes de una ceremonia, algo generoso después de un día largo.">Up to 20 people at one long table. Something light before a ceremony, something generous after a long day.</p></div>
+    </div>
+  </section>
+
+  <!-- 4:00 · El estudio de la azotea: gimnasio, yoga y reuniones, por separado -->
+  <section class="studio scene pad" id="studio" data-theme="midday" data-time="16:00" data-amb="birds:.3,wind:.35">
+    <div class="head">
+      <p class="time">4:00 pm<span data-es="Bienestar">Wellness</span></p>
       <h2 data-es="Gimnasio, yoga y espacio de trabajo">Gym, yoga &amp; workspace</h2>
-      <p class="head__lede" data-es="Una azotea techada y abierta a las copas de los árboles, para moverse, respirar o reunir al grupo.">A covered rooftop open to the treetops, to move, to breathe or to bring the group together.</p>
+      <p class="head__lede" data-es="Muévete, respira o trabaja, a tu propio ritmo.">Move, breathe or work, at your own pace.</p>
     </div>
     <ul class="grid grid--3 cards cards--over" id="studios">
       <li class="card" data-foley="knock" data-tour="studio" data-album="gym-mats gym-terrace studio-shade"><button class="shot" type="button"><img src="assets/img/gym.webp" width="933" height="1400" loading="lazy" alt="Mats and weights on the stone floor of the rooftop gym"></button><h3 data-es="Gimnasio">Gym</h3><p class="card__text" data-es="Pesas, pelotas y tapetes a la sombra, con brisa y vista al jardín.">Weights, exercise balls and mats in the shade, with a breeze and a view of the garden.</p></li>
@@ -222,13 +247,13 @@
   <section class="practices scene pad" id="practices" data-theme="dusk" data-time="17:00" data-amb="birds:.25,wind:.2,water:.2">
     <div class="head">
       <p class="time">5:00 pm<span data-es="Servicios">Services</span></p>
-      <h2 data-es="Lo que cabe en un día">What a day can hold</h2>
-      <p class="head__lede" data-es="Prácticas arraigadas en la sabiduría ancestral y contemporánea. Agrega con + las que te llamen y armamos tu día con ellas.">Rooted in ancestral wisdom and contemporary practices. Add the ones that call you with + and we will build your day around them.</p>
+      <h2 data-es="Diseña tu estancia">Design your stay</h2>
+      <p class="head__lede" data-es="Elige lo que quieres vivir y arma tu propio día.">Choose what you want to live and build your own day.</p>
     </div>
     <ul class="grid grid--6 cards cards--brief" id="index">
       <li class="card" data-at="07:00" data-album="yoga-terrace gym-terrace gym"><button class="shot" type="button"><img src="assets/img/svc-yoga.webp" width="800" height="600" loading="lazy" alt=""></button><h3 data-es="Yoga al aire libre, respiración, meditación y fitness">Outdoor yoga, breathwork, meditation &amp; fitness</h3><p class="card__text" data-es="Yoga, respiración, meditación y ejercicio rodeados de naturaleza.">Yoga, breathwork, meditation, and fitness surrounded by nature.</p></li>
       <li class="card" data-at="16:30" data-album="garden-chairs torch-ginger agua-deck"><button class="shot" type="button"><img src="assets/img/svc-massage.webp" width="755" height="800" loading="lazy" alt=""></button><h3 data-es="Masajes sanadores">Healing massages</h3><p class="card__text" data-es="Masajes, faciales, terapias holísticas indígenas y hasta tatuajes.">Massages, facials, indigenous holistic therapies, and even tattoos.</p></li>
-      <li class="card" data-at="15:00" data-album="pool.mp4 pool pool-night"><button class="shot" type="button"><img src="assets/img/svc-watsu.webp" width="799" height="626" loading="lazy" alt=""></button><h3 data-es="Watsu, terapia en el agua">Watsu aqua therapy</h3><p class="card__text" data-es="Calma el sistema nervioso, aumenta la conciencia corporal y reduce la ansiedad.">Calms the nervous system, raises body awareness and eases anxiety.</p></li>
+      <li class="card" data-at="15:00" data-album="pool pool-night"><button class="shot" type="button"><img src="assets/img/svc-watsu.webp" width="799" height="626" loading="lazy" alt=""></button><h3 data-es="Watsu, terapia en el agua">Watsu aqua therapy</h3><p class="card__text" data-es="Calma el sistema nervioso, aumenta la conciencia corporal y reduce la ansiedad.">Calms the nervous system, raises body awareness and eases anxiety.</p></li>
       <li class="card" data-at="20:00" data-album="hero-fire lilypond statue-seated"><button class="shot" type="button"><img src="assets/img/svc-soundbath.webp" width="799" height="534" loading="lazy" alt=""></button><h3 data-es="Meditación con baño de sonido">Sound bath meditation</h3><p class="card__text" data-es="Una práctica ancestral que lleva a estados profundos de relajación y meditación.">An ancient practice designed to bring deep states of relaxation and meditation.</p></li>
       <li class="card" data-at="18:30" data-album="clay-cups clay-vessel gather-ceremony"><button class="shot" type="button"><img src="assets/img/svc-cacao.webp" width="320" height="480" loading="lazy" alt=""></button><h3 data-es="Ceremonias sagradas de cacao">Sacred cacao ceremonies</h3><p class="card__text" data-es="Un viaje espiritual con raíces profundas en las antiguas prácticas mesoamericanas.">A spiritual journey deeply rooted in ancient Mesoamerican practices.</p></li>
       <li class="card" data-at="17:00" data-album="temazcal guardian herbs"><button class="shot" type="button"><img src="assets/img/svc-guide.webp" width="534" height="800" loading="lazy" alt=""></button><h3 data-es="Guías tradicionales">Traditional guides</h3><p class="card__text" data-es="Comparten su sabiduría ancestral de sanación con medicinas y terapias tradicionales a base de plantas.">Sharing their ancient wisdom of healing with traditional plant-based medicines and therapies.</p></li>
@@ -239,55 +264,17 @@
       <li class="card" data-at="21:30" data-album="pool-night hero-fire"><button class="shot" type="button"><img src="assets/img/terrace-stars.webp" width="1024" height="1536" loading="lazy" alt=""></button><h3 data-es="Observación de estrellas desde la terraza">Stargazing from the rooftop terraza</h3><p class="card__text" data-es="Disfruta el cielo nocturno y las estrellas desde la terraza de la azotea.">Enjoy the night sky and stars from the rooftop terrace.</p></li>
       <li class="card" data-at="09:30" data-album="stela clay-shelf"><button class="shot" type="button"><img src="assets/img/svc-xochicalco.webp" width="800" height="530" loading="lazy" alt=""></button><h3 data-es="Traslados al aeropuerto y excursiones a medida">Airport transfers &amp; tailored excursions</h3><p class="card__text" data-es="Traslado a los aeropuertos de la Ciudad de México y excursiones a Tepoztlán, Taxco, Ciudad de México, Puebla y Xochicalco.">Transfer to Mexico City airports, plus excursions to Tepoztlán, Taxco, Mexico City, Puebla and Xochicalco.</p></li>
     </ul>
-    <!-- Todo lo que hay, una sola vez: una línea por renglón. -->
-    <h3 class="included__title" id="included-title" data-es="Todo lo que incluye el lugar">Everything the place offers</h3>
-    <ul class="included" id="included">
-      <li><h4 data-es="Estancia y acceso">Stay &amp; access</h4><p data-es="8 habitaciones con baño para 16 huéspedes
-4,000 m² de jardines con estanques, arroyo y aviario
-Recinto privado y apartado
-Fácil acceso desde la Ciudad de México
-WiFi de alta velocidad y estacionamiento">8 en-suite rooms for 16 guests
-4,000 m² of gardens with ponds, a stream and an aviary
-Private, secluded compound
-Easy access from Mexico City
-High-speed WiFi and parking</p></li>
-      <li><h4 data-es="Experiencias">Experiences</h4><p data-es="Temazcal tradicional
-Fogata bajo las estrellas
-Guías indígenas para medicina de plantas y rituales de sanación
-Tapetes de yoga, petates y colchonetas">Traditional temazcal
-Fire pit under the stars
-Indigenous guides for plant medicine and healing rituals
-Yoga mats, grass mats and sleeping pads</p></li>
-      <li><h4 data-es="Eventos y actividades">Events &amp; activities</h4><p data-es="Clases de cocina y catas de mezcal
-Día de Muertos y celebraciones cósmicas y de temporada
-Observación de estrellas desde la azotea
-Espacios dentro y fuera para talleres, ceremonias o integración de equipos">Cooking classes and mezcal tastings
-Día de Muertos, cosmic and seasonal celebrations
-Stargazing from the rooftop
-Indoor and outdoor spaces for workshops, ceremonies or team-building</p></li>
-      <li><h4 data-es="Instalaciones">Facilities</h4><p data-es="Alberca y jacuzzi con regaderas y baños
-Gimnasio y estudio de yoga
-Sala de reuniones con audio y video completos
-Lounge, bar, biblioteca, área de trabajo y juegos">Pool and jacuzzi with showers and restrooms
-Gym and yoga studio
-Meeting space with full audio and visual setup
-Lounge, bar, library, workspace and game area</p></li>
-      <li><h4 data-es="Comida">Food</h4><p data-es="Cocina amplia y mesa para hasta 20 personas
-Chef privado de cinco estrellas de Nikan Ká
-O comidas organizadas por tu cuenta">Large kitchen and table for up to 20 guests
-Private five-star Nikan Ká chef
-Or meals you arrange yourself</p></li>
-    </ul>
+    <p class="practices__go"><button class="btn btn--solid" id="see-day" type="button" data-es="Ver mi día">See my day</button></p>
   </section>
 
   <!-- 7:30 · Plano del santuario: cada punto abre su vista de 360 grados (js/explore.js y js/tour.js) -->
-  <section class="explore scene pad" id="explore" data-theme="evening" data-time="19:30" data-amb="crickets:.3,water:.25,wind:.15">
+  <section class="explore scene pad" id="explore" data-theme="evening" data-time="18:30" data-amb="crickets:.3,water:.25,wind:.15">
     <div class="head">
-      <p class="time">7:30 pm<span data-es="Recorrido 360°">360° tour</span></p>
-      <h2 data-es="Camina por el santuario">Walk through the sanctuary</h2>
-      <p class="head__lede" data-es="Toca un punto y entra: cada lugar se abre en una vista de 360 grados.">Tap a point and step inside: every place opens in a 360-degree view.</p>
+      <p class="time">6:30 pm<span data-es="Recorrido 360°">360° tour</span></p>
+      <h2 data-es="Entra antes de venir">Step in before you come</h2>
+      <p class="head__lede" data-es="Recorre todo en minuto y medio, o toca un número y entra a ese lugar.">See it all in a minute and a half, or tap a number and step into that place.</p>
     </div>
-    <div class="plan__frame"><div class="plan" id="plan" tabindex="-1">
+    <div class="plan__stage"><div class="plan__frame"><div class="plan" id="plan" tabindex="-1">
       <img src="assets/img/sanctuary-map.webp" width="1800" height="1080" loading="lazy" alt="The sanctuary seen from above: gardens, ponds, pool, fire pit and tiled roofs">
       <button class="pin" type="button" data-tour="pool" style="--x:52.01%;--y:26.98%"><b>1</b><span data-es="Alberca y jacuzzi">Pool &amp; jacuzzi</span></button>
       <button class="pin" type="button" data-tour="fire" style="--x:67.33%;--y:53.48%"><b>2</b><span data-es="Fogata y estanque">Fire pit &amp; lily pond</span></button>
@@ -304,7 +291,8 @@ Or meals you arrange yourself</p></li>
       <button class="pin" type="button" data-tour="omecatl" style="--x:96.41%;--y:73.63%"><b>13</b><span data-es="Omecatl">Omecatl</span></button>
       <button class="pin" type="button" data-tour="mayahuel" style="--x:96.41%;--y:62.88%"><b>14</b><span data-es="Mayahuel">Mayahuel</span></button>
       <button class="pin" type="button" data-tour="terrace" style="--x:78.24%;--y:75.95%"><b>T</b><span data-es="Terraza al jardín">Garden terrace</span></button>
-    </div></div>
+    </div></div><i class="plan__shade" aria-hidden="true"></i></div>
+    <p class="plan__go"><button class="btn btn--solid" id="tour-start" type="button" data-es="Empezar el recorrido">Start the tour</button></p>
     <div class="places" id="plan-list">
       <div><h3 data-es="Áreas comunes">Common areas</h3><ul><li><button type="button" data-tour="pool"><b>1</b><span data-es="Alberca y jacuzzi">Pool &amp; jacuzzi</span></button></li><li><button type="button" data-tour="fire"><b>2</b><span data-es="Fogata y estanque">Fire pit &amp; lily pond</span></button></li><li><button type="button" data-tour="kitchen"><b>3</b><span data-es="Cocina y comedor">Kitchen &amp; dining room</span></button></li><li><button type="button" data-tour="lounge"><b>4</b><span data-es="Lounge, biblioteca y bar">Lounge, library &amp; bar</span></button></li><li><button type="button" data-tour="temazcal"><b>5</b><span data-es="Temazcal">Temazcal</span></button></li><li><button type="button" data-tour="studio"><b>6</b><span data-es="Gimnasio, yoga y reuniones">Gym, yoga &amp; meeting terrace</span></button></li></ul></div>
       <div><h3 data-es="Edificio Aire">Air building</h3><ul><li><button type="button" data-tour="xochipilli"><b>7</b><span data-es="Xochipilli">Xochipilli</span></button></li><li><button type="button" data-tour="itztli"><b>8</b><span data-es="Itztli">Itztli</span></button></li><li><button type="button" data-tour="terrace"><b>T</b><span data-es="Terraza al jardín">Garden terrace</span></button></li></ul></div>
@@ -313,14 +301,43 @@ Or meals you arrange yourself</p></li>
     </div>
   </section>
 
-  <!-- 9:00 · Galería, con la película del dron -->
-  <section class="gallery scene pad" id="gallery" data-theme="evening" data-time="21:00" data-amb="crickets:.35,water:.2,wind:.15">
+  <!-- 8:00 · Habitaciones: primero los edificios; al tocar uno se entra en él (js/rooms.js). #suites es la fuente de sus cuartos. -->
+  <section class="rooms scene pad" id="rooms" data-theme="evening" data-time="20:00" data-amb="crickets:.35,wind:.15">
+    <div class="aura" id="aura" aria-hidden="true"><i class="aura__a"></i><i class="aura__b"></i></div>
+    <div class="head">
+      <p class="time">8:00 pm<span data-es="Alojamiento">Accommodations</span></p>
+      <h2 data-es="Ocho habitaciones en tres edificios">Eight en-suite rooms in three buildings</h2>
+      <p class="head__lede" data-es="Cada edificio lleva el nombre de un elemento, y cada habitación, el de una deidad azteca. Entra en uno.">Each building is named after an element, and each room after an Aztec deity. Step into one.</p>
+    </div>
+    <ul class="grid grid--4 cards cards--over" id="houses">
+      <li class="card house" data-element="air" data-house="fuego" data-album="aire-front aire-patio fuego-suns fuego-terrace fuego-kitchen"><button class="shot" type="button"><img src="assets/img/aire-front.webp" width="1400" height="1050" loading="lazy" alt="The Air building, white walls and stone columns among the palms"></button><h3 data-es="Aire">Air</h3><p class="house__el" data-es="2 suites">2 suites</p><p class="card__text" data-es="Refleja apertura y ligereza. Dos suites comparten una cocina completa y una terraza abierta al jardín, con el gimnasio y el estudio de yoga en la azotea.">Reflects openness and lightness. Two suites share a full kitchen and a terrace open to the garden, with the gym and yoga studio on the rooftop.</p></li>
+      <li class="card house" data-element="earth" data-house="tierra" data-album="mayahuel-garden omecatl-garden omecatl-terrace"><button class="shot" type="button"><img src="assets/img/omecatl-garden.webp" width="1400" height="1050" loading="lazy" alt="The Earth building, with leaf shadows on its wall and stone floor"></button><h3 data-es="Tierra">Earth</h3><p class="house__el" data-es="2 habitaciones">2 rooms</p><p class="card__text" data-es="Representa la calidez y la energía que nos arraiga. Dos habitaciones con baño privado al nivel del jardín, entre palmas y bambúes.">Represents warmth and grounding energy. Two en-suite rooms at garden level, among palms and bamboo.</p></li>
+      <li class="card house" data-element="water" data-house="agua" data-album="tlaloc-pond petecatl-pond chimalma-pond agua-deck cipactli-terrace"><button class="shot" type="button"><img src="assets/img/tlaloc-pond.webp" width="1400" height="1050" loading="lazy" alt="The pond beside the Water building"></button><h3 data-es="Agua">Water</h3><p class="house__el" data-es="4 habitaciones">4 rooms</p><p class="card__text" data-es="Inspirado en la fluidez y la calma del agua. Cuatro habitaciones junto a los estanques, cada una con su balcón o terraza.">Inspired by the fluidity and calmness of water. Four rooms beside the ponds, each with its own balcony or terrace.</p></li>
+      <li class="card house" data-element="fire" data-house="nuevo" data-soon data-album=""><button class="shot" type="button"><img src="assets/img/works.webp" width="712" height="830" loading="lazy" alt="The new building under construction, among the trees"></button><h3 data-es="Fuego">Fire</h3><p class="house__el" data-es="Próximamente">Coming soon</p><p class="card__text" data-es="Un nuevo edificio con cuatro habitaciones más se construye entre los árboles.">A new building with four more rooms is being built among the trees.</p></li>
+    </ul>
+    <div class="inside" id="inside" hidden></div>
+    <ul class="cards suites" id="suites" hidden>
+      <li class="card suite" data-house="fuego" data-tour="xochipilli" data-album="fuego-living xochipilli-living xochipilli-bed xochipilli-terrace"><button class="shot" type="button"><img src="assets/img/fuego-bed.webp" width="933" height="1400" loading="lazy" alt="A carved bed under four framed paintings"></button><h3 data-es="Xochipilli">Xochipilli</h3><p class="suite__bed" data-es="Cama king">King bed</p><p class="card__text" data-es="Una suite luminosa que celebra al dios azteca del amor, el arte, la danza y la belleza: un espacio para la creatividad y la alegría, con sala y terraza privada.">A bright suite that celebrates the Aztec god of love, art, dance and beauty: a space for creativity and joy, with a sitting room and a private terrace.</p></li>
+      <li class="card suite" data-house="fuego" data-tour="itztli" data-album="itztli-bed fuego-tv itztli-living itztli-bath"><button class="shot" type="button"><img src="assets/img/fuego-bed2.webp" width="933" height="1400" loading="lazy" alt="A warm bedroom with a carved bed and embroidered pillows"></button><h3 data-es="Itztli">Itztli</h3><p class="suite__bed" data-es="Cama king y sofá cama">King bed and sofa bed</p><p class="card__text" data-es="Una suite amplia inspirada en el dios de la piedra y el sacrificio, con sala y sofá cama para un huésped más.">A spacious suite inspired by the god of stone and sacrifice, with a sitting room and a sofa bed for an extra guest.</p></li>
+      <li class="card suite" data-house="fuego" data-tour="studio:2" data-album="fuego-suns"><button class="shot" type="button"><img src="assets/img/fuego-kitchen.webp" width="1400" height="933" loading="lazy" alt="A full kitchen with painted tiles and a stone counter"></button><h3 data-es="Cocina">Kitchen</h3><p class="suite__bed" data-es="Compartida por las dos suites">Shared by both suites</p><p class="card__text" data-es="Una cocina completa para guisar a tu ritmo, a un paso de la terraza.">A full kitchen to cook at your own rhythm, a step from the terrace.</p></li>
+      <li class="card suite" data-house="fuego" data-tour="terrace" data-album="aire-patio fuego-suns aire-front"><button class="shot" type="button"><img src="assets/img/fuego-terrace.webp" width="1400" height="933" loading="lazy" alt="A covered terrace with a table and hanging chair, open to the garden"></button><h3 data-es="Terraza">Terrace</h3><p class="suite__bed" data-es="Abierta al jardín">Open to the garden</p><p class="card__text" data-es="Una terraza techada para comer, leer o platicar, con el jardín alrededor.">A covered terrace to eat, read or talk, with the garden on every side.</p></li>
+      <li class="card suite" data-house="agua" data-tour="tlaloc" data-album="tlaloc-living tlaloc-pond tlaloc-bath"><button class="shot" type="button"><img src="assets/img/tlaloc-bed.webp" width="1400" height="1050" loading="lazy" alt="A blue bed under a painting and wooden beams"></button><h3 data-es="Tlaloc">Tlaloc</h3><p class="suite__bed" data-es="Cama king">King bed</p><p class="card__text" data-es="Una suite de lujo con el nombre del dios de la lluvia y la agricultura, con una sala amplia y balcón privado sobre el estanque.">A deluxe suite named for the god of rain and agriculture, with a spacious living area and a private balcony over the pond.</p></li>
+      <li class="card suite" data-house="agua" data-tour="cipactli" data-album="cipactli-desk cipactli-terrace cipactli-bath"><button class="shot" type="button"><img src="assets/img/cipactli-bed.webp" width="1400" height="1050" loading="lazy" alt="A bed with a yellow quilt beside a door to the terrace"></button><h3 data-es="Cipactli">Cipactli</h3><p class="suite__bed" data-es="Cama queen">Queen bed</p><p class="card__text" data-es="Nuestra habitación insignia, con el nombre del cocodrilo primordial que representa la tierra flotante. Se abre a una terraza privada junto al agua.">Our signature room, named for the primordial crocodile that represents the floating earth. It opens onto a private terrace by the water.</p></li>
+      <li class="card suite" data-house="agua" data-tour="petecatl" data-album="agua-window agua-deck petecatl-pond petecatl-bath"><button class="shot" type="button"><img src="assets/img/agua-bed.webp" width="1400" height="933" loading="lazy" alt="A bedroom with two armchairs, a blue bed and a window to the trees"></button><h3 data-es="Petecatl">Petecatl</h3><p class="suite__bed" data-es="Cama king o dos individuales">King bed or twins</p><p class="card__text" data-es="En el nivel superior, con balcón privado entre las copas de los árboles. Petecatl es el dios de la sanación y el peyote.">On the upper level, with a private balcony among the treetops. Petecatl is the god of healing and peyote.</p></li>
+      <li class="card suite" data-house="agua" data-tour="chimalma" data-album="agua-sofa chimalma-pond chimalma-bath"><button class="shot" type="button"><img src="assets/img/agua-bed2.webp" width="1400" height="933" loading="lazy" alt="A bright bedroom with two armchairs and a blue bed"></button><h3 data-es="Chimalma">Chimalma</h3><p class="suite__bed" data-es="Cama king o dos individuales">King bed or twins</p><p class="card__text" data-es="Una suite de patio en el nivel superior, con balcón privado sobre el estanque, dedicada a la diosa de la fertilidad, la vida y el renacimiento.">An upper patio suite with a private balcony over the pond, dedicated to the goddess of fertility, life and rebirth.</p></li>
+      <li class="card suite" data-house="tierra" data-tour="omecatl" data-album="tierra-window omecatl-garden omecatl-terrace tierra-bath"><button class="shot" type="button"><img src="assets/img/tierra-bed.webp" width="1393" height="1013" loading="lazy" alt="A bedroom with a blue bedspread, woven stools and a slatted wood wall"></button><h3 data-es="Omecatl">Omecatl</h3><p class="suite__bed" data-es="Cama king o dos individuales">King bed or two singles</p><p class="card__text" data-es="Una habitación amplia con vista al jardín, con el nombre del dios de la alegría y el misterio.">A spacious room with garden views, named for the god of joy and mystery.</p></li>
+      <li class="card suite" data-house="tierra" data-tour="mayahuel" data-album="mayahuel-bed tierra-desk mayahuel-garden mayahuel-bath"><button class="shot" type="button"><img src="assets/img/tierra-bed2.webp" width="933" height="1400" loading="lazy" alt="A blue bed under a row of small painted masks"></button><h3 data-es="Mayahuel">Mayahuel</h3><p class="suite__bed" data-es="Cama king o dos individuales">King bed or two singles</p><p class="card__text" data-es="Una habitación de lujo, de decoración minimalista y con vista al jardín, en honor a la diosa del maguey.">A deluxe room with minimalist décor and garden views, in honor of the goddess of the maguey.</p></li>
+    </ul>
+  </section>
+
+  <!-- 9:00 · Galería: un día en treinta segundos y el álbum de fotos (js/collage.js) -->
+  <section class="gallery scene pad" id="gallery" data-theme="night" data-time="21:00" data-amb="crickets:.35,water:.2,wind:.15">
     <div class="head">
       <p class="time">9:00 pm<span data-es="Galería">Gallery</span></p>
-      <h2 data-es="Mira de cerca">Look closer</h2>
+      <h2 data-es="Un día en Nikan Ká">A day at Nikan Ká</h2>
     </div>
-    <div class="card film" id="film"><button class="shot" type="button"><img src="assets/img/film-poster.webp" data-clip="assets/video/film-loop.mp4" width="1600" height="900" loading="lazy" alt="The ring of chairs around the fire pit, seen from the air"></button><i aria-hidden="true"></i><h3 data-es="Desde el aire">From the air</h3></div>
-    <ul class="grid grid--6 cards cards--photo" id="photos">
+    <div class="card film" id="film" data-film><button class="shot" type="button"><img src="assets/img/day-poster.webp" data-clip="assets/video/day-loop.mp4" data-full="assets/video/day.mp4" width="1600" height="900" loading="lazy" alt="Morning light on the garden wall of Nikan Ká"></button><i aria-hidden="true"></i><h3 data-es="Del amanecer al fuego, en 30 segundos">From dawn to the fire, in 30 seconds</h3></div>
+    <ul class="cards collage" id="photos">
       <li class="card"><button class="shot" type="button"><img src="assets/img/fountain.webp" width="1536" height="1024" loading="lazy" alt="Carved lotus fountain in a round pond covered in lily pads"></button></li>
       <li class="card"><button class="shot" type="button"><img src="assets/img/heliconia.webp" width="1067" height="1600" loading="lazy" alt="Red heliconia and a yellow beehive ginger"></button></li>
       <li class="card"><button class="shot" type="button"><img src="assets/img/blue-statue.webp" width="1100" height="1650" loading="lazy" alt="A blue painted figure holding a bowl, framed by fan palms"></button></li>
@@ -333,54 +350,31 @@ Or meals you arrange yourself</p></li>
       <li class="card"><button class="shot" type="button"><img src="assets/img/spider-lily.webp" width="1400" height="934" loading="lazy" alt="A spider lily in bloom"></button></li>
       <li class="card"><button class="shot" type="button"><img src="assets/img/guardian.webp" width="1400" height="1130" loading="lazy" alt="A clay figure keeps watch over the dining terrace"></button></li>
       <li class="card"><button class="shot" type="button"><img src="assets/img/ducks.webp" width="1400" height="934" loading="lazy" alt="Two ducks at the top of a small waterfall"></button></li>
+      <li class="card"><button class="shot" type="button"><img src="assets/img/dog-sun.webp" width="1200" height="800" loading="lazy" alt="A dog naps in a patch of sun"></button></li>
+      <li class="card"><button class="shot" type="button"><img src="assets/img/cat.webp" width="1200" height="800" loading="lazy" alt="The house cat sits on the terracotta floor"></button></li>
+      <li class="card"><button class="shot" type="button"><img src="assets/img/ducks-swim.webp" width="1300" height="867" loading="lazy" alt="Ducks swim across the pond"></button></li>
+      <li class="card"><button class="shot" type="button"><img src="assets/img/garden-chairs.webp" width="1400" height="1049" loading="lazy" alt="Two chairs in a sunlit corner of the garden"></button></li>
+      <li class="card"><button class="shot" type="button"><img src="assets/img/dessert.webp" width="1200" height="800" loading="lazy" alt="Dessert with mole"></button></li>
+      <li class="card"><button class="shot" type="button"><img src="assets/img/flowers.webp" width="1200" height="800" loading="lazy" alt="Heliconias and beehive ginger just cut"></button></li>
     </ul>
   </section>
 
   <!-- 10:20 · Testimonios: la comunidad, alrededor del fuego (js/community.js) -->
   <section class="fire scene" id="testimonials" data-theme="night" data-time="22:20" data-amb="fire:.65,crickets:.45" data-ember="1">
     <div class="fire__stage">
-      <div class="fire__pic" aria-hidden="true"><img src="assets/img/hero-fire.webp" width="1672" height="941" loading="lazy" alt=""></div>
       <div class="head fire__head">
         <p class="time">10:20 pm<span data-es="Testimonios">Testimonials</span></p>
         <h2 data-es="Alrededor del fuego">Around the fire</h2>
-        <p class="head__lede" data-es="Un círculo para quienes ya estuvieron aquí. Toma asiento y deja tu nombre, unas palabras y tus fotos.">A circle for everyone who has been here. Take a seat, leave your name, a few words and your photos.</p>
+        <p class="head__lede" data-es="Un círculo para quienes ya estuvieron aquí. Elige una silla y deja tu nombre, unas palabras y tus fotos.">A circle for everyone who has been here. Choose a chair and leave your name, a few words and your photos.</p>
       </div>
-      <ul class="seats" id="seats"></ul>
-      <button class="btn btn--solid fire__go" id="share-open" type="button" data-es="Tomar asiento">Take a seat</button>
+      <div class="fire__pic"><img src="assets/img/hero-fire.webp" width="1672" height="941" loading="lazy" alt=""><ul class="seats" id="seats"></ul></div>
+      <button class="btn btn--solid fire__go" id="share-open" type="button" data-es="Compartir mi experiencia">Share my experience</button>
     </div>
     <div class="voices pad">
       <p class="voices__note" id="voices-note" role="status"></p>
       <ul class="grid grid--3 cards rail" id="voices"></ul>
       <button class="btn voices__more" id="voices-more" type="button" hidden data-es="Ver más historias">See more stories</button>
     </div>
-  </section>
-
-  <!-- 11:30 · Habitaciones: primero los edificios; al elegir uno se ven sus cuartos (js/rooms.js) -->
-  <section class="rooms scene pad" id="rooms" data-theme="night" data-time="23:30" data-amb="crickets:.45,wind:.12">
-    <div class="head">
-      <p class="time">11:30 pm<span data-es="Alojamiento">Accommodations</span></p>
-      <h2 data-es="Ocho habitaciones en tres edificios">Eight en-suite rooms in three buildings</h2>
-      <p class="head__lede" data-es="Cada edificio lleva el nombre de un elemento, y cada habitación, el de una deidad azteca. Elige un edificio para ver sus habitaciones.">Each building is named after an element, and each room after an Aztec deity. Choose a building to see its rooms.</p>
-    </div>
-    <ul class="grid grid--4 cards cards--over" id="houses">
-      <li class="card house" data-element="air" data-house="fuego" data-album="aire-front aire-patio fuego-suns fuego-terrace fuego-kitchen"><button class="shot" type="button"><img src="assets/img/room-fuego.webp" width="331" height="342" loading="lazy" alt="The Air building, white walls among the palms"></button><h3 data-es="Aire">Air</h3><p class="house__el" data-es="2 suites">2 suites</p><p class="card__text" data-es="Refleja apertura y ligereza. Dos suites comparten una cocina completa y una terraza abierta al jardín, con el gimnasio y el estudio de yoga en la azotea.">Reflects openness and lightness. Two suites share a full kitchen and a terrace open to the garden, with the gym and yoga studio on the rooftop.</p></li>
-      <li class="card house" data-element="earth" data-house="tierra" data-album="mayahuel-garden omecatl-garden omecatl-terrace"><button class="shot" type="button"><img src="assets/img/room-tierra.webp" width="320" height="342" loading="lazy" alt="The Earth building and its garden"></button><h3 data-es="Tierra">Earth</h3><p class="house__el" data-es="2 habitaciones">2 rooms</p><p class="card__text" data-es="Representa la calidez y la energía que nos arraiga. Dos habitaciones con baño privado al nivel del jardín, entre palmas y bambúes.">Represents warmth and grounding energy. Two en-suite rooms at garden level, among palms and bamboo.</p></li>
-      <li class="card house" data-element="water" data-house="agua" data-album="tlaloc-pond petecatl-pond chimalma-pond agua-deck cipactli-terrace"><button class="shot" type="button"><img src="assets/img/room-agua.webp" width="331" height="346" loading="lazy" alt="The Water building beside the pond"></button><h3 data-es="Agua">Water</h3><p class="house__el" data-es="4 habitaciones">4 rooms</p><p class="card__text" data-es="Inspirado en la fluidez y la calma del agua. Cuatro habitaciones junto a los estanques, cada una con su balcón o terraza.">Inspired by the fluidity and calmness of water. Four rooms beside the ponds, each with its own balcony or terrace.</p></li>
-      <li class="card house" data-element="fire" data-house="nuevo" data-soon data-album=""><button class="shot" type="button"><img src="assets/img/works.webp" width="712" height="830" loading="lazy" alt="The new building under construction, among the trees"></button><h3 data-es="Fuego">Fire</h3><p class="house__el" data-es="Próximamente">Coming soon</p><p class="card__text" data-es="Un nuevo edificio con cuatro habitaciones más se construye entre los árboles.">A new building with four more rooms is being built among the trees.</p></li>
-    </ul>
-    <div class="house__open" id="house-open" aria-live="polite"></div>
-    <ul class="cards suites" id="suites">
-      <li class="card suite" data-house="fuego" data-tour="xochipilli" data-album="fuego-living xochipilli-living xochipilli-bed xochipilli-terrace"><button class="shot" type="button"><img src="assets/img/fuego-bed.webp" width="933" height="1400" loading="lazy" alt="A carved bed under four framed paintings"></button><h3 data-es="Xochipilli">Xochipilli</h3><p class="suite__bed" data-es="Cama king">King bed</p><p class="card__text" data-es="Una suite luminosa que celebra al dios azteca del amor, el arte, la danza y la belleza: un espacio para la creatividad y la alegría, con sala y terraza privada.">A bright suite that celebrates the Aztec god of love, art, dance and beauty: a space for creativity and joy, with a sitting room and a private terrace.</p></li>
-      <li class="card suite" data-house="fuego" data-tour="itztli" data-album="itztli-bed fuego-tv itztli-living itztli-bath"><button class="shot" type="button"><img src="assets/img/fuego-bed2.webp" width="933" height="1400" loading="lazy" alt="A warm bedroom with a carved bed and embroidered pillows"></button><h3 data-es="Itztli">Itztli</h3><p class="suite__bed" data-es="Cama king y sofá cama">King bed and sofa bed</p><p class="card__text" data-es="Una suite amplia inspirada en el dios de la piedra y el sacrificio, con sala y sofá cama para un huésped más.">A spacious suite inspired by the god of stone and sacrifice, with a sitting room and a sofa bed for an extra guest.</p></li>
-      <li class="card suite" data-house="fuego" data-tour="studio:2" data-album="fuego-suns"><button class="shot" type="button"><img src="assets/img/fuego-kitchen.webp" width="1400" height="933" loading="lazy" alt="A full kitchen with painted tiles and a stone counter"></button><h3 data-es="Cocina">Kitchen</h3><p class="suite__bed" data-es="Compartida por las dos suites">Shared by both suites</p><p class="card__text" data-es="Una cocina completa para guisar a tu ritmo, a un paso de la terraza.">A full kitchen to cook at your own rhythm, a step from the terrace.</p></li>
-      <li class="card suite" data-house="fuego" data-tour="terrace" data-album="aire-patio fuego-suns aire-front"><button class="shot" type="button"><img src="assets/img/fuego-terrace.webp" width="1400" height="933" loading="lazy" alt="A covered terrace with a table and hanging chair, open to the garden"></button><h3 data-es="Terraza">Terrace</h3><p class="suite__bed" data-es="Abierta al jardín">Open to the garden</p><p class="card__text" data-es="Una terraza techada para comer, leer o platicar, con el jardín alrededor.">A covered terrace to eat, read or talk, with the garden on every side.</p></li>
-      <li class="card suite" data-house="agua" data-tour="tlaloc" data-album="tlaloc-living tlaloc-pond tlaloc-bath"><button class="shot" type="button"><img src="assets/img/tlaloc-bed.webp" width="1400" height="1050" loading="lazy" alt="A blue bed under a painting and wooden beams"></button><h3 data-es="Tlaloc">Tlaloc</h3><p class="suite__bed" data-es="Cama king">King bed</p><p class="card__text" data-es="Una suite de lujo con el nombre del dios de la lluvia y la agricultura, con una sala amplia y balcón privado sobre el estanque.">A deluxe suite named for the god of rain and agriculture, with a spacious living area and a private balcony over the pond.</p></li>
-      <li class="card suite" data-house="agua" data-tour="cipactli" data-album="cipactli-desk cipactli-terrace cipactli-bath"><button class="shot" type="button"><img src="assets/img/cipactli-bed.webp" width="1400" height="1050" loading="lazy" alt="A bed with a yellow quilt beside a door to the terrace"></button><h3 data-es="Cipactli">Cipactli</h3><p class="suite__bed" data-es="Cama queen">Queen bed</p><p class="card__text" data-es="Nuestra habitación insignia, con el nombre del cocodrilo primordial que representa la tierra flotante. Se abre a una terraza privada junto al agua.">Our signature room, named for the primordial crocodile that represents the floating earth. It opens onto a private terrace by the water.</p></li>
-      <li class="card suite" data-house="agua" data-tour="petecatl" data-album="agua-window agua-deck petecatl-pond petecatl-bath"><button class="shot" type="button"><img src="assets/img/agua-bed.webp" width="1400" height="933" loading="lazy" alt="A bedroom with two armchairs, a blue bed and a window to the trees"></button><h3 data-es="Petecatl">Petecatl</h3><p class="suite__bed" data-es="Cama king o dos individuales">King bed or twins</p><p class="card__text" data-es="En el nivel superior, con balcón privado entre las copas de los árboles. Petecatl es el dios de la sanación y el peyote.">On the upper level, with a private balcony among the treetops. Petecatl is the god of healing and peyote.</p></li>
-      <li class="card suite" data-house="agua" data-tour="chimalma" data-album="agua-sofa chimalma-pond chimalma-bath"><button class="shot" type="button"><img src="assets/img/agua-bed2.webp" width="1400" height="933" loading="lazy" alt="A bright bedroom with two armchairs and a blue bed"></button><h3 data-es="Chimalma">Chimalma</h3><p class="suite__bed" data-es="Cama king o dos individuales">King bed or twins</p><p class="card__text" data-es="Una suite de patio en el nivel superior, con balcón privado sobre el estanque, dedicada a la diosa de la fertilidad, la vida y el renacimiento.">An upper patio suite with a private balcony over the pond, dedicated to the goddess of fertility, life and rebirth.</p></li>
-      <li class="card suite" data-house="tierra" data-tour="omecatl" data-album="tierra-window omecatl-garden omecatl-terrace tierra-bath"><button class="shot" type="button"><img src="assets/img/tierra-bed.webp" width="1393" height="1013" loading="lazy" alt="A bedroom with a blue bedspread, woven stools and a slatted wood wall"></button><h3 data-es="Omecatl">Omecatl</h3><p class="suite__bed" data-es="Cama king o dos individuales">King bed or two singles</p><p class="card__text" data-es="Una habitación amplia con vista al jardín, con el nombre del dios de la alegría y el misterio.">A spacious room with garden views, named for the god of joy and mystery.</p></li>
-      <li class="card suite" data-house="tierra" data-tour="mayahuel" data-album="mayahuel-bed tierra-desk mayahuel-garden mayahuel-bath"><button class="shot" type="button"><img src="assets/img/tierra-bed2.webp" width="933" height="1400" loading="lazy" alt="A blue bed under a row of small painted masks"></button><h3 data-es="Mayahuel">Mayahuel</h3><p class="suite__bed" data-es="Cama king o dos individuales">King bed or two singles</p><p class="card__text" data-es="Una habitación de lujo, de decoración minimalista y con vista al jardín, en honor a la diosa del maguey.">A deluxe room with minimalist décor and garden views, in honor of the goddess of the maguey.</p></li>
-    </ul>
   </section>
 
   <!-- 5:30 · Blog y noticias -->
@@ -465,6 +459,44 @@ We can arrange excursions to Tepoztlán and Xochicalco, as well as Taxco, Puebla
     </div>
     <!-- El diseñador de la estancia: fechas, casa, día y datos. Lo dibuja js/planner.js. -->
     <div class="stay" id="stay"><noscript>Write to info@nikan-ka.com with your dates and we will reply.</noscript></div>
+    <h3 class="included__title" id="included-title" data-es="Incluido en tu estancia">Included in your stay</h3>
+    <ul class="included" id="included">
+      <li><h4 data-es="Estancia y acceso">Stay &amp; access</h4><p data-es="8 habitaciones con baño para 16 huéspedes
+4,000 m² de jardines con estanques, arroyo y aviario
+Recinto privado y apartado
+Fácil acceso desde la Ciudad de México
+WiFi de alta velocidad y estacionamiento">8 en-suite rooms for 16 guests
+4,000 m² of gardens with ponds, a stream and an aviary
+Private, secluded compound
+Easy access from Mexico City
+High-speed WiFi and parking</p></li>
+      <li><h4 data-es="Experiencias">Experiences</h4><p data-es="Temazcal tradicional
+Fogata bajo las estrellas
+Guías indígenas para medicina de plantas y rituales de sanación
+Tapetes de yoga, petates y colchonetas">Traditional temazcal
+Fire pit under the stars
+Indigenous guides for plant medicine and healing rituals
+Yoga mats, grass mats and sleeping pads</p></li>
+      <li><h4 data-es="Eventos y actividades">Events &amp; activities</h4><p data-es="Clases de cocina y catas de mezcal
+Día de Muertos y celebraciones cósmicas y de temporada
+Observación de estrellas desde la azotea
+Espacios dentro y fuera para talleres, ceremonias o integración de equipos">Cooking classes and mezcal tastings
+Día de Muertos, cosmic and seasonal celebrations
+Stargazing from the rooftop
+Indoor and outdoor spaces for workshops, ceremonies or team-building</p></li>
+      <li><h4 data-es="Instalaciones">Facilities</h4><p data-es="Alberca y jacuzzi con regaderas y baños
+Gimnasio y estudio de yoga
+Sala de reuniones con audio y video completos
+Lounge, bar, biblioteca, área de trabajo y juegos">Pool and jacuzzi with showers and restrooms
+Gym and yoga studio
+Meeting space with full audio and visual setup
+Lounge, bar, library, workspace and game area</p></li>
+      <li><h4 data-es="Comida">Food</h4><p data-es="Cocina amplia y mesa para hasta 20 personas
+Chef privado de cinco estrellas de Nikan Ká
+O comidas organizadas por tu cuenta">Large kitchen and table for up to 20 guests
+Private five-star Nikan Ká chef
+Or meals you arrange yourself</p></li>
+    </ul>
     <p class="stay__ask"><button class="link" id="ask-open" type="button" data-es="Solo tengo una pregunta">I just have a question</button><a class="link" id="my-stay" href="stay.html" hidden data-es="Ver mi solicitud">See my request</a></p>
     <div class="find" id="find">
       <a class="find__map" href="https://www.google.com/maps/place/Nikan+K%C3%A1/@18.8710861,-99.1899938,17z" target="_blank" rel="noopener" aria-label="Open Nikan Ká in Google Maps">
@@ -485,12 +517,13 @@ We can arrange excursions to Tepoztlán and Xochicalco, as well as Taxco, Puebla
         </span>
       </a>
       <div class="find__text">
-        <h3 data-es="Cuernavaca, la Ciudad de la Eterna Primavera">Cuernavaca, the City of Eternal Spring</h3>
-        <p data-es="La frondosa capital de Morelos está al sur de la Ciudad de México, rodeada por las montañas del Tepozteco. El naturalista Alexander von Humboldt encontró aquí un paraíso, y el apodo se quedó: buen clima todo el año y flores por todas partes.">The leafy capital of Morelos lies south of Mexico City, ringed by the mountains of Tepozteco. The naturalist Alexander von Humboldt found a paradise here, and the nickname stayed: mild weather all year and flowers everywhere.</p>
-        <p data-es="En el centro colonial están el Palacio de Cortés, del siglo XVI, con murales de Diego Rivera, y la Catedral, dentro de un antiguo monasterio amurallado.">In its colonial center are the 16th-century Palace of Cortés, with murals by Diego Rivera, and the Cathedral, inside an old walled monastery.</p>
+        <h3 data-es="Cómo llegar">How to get here</h3>
         <address>C. de los Doctores 15, Lomas de Jiutepec, 62550 Jiutepec, Mor., México</address>
-        <p data-es="A una hora y media de la Ciudad de México. Podemos organizar tu traslado desde sus aeropuertos.">An hour and a half from Mexico City. We can arrange your transfer from its airports.</p>
-        <a class="btn" href="https://www.google.com/maps/place/Nikan+K%C3%A1/@18.8710861,-99.1899938,17z" target="_blank" rel="noopener" data-es="Abrir en Google Maps">Open in Google Maps</a>
+        <p class="find__way" data-es="A una hora y media de la Ciudad de México. Podemos organizar tu traslado desde sus aeropuertos.">An hour and a half from Mexico City. We can arrange your transfer from its airports.</p>
+        <a class="btn btn--teal" href="https://www.google.com/maps/place/Nikan+K%C3%A1/@18.8710861,-99.1899938,17z" target="_blank" rel="noopener" data-es="Abrir en Google Maps">Open in Google Maps</a>
+        <h4 data-es="Cuernavaca, la Ciudad de la Eterna Primavera">Cuernavaca, the City of Eternal Spring</h4>
+        <p class="find__p1" data-es="La frondosa capital de Morelos está al sur de la Ciudad de México, rodeada por las montañas del Tepozteco. El naturalista Alexander von Humboldt encontró aquí un paraíso, y el apodo se quedó: buen clima todo el año y flores por todas partes.">The leafy capital of Morelos lies south of Mexico City, ringed by the mountains of Tepozteco. The naturalist Alexander von Humboldt found a paradise here, and the nickname stayed: mild weather all year and flowers everywhere.</p>
+        <p class="find__p2" data-es="En el centro colonial están el Palacio de Cortés, del siglo XVI, con murales de Diego Rivera, y la Catedral, dentro de un antiguo monasterio amurallado.">In its colonial center are the 16th-century Palace of Cortés, with murals by Diego Rivera, and the Cathedral, inside an old walled monastery.</p>
         <small class="find__osm" data-es="Mapa: © colaboradores de OpenStreetMap">Map: © OpenStreetMap contributors</small>
       </div>
     </div>
@@ -553,63 +586,66 @@ We can arrange excursions to Tepoztlán and Xochicalco, as well as Taxco, Puebla
     </div>
     <input class="booking__trap" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
     <p class="sheet__note" id="share-note" role="status" data-es="No necesitas cuenta. Leemos cada mensaje antes de publicarlo; comparte solo fotos que puedas mostrar.">No account needed. We read every message before it goes public; share only photos you are allowed to show.</p>
-    <button class="btn btn--solid" type="submit" data-es="Compartir junto al fuego">Share by the fire</button>
+    <button class="btn btn--solid" type="submit" data-es="Enviar">Send</button>
   </form>
 </dialog>
 
 <footer class="footer" id="contact">
+  <div class="band band--rombos" aria-hidden="true"></div>
   <div class="footer__brand">
     <blockquote class="footer__quote" data-es="La transformación comienza cuando nos reconectamos con nuestra esencia, donde el espíritu y la naturaleza se alinean.">Transformation begins when we reconnect with our essence, where spirit and nature align.</blockquote>
     <svg class="footer__star" viewBox="0 0 200 200" aria-hidden="true"><use href="#star"/></svg>
     <svg class="footer__name" viewBox="0 0 421.1 100" role="img" aria-label="Nikan Ká"><use href="#word"/></svg>
     <p data-es="Un espacio para experiencias">A Space for Experiences</p>
   </div>
-  <div class="footer__cols">
-    <nav aria-label="Footer">
-      <h2 data-es="El lugar">The place</h2>
-      <a href="#sanctuary" data-es="Nosotros">About</a>
-      <a href="#gatherings" data-es="Encuentros">Gatherings</a>
-      <a href="#spaces" data-es="Espacios comunes">Common spaces</a>
-      <a href="#studio" data-es="Gimnasio y yoga">Gym &amp; yoga</a>
-      <a href="#practices" data-es="Servicios">Services</a>
-      <a href="#explore" data-es="Recorrido 360°">360° tour</a>
-      <a href="#gallery" data-es="Galería">Gallery</a>
-      <a href="#testimonials" data-es="Testimonios">Testimonials</a>
-      <a href="#rooms" data-es="Alojamiento">Accommodations</a>
-      <a href="#journal" data-es="Blog y noticias">Blog &amp; News</a>
-      <a href="#faq" data-es="Preguntas frecuentes">Questions</a>
-      <a href="#find" data-es="Cómo llegar">Find us</a>
-    </nav>
-    <div>
-      <h2 data-es="Contacto">Contact us</h2>
-      <a href="mailto:info@nikan-ka.com">info@nikan-ka.com</a>
-      <a href="mailto:stephen@nikan-ka.com">stephen@nikan-ka.com</a>
-      <a href="tel:+18017557072">+1 801 755 7072</a>
-      <a href="tel:+527774469354">+52 777 446 9354</a>
-      <span id="social"></span>
+  <div class="footer__main">
+    <div class="footer__cols">
+      <div class="footer__col">
+        <h2 data-es="Escríbenos">Write to us</h2>
+        <a href="mailto:info@nikan-ka.com"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h17v11h-17zM3.8 7l8.2 6.2L20.2 7"/></svg>info@nikan-ka.com</a>
+        <a href="mailto:stephen@nikan-ka.com"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h17v11h-17zM3.8 7l8.2 6.2L20.2 7"/></svg>stephen@nikan-ka.com</a>
+      </div>
+      <div class="footer__col">
+        <h2 data-es="Llámanos">Call us</h2>
+        <a href="tel:+527774469354"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.8 9.6 8 8 9.8c1 2.4 2.8 4.2 5.2 5.2l1.8-1.6 4.2 2.4c.1 2.4-1.5 4.2-3.8 4.2C9.4 20 4 14.6 4 8.6c0-2.3 1-4.5 3.2-4.8Z"/></svg>+52 777 446 9354</a>
+        <a href="tel:+18017557072"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.8 9.6 8 8 9.8c1 2.4 2.8 4.2 5.2 5.2l1.8-1.6 4.2 2.4c.1 2.4-1.5 4.2-3.8 4.2C9.4 20 4 14.6 4 8.6c0-2.3 1-4.5 3.2-4.8Z"/></svg>+1 801 755 7072</a>
+      </div>
+      <div class="footer__col">
+        <h2 data-es="Visítanos">Visit us</h2>
+        <a class="footer__place" href="#find"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c4.5-4.8 6.8-8.3 6.8-11.2A6.8 6.8 0 0 0 5.2 9.8C5.2 12.7 7.5 16.2 12 21Zm0-8.7a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></svg><span>C. de los Doctores 15, Lomas de Jiutepec, 62550 Jiutepec, Mor., México</span></a>
+      </div>
     </div>
-    <div>
-      <h2 data-es="Dónde estamos">Our location</h2>
-      <p>C. de los Doctores 15, Lomas de Jiutepec, 62550 Jiutepec, Mor., México</p>
-      <a class="btn footer__music" href="https://open.spotify.com/track/57DhJHth3nuRpmPEfxmHRV" target="_blank" rel="noopener" data-es="«Santo Antonio» en Spotify">“Santo Antonio” on Spotify</a>
-    </div>
+    <p class="social" id="social"></p>
     <form class="news" id="news">
       <h2 data-es="Boletín de la comunidad Nikan Ká">Nikan Ká community newsletter</h2>
       <p data-es="Recibe noticias, eventos y ofertas especiales.">Receive the latest news, events and special offers.</p>
       <label class="news__field"><span class="sr" data-es="Tu correo">Your email</span>
         <input type="email" name="email" placeholder="you@email.com" required>
-        <button class="btn" type="submit" data-es="Unirme">Join</button>
+        <button class="btn btn--cream" type="submit" data-es="Suscribirme">Subscribe</button>
       </label>
       <p class="news__note" role="status"></p>
     </form>
+    <nav class="footer__nav" aria-label="Footer">
+      <a href="#sanctuary" data-es="Nosotros">About</a>
+      <a href="#gatherings" data-es="Grupos">Groups</a>
+      <a href="#spaces" data-es="Espacios comunes">Common spaces</a>
+      <a href="#table" data-es="Gastronomía">Gastronomy</a>
+      <a href="#studio" data-es="Gimnasio y yoga">Gym &amp; yoga</a>
+      <a href="#practices" data-es="Servicios">Services</a>
+      <a href="#explore" data-es="Recorrido 360°">360° tour</a>
+      <a href="#rooms" data-es="Alojamiento">Accommodations</a>
+      <a href="#gallery" data-es="Galería">Gallery</a>
+      <a href="#testimonials" data-es="Testimonios">Testimonials</a>
+      <a href="#journal" data-es="Blog y noticias">Blog &amp; News</a>
+      <a href="#faq" data-es="Preguntas frecuentes">Questions</a>
+    </nav>
   </div>
   <div class="footer__stars" aria-hidden="true"></div>
-  <p class="footer__credit"><a href="privacy.html" data-es="Aviso de privacidad">Privacy notice</a></p>
-  <p class="footer__credit"><span data-es="Fotografía de jardines y cocina:">Garden and kitchen photography:</span> <a href="https://oaxacaamor.com/nikan-ka" target="_blank" rel="noopener">Oaxaca Amor</a></p>
+  <p class="footer__credit"><a href="privacy.html" data-es="Aviso de privacidad">Privacy notice</a><span data-es="Fotografía de jardines y cocina:">Garden and kitchen photography:</span> <a href="https://oaxacaamor.com/nikan-ka" target="_blank" rel="noopener">Oaxaca Amor</a></p>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
-<script type="module" src="js/main.js?v=14"></script>
+<script type="module" src="js/main.js?v=15"></script>
 </body>
 </html>

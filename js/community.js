@@ -2,12 +2,16 @@
 // unas palabras y hasta cuatro fotos, sin crear cuenta. Cada mensaje se publica cuando el panel lo aprueba;
 // mientras tanto solo lo ve quien lo escribió.
 const narrow = matchMedia('(max-width: 760px)');
-let SEATS = narrow.matches ? 7 : 11; // en el teléfono, siete: caben con espacio para el dedo
+/** Asiento de cada silla sobre la foto de la fogata (hero-fire.webp), en % de su ancho y de su alto. */
+const CHAIRS = [[480, 560], [460, 500], [465, 446], [492, 398], [533, 357], [588, 325], [655, 305], [726, 292], [796, 288], [860, 284], [930, 292], [1003, 304], [1068, 320], [1126, 350], [1178, 394], [1206, 446], [1215, 508]].map(([x, y]) => [x / 16.72, y / 9.41]);
+/** En el teléfono, una silla sí y otra no: caben con espacio para el dedo. */
+const places = () => (narrow.matches ? CHAIRS.filter((_, i) => i % 2 === 0) : CHAIRS);
+let SEATS = places().length;
 const MAX_PHOTOS = 4;
 const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
 const initials = (name) => name.trim().split(/\s+/).slice(0, 2).map((w) => [...w][0] || '').join('').toUpperCase();
 
-export function initCommunity({ comments, send, sound, lang, albums, reduce, T }) {
+export function initCommunity({ comments, samples = true, send, sound, lang, albums, reduce, T }) {
   const $ = (s) => document.querySelector(s);
   const seats = $('#seats'), list = $('#voices'), note = $('#voices-note'), more = $('#voices-more');
   const dlg = $('#share'), form = $('#share-form'), msg = $('#share-note'), picks = $('#picks'), input = $('#share-files');
@@ -22,7 +26,8 @@ export function initCommunity({ comments, send, sound, lang, albums, reduce, T }
     const at = new Map(people.map((c, i) => [order[i], c]));
     seats.replaceChildren(...[...Array(SEATS).keys()].map((i) => {
       const li = el('li'), b = el('button', 'seat'), c = at.get(i);
-      li.style.setProperty('--a', `${168 - (156 / (SEATS - 1)) * i}deg`);
+      const [x, y] = places()[i];
+      li.style.left = `${x.toFixed(2)}%`; li.style.top = `${y.toFixed(2)}%`;
       b.type = 'button';
       if (c) {
         b.classList.add('is-taken');
@@ -35,7 +40,7 @@ export function initCommunity({ comments, send, sound, lang, albums, reduce, T }
         b.setAttribute('aria-label', T.seat);
         b.addEventListener('click', openForm);
       }
-      b.addEventListener('pointerenter', () => sound.bowl(146.83 * [2, 1.667, 1.5, 1.25, 1.125, 1][Math.round(Math.abs(i - (SEATS - 1) / 2))], 0.1, (i / (SEATS - 1)) * 1.4 - 0.7));
+      b.addEventListener('pointerenter', () => sound.bowl(146.83 * [2, 1.667, 1.5, 1.25, 1.125, 1][Math.round(Math.abs(i - (SEATS - 1) / 2) / ((SEATS - 1) / 2) * 5)], 0.1, (i / (SEATS - 1)) * 1.4 - 0.7));
       li.append(b);
       return li;
     }));
@@ -61,12 +66,13 @@ export function initCommunity({ comments, send, sound, lang, albums, reduce, T }
     return li;
   }
   function drawCards() {
-    const items = all.length ? all : T.samples.map((s) => ({ ...s, sample: true }));
+    const items = all.length || !samples ? all : T.samples.map((s) => ({ ...s, sample: true }));
+    list.closest('.voices').hidden = !items.length;
     list.replaceChildren(...items.slice(0, shown).map(card));
     list.classList.toggle('is-few', items.length < 3);
     list.classList.toggle('is-sample', !all.length); // en el teléfono los ejemplos no se muestran
     more.hidden = items.length <= shown;
-    note.textContent = all.length ? '' : T.empty;
+    note.textContent = all.length || !samples ? '' : T.empty;
   }
   more.addEventListener('click', () => { const from = shown; shown += 6; drawCards(); list.children[from]?.querySelector('button')?.focus(); dispatchEvent(new Event('nk:resize')); });
   function reveal(c) {
@@ -144,6 +150,6 @@ export function initCommunity({ comments, send, sound, lang, albums, reduce, T }
     go.disabled = false;
   });
 
-  narrow.addEventListener('change', () => { SEATS = narrow.matches ? 7 : 11; drawSeats(); });
+  narrow.addEventListener('change', () => { SEATS = places().length; drawSeats(); });
   drawSeats(); drawCards(); drawPicks();
 }

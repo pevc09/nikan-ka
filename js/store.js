@@ -70,7 +70,8 @@ async function fetchPublic(ms) {
 function outside(d) {
   const s = d.settings || {}, { show, ...rates } = s.rates || {};
   return {
-    events: (d.events || []).filter((e) => e.live && e.to > DAY0()).map(({ block, ...e }) => {
+    samples: s.samples !== false,
+    events: (d.events || []).filter((e) => e.live && e.to > DAY0() && (e.type !== 'special' || ((!e.showFrom || e.showFrom <= DAY0()) && (!e.showTo || e.showTo >= DAY0())))).map(({ block, ...e }) => {
       const taken = (d.inquiries || []).filter((q) => q.event === e.id && q.status === 'confirmed').reduce((n, q) => n + q.guests, 0);
       return { ...e, left: e.spots ? Math.max(0, e.spots - taken) : null };
     }),

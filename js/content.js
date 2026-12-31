@@ -12,13 +12,26 @@ const ABOUT = text('text', '.card__text', 'Description', 3);
 const HOUR = [{ key: 'at', attr: 'data-at', type: 'time', label: 'Best time of day, for the stay designer (leave empty to keep it out)' }];
 
 /** Versión de la estructura: lo guardado con un diseño anterior no se aplica sobre el actual. */
-export const VERSION = 3;
-/** Pone al día lo guardado con la versión 2: los edificios y sus datos cambiaron; todo lo demás se conserva. */
+export const VERSION = 4;
+/** Textos y fotos que cambiaron con el diseño de la versión 4: de lo guardado antes, estos se dejan como vienen ahora. */
+const RENEWED = { sanctuary: ['statement', 'p1', 'p2'], gatherings: ['title'], spaces: ['lede'], studio: ['lede'], practices: ['title', 'lede'], included: ['title'], explore: ['title', 'lede'], gallery: ['title'], testimonials: ['lede'], rooms: ['lede'], find: ['title'] };
+/** Pone al día lo guardado con versiones anteriores: solo se renueva lo que cambió; todo lo demás se conserva. */
 export function upgrade(content) {
-  if (!content || content.v !== 2) return content;
-  const { rooms, ...c } = structuredClone(content), stale = /18 guests in nine|its three houses/;
-  if (c.sanctuary) delete c.sanctuary.rooms;
-  c.faq?.items?.forEach((it) => { if (stale.test(it.text?.en)) delete it.text; });
+  if (!content || (content.v !== 2 && content.v !== 3)) return content;
+  const c = structuredClone(content);
+  if (c.v === 2) { // los edificios y sus datos cambiaron
+    const stale = /18 guests in nine|its three houses/;
+    delete c.rooms;
+    if (c.sanctuary) delete c.sanctuary.rooms;
+    c.faq?.items?.forEach((it) => { if (stale.test(it.text?.en)) delete it.text; });
+  }
+  for (const [sec, keys] of Object.entries(RENEWED)) for (const k of keys) if (c[sec]) delete c[sec][k];
+  // «La mesa» dejó de ser una tarjeta de grupos: ahora es el apartado del chef.
+  if (c.gatherings?.items) c.gatherings.items = c.gatherings.items.filter((it) => it.id !== 'o3');
+  c.spaces?.items?.forEach((it) => { if (['o0', 'o1', 'o5'].includes(it.id) && /^assets\/img\/(garden-poster|pool-poster|hero-fire)\.webp$/.test(it.img?.src)) { delete it.img; delete it.album; } if (it.at === '') delete it.at; });
+  c.rooms?.items?.forEach((it) => { if (/^assets\/img\/room-/.test(it.img?.src)) delete it.img; });
+  // Las fotos nuevas de la galería se suman a las que ya había.
+  if (c.gallery?.items && !c.gallery.items.some((it) => it.id === 'o12')) c.gallery.items.push(...[12, 13, 14, 15, 16, 17].map((n) => ({ id: `o${n}` })));
   return { ...c, v: VERSION };
 }
 /** Edificio de cada tarjeta original de #houses, para asignar habitaciones desde el panel. */
@@ -36,6 +49,11 @@ export const SCHEMA = {
       text('quote', '.footer__quote', 'Closing phrase, at the end of the page', 2),
     ],
   },
+  elements: {
+    label: 'The four elements',
+    texts: [],
+    list: { one: 'element', box: '#elements', item: 'li', template: 0, texts: [NAME, text('text', '.element__text', 'What it feels like', 2)], images: [image('img', 'img', 'Photo')] },
+  },
   practices: {
     label: 'Services',
     texts: [text('title', '#practices .head h2', 'Section title'), text('lede', '#practices .head__lede', 'Introduction', 3)],
@@ -47,7 +65,7 @@ export const SCHEMA = {
     list: { one: 'group', box: '#included', item: 'li', template: 0, texts: [text('title', 'h4', 'Group'), text('text', 'p', 'What it includes, one per line', 6)], images: [] },
   },
   gatherings: {
-    label: 'Gatherings & table',
+    label: 'Groups',
     texts: [text('title', '#gatherings .head h2', 'Section title')],
     list: cards('gathering', '#events', [NAME, ABOUT]),
   },
@@ -55,6 +73,11 @@ export const SCHEMA = {
     label: 'Spaces',
     texts: [text('title', '#spaces .head h2', 'Section title'), text('lede', '#spaces .head__lede', 'Introduction', 2)],
     list: { ...cards('space', '#places', [text('time', '.card__time', 'Time of day'), NAME, ABOUT]), attrs: HOUR },
+  },
+  table: {
+    label: 'Gastronomy',
+    texts: [text('title', '#table .head h2', 'Section title'), text('lede', '#table .head__lede', 'Introduction', 3), text('p1', '.chef__p1', 'Cooking class', 3), text('p2', '.chef__p2', 'Dinner', 3)],
+    list: { ...cards('photo', '#chef', []), album: false },
   },
   studio: {
     label: 'Gym, yoga & workspace',
@@ -86,7 +109,7 @@ export const SCHEMA = {
   },
   find: {
     label: 'How to get here',
-    texts: [text('title', '#find h3', 'Title'), text('p1', '#find .find__text p:nth-of-type(1)', 'First paragraph', 4), text('p2', '#find .find__text p:nth-of-type(2)', 'Second paragraph', 3), text('p3', '#find .find__text p:nth-of-type(3)', 'Distance and transfers', 2)],
+    texts: [text('title', '#find h4', 'Title about the city'), text('p1', '.find__p1', 'First paragraph', 4), text('p2', '.find__p2', 'Second paragraph', 3), text('p3', '.find__way', 'Distance and transfers', 2)],
   },
   journal: {
     label: 'Blog & News',

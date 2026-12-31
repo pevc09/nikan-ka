@@ -1,10 +1,10 @@
 // Lo que rodea a la estancia: el cielo de ahora, avisos, retiros con fecha, artículos, preguntas y boletín.
-import { el, t, lang, locale, pick } from './lang.js?v=14';
-import { fmtRange, srcOf, today, SOCIAL } from './content.js?v=14';
-import { sendInquiry, subscribe } from './store.js?v=14';
-import { here, sun, moonName } from './astro.js?v=14';
-import { clock } from './arc.js?v=14';
-import { money } from './plan.js?v=14';
+import { el, t, lang, locale, pick } from './lang.js?v=15';
+import { fmtRange, srcOf, today, SOCIAL } from './content.js?v=15';
+import { sendInquiry, subscribe } from './store.js?v=15';
+import { here, sun, moonName } from './astro.js?v=15';
+import { clock } from './arc.js?v=15';
+import { money } from './plan.js?v=15';
 
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
@@ -29,6 +29,11 @@ function initNow() {
 }
 
 // ───────── aviso y contacto, según Ajustes ─────────
+const ICONS = {
+  Instagram: 'M8 3.5h8A4.5 4.5 0 0 1 20.5 8v8a4.5 4.5 0 0 1-4.5 4.5H8A4.5 4.5 0 0 1 3.5 16V8A4.5 4.5 0 0 1 8 3.5ZM12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6ZM16.9 7h.1',
+  Facebook: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12.7 21v-9.4c0-1.7.9-2.6 2.5-2.6h1M9.6 13.2h5.8',
+  WhatsApp: 'M4 20l1.2-4.1A8.3 8.3 0 1 1 8.3 19L4 20ZM9.2 8.3c-.6 3 3.5 7 6.4 6.3l.4-1.7-2-1-1 1c-1.2-.5-2-1.3-2.5-2.5l1-1-1-2-1.3.9Z',
+};
 function initContact({ notice, contact = {}, preview }) {
   const n = $('#notice'), text = preview ? t('Preview: these changes are not published yet.', 'Vista previa: estos cambios aún no están publicados.') : pick(notice);
   let closed = '';
@@ -43,7 +48,11 @@ function initContact({ notice, contact = {}, preview }) {
     const v = String(contact[k] ?? SOCIAL[k]).trim();
     if (v) links.push([name, /^https:\/\//i.test(v) ? v : base + encodeURIComponent(v.replace(/^@/, ''))]);
   }
-  $('#social').append(...links.map(([text, href]) => el('a', { href, target: '_blank', rel: 'noopener', text })));
+  $('#social').append(...links.map(([text, href]) => {
+    const a = el('a', { href, target: '_blank', rel: 'noopener', 'aria-label': text }), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', 'ic'); svg.setAttribute('aria-hidden', 'true'); path.setAttribute('d', ICONS[text]); svg.append(path); a.append(svg);
+    return a;
+  }));
 }
 
 // ───────── pregunta suelta o lugar en un retiro ─────────
@@ -54,12 +63,12 @@ function initAsk({ sound }) {
   $('[data-close]', dlg).setAttribute('aria-label', t('Close', 'Cerrar'));
   function open(ev = null) {
     retreat = ev;
-    $('#ask-title').textContent = ev ? t('Save my place', 'Apartar mi lugar') : t('Ask us anything', 'Pregúntanos lo que quieras');
+    $('#ask-title').textContent = ev ? t('Reserve my place', 'Reservar mi lugar') : t('Ask us anything', 'Pregúntanos lo que quieras');
     $('#ask-lede').textContent = ev ? `${pick(ev.title)}, ${fmtRange(ev.from, ev.to, lang)}` : t('We will answer you by email.', 'Te respondemos por correo.');
     $('#ask-guests').hidden = !ev;
     if (ev && ev.left != null) form.guests.max = ev.left;
     $('#ask-what').textContent = ev ? t('Anything we should know? (optional)', '¿Algo que debamos saber? (opcional)') : t('Your question', 'Tu pregunta');
-    go.textContent = ev ? t('Ask for my place', 'Pedir mi lugar') : t('Send', 'Enviar');
+    go.textContent = ev ? t('Send my request', 'Enviar mi solicitud') : t('Send', 'Enviar');
     go.hidden = false;
     note.textContent = ''; note.classList.remove('is-error');
     lock(dlg); sound.knock(0.1); form.elements.name.focus();
@@ -90,20 +99,41 @@ function initAsk({ sound }) {
   return open;
 }
 
+// ───────── evento especial: fin de año, San Valentín… ─────────
+/** Se crea en el panel, con las fechas en que se anuncia. Sin ninguno, ni el apartado ni la línea del inicio existen. */
+/** Con lugares contados se aparta el lugar; si es la casa la que se reserva, se abre la reserva con las fechas puestas. */
+function initSpecial({ events = [], rates }, { ask, sound, planner }) {
+  const book = (e) => { if (e.left != null || !planner().forEvent(e.from, e.to, pick(e.title))) ask(e); };
+  const sec = $('#special'), line = $('#hero-event'), day = today();
+  const list = events.filter((e) => e.type === 'special' && e.to > day && (!e.showFrom || e.showFrom <= day) && (!e.showTo || e.showTo >= day)).sort((a, b) => a.from.localeCompare(b.from));
+  if (!list.length) { sec.remove(); line.remove(); return; }
+  sec.append(...list.map((e, i) => {
+    const full = e.left === 0, price = +e.price ? money(+e.price, e.currency || rates?.currency || 'USD', locale) : '';
+    return el('article', { class: 'special__one' }, el('img', { src: srcOf(e.img || 'assets/img/fire-night.webp'), alt: '', loading: 'lazy' }), el('i', { class: 'band band--soles', 'aria-hidden': 'true' }),
+      el('div', { class: 'special__in' }, el('p', { class: 'special__when', text: fmtRange(e.from, e.to, lang) }), el('h2', { id: i ? null : 'special-title', text: pick(e.title) }), el('p', { text: pick(e.text) }),
+        el('p', { class: 'special__meta', text: [price && t(`${price} per person`, `${price} por persona`), full ? t('Full', 'Lleno') : e.left != null ? t(`${e.left} places left`, `Quedan ${e.left} lugares`) : ''].filter(Boolean).join(' · ') }),
+        el('button', { type: 'button', class: 'btn btn--solid', disabled: full, onclick: () => book(e), text: full ? t('No places left', 'Sin lugares') : t('Reserve these dates', 'Reservar estas fechas') })));
+  }));
+  sec.setAttribute('aria-labelledby', 'special-title');
+  line.append(el('b', { text: pick(list[0].title) }), el('span', { text: fmtRange(list[0].from, list[0].to, lang) }));
+  line.hidden = false;
+  line.addEventListener('click', () => sound.bowl(293.66, 0.2));
+}
+
 // ───────── retiros con fecha ─────────
 function initRetreats({ events = [], rates }, { ask, albums }) {
-  const sec = $('#retreats'), list = events.filter((e) => e.to > today()).sort((a, b) => a.from.localeCompare(b.from));
+  const sec = $('#retreats'), list = events.filter((e) => e.type !== 'special' && e.to > today()).sort((a, b) => a.from.localeCompare(b.from));
   // Sin retiros el apartado se retira del todo: así el reloj y los colores del día no cuentan con él.
   if (!list.length) return sec.remove();
   $('#retreats-list').append(...list.map((e) => {
     const full = e.left === 0, price = +e.price ? money(+e.price, e.currency || rates?.currency || 'USD', locale) : '';
-    const li = el('li', { class: 'card' }, el('button', { type: 'button', class: 'shot' }, el('img', { src: srcOf(e.img || 'assets/img/gather-ceremony.webp'), alt: '', loading: 'lazy' })),
+    const li = el('li', { class: 'card' }, el('button', { type: 'button', class: 'shot' }, el('img', { src: srcOf(e.img || 'assets/img/temazcal-garden.webp'), alt: '', loading: 'lazy' })),
       el('p', { class: 'post__tag', text: fmtRange(e.from, e.to, lang) }), el('h3', { text: pick(e.title) }), el('p', { class: 'card__text', text: pick(e.text) }),
       el('p', { class: 'retreat__meta', text: [price && t(`${price} per person`, `${price} por persona`), full ? t('Full', 'Lleno') : e.left != null ? t(`${e.left} places left`, `Quedan ${e.left} lugares`) : ''].filter(Boolean).join(', ') }),
-      el('button', { type: 'button', class: 'btn btn--solid', disabled: full, onclick: () => ask(e), text: full ? t('No places left', 'Sin lugares') : t('Save my place', 'Apartar mi lugar') }));
+      el('button', { type: 'button', class: 'btn btn--solid', disabled: full, onclick: () => ask(e), text: full ? t('No places left', 'Sin lugares') : t('Reserve my place', 'Reservar mi lugar') }));
     return li;
   }));
-  $('.footer__cols nav').append(el('a', { href: '#retreats', text: t('Upcoming retreats', 'Próximos retiros') }));
+  $('.footer__nav').append(el('a', { href: '#retreats', text: t('Upcoming retreats', 'Próximos retiros') }));
 }
 
 // ───────── artículos ─────────
@@ -151,10 +181,11 @@ function initNews({ sound }) {
   });
 }
 
-export function initExtras(site, { sound, albums }) {
+export function initExtras(site, { sound, albums, planner }) {
   initNow();
   initContact(site);
   const ask = initAsk({ sound });
+  initSpecial(site, { ask, sound, planner });
   initRetreats(site, { ask, albums });
   initReader({ sound, albums });
   initNews({ sound });

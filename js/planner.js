@@ -1,10 +1,10 @@
 // «Diseña tu estancia»: lo que se elige en la página se vuelve un día completo, y ese día, una solicitud.
-import { el, t, lang, locale } from './lang.js?v=14';
-import { monthGrid, fmtDay, fmtRange, today as todayISO } from './content.js?v=14';
-import { sendInquiry } from './store.js?v=14';
-import { moonEvent } from './astro.js?v=14';
-import { dayArc, clock } from './arc.js?v=14';
-import { plan, onPlan, setPlan, clearPlan, restorePlan, planLink, nightsOf, daysOf, dayDate, arrange, freeTime, toMin, HOUSES, capacity, MAX_PER_DAY, clashOf, freeHouses, nightState, estimate, money } from './plan.js?v=14';
+import { el, t, lang, locale } from './lang.js?v=15';
+import { monthGrid, fmtDay, fmtRange, today as todayISO } from './content.js?v=15';
+import { sendInquiry } from './store.js?v=15';
+import { moonEvent } from './astro.js?v=15';
+import { dayArc, clock } from './arc.js?v=15';
+import { plan, onPlan, setPlan, clearPlan, restorePlan, planLink, nightsOf, daysOf, dayDate, arrange, freeTime, toMin, HOUSES, capacity, MAX_PER_DAY, clashOf, freeHouses, nightState, estimate, money } from './plan.js?v=15';
 
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
@@ -22,7 +22,7 @@ const guestsText = (n) => t(`${n} ${n === 1 ? 'guest' : 'guests'}`, `${n} ${n ==
 const nightsText = (n) => t(`${n} ${n === 1 ? 'night' : 'nights'}`, `${n} ${n === 1 ? 'noche' : 'noches'}`);
 const things = (n) => t(`${n} ${n === 1 ? 'experience' : 'experiences'}`, `${n} ${n === 1 ? 'experiencia' : 'experiencias'}`);
 
-export function initPlanner({ site, sound, reduce }) {
+export function initPlanner({ site, sound, reduce, again }) {
   const busy = site.busy || [], rates = site.rates || null, today = todayISO();
   const box = $('#stay'), bar = $('#planbar');
 
@@ -66,17 +66,17 @@ export function initPlanner({ site, sound, reduce }) {
     card.__act = (close) => el('button', { type: 'button', class: 'btn btn--cream', onclick: () => { press(null); close(); }, text: isOn() ? names.off : names.on });
     marks.push(() => { const on = isOn(); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', `${on ? names.off : names.on}: ${$('h3', card).textContent}`); });
   }
-  catalog.forEach((c, id) => markable(c.card, () => has(id), (b) => toggle(id, b && $('.shot', c.card)), { on: t('Add to my stay', 'Agregar a mi estancia'), off: t('Remove from my stay', 'Quitar de mi estancia') }));
+  catalog.forEach((c, id) => markable(c.card, () => has(id), (b) => toggle(id, b && $('.shot', c.card)), { on: t('Add to my day', 'Agregar a mi día'), off: t('Remove from my day', 'Quitar de mi día') }));
   const houseCard = Object.fromEntries($$('#houses [data-house]').filter((c) => HOUSES.some((h) => h.id === c.dataset.house)).map((c) => [c.dataset.house, c])); // el edificio en obra aún no se reserva
   const houseName = (id) => { const c = houseCard[id]; return c ? $('h3', c).textContent : id; };
   const toggleHouse = (id) => { const on = plan.houses.includes(id), next = on ? plan.houses.filter((h) => h !== id) : [...plan.houses, id]; setPlan({ houses: next.length === HOUSES.length ? [] : next }); sound.play({ fuego: 'steam', tierra: 'drum', agua: 'splash' }[id]); };
-  for (const id of Object.keys(houseCard)) markable(houseCard[id], () => plan.houses.includes(id), () => toggleHouse(id), { on: t('Stay in this building', 'Quedarnos en este edificio'), off: t('Take out this building', 'Quitar este edificio') });
   $$('#events [data-kind]').forEach((card) => {
     const start = (close) => { idea(card.dataset.kind); if (close) close(); go(2, true); };
-    const label = t('Plan a day like this', 'Planear un día así');
+    const label = t('Design this stay', 'Diseñar esta estancia');
     card.append(el('button', { type: 'button', class: 'btn card__go', onclick: () => start(), text: label }));
     card.__act = (close) => el('button', { type: 'button', class: 'btn btn--cream', onclick: () => start(close), text: label });
   });
+  $('#see-day')?.addEventListener('click', () => { openDay = busiest(); go(2, true); });
   function idea(kind) {
     const ids = (IDEAS[kind] || IDEAS['Something else']).filter((id) => catalog.has(id));
     setPlan({ kind, items: arrange(ids.map((id) => ({ id })), daysOf(), bestOf) });
@@ -179,8 +179,8 @@ export function initPlanner({ site, sound, reduce }) {
     const tile = ({ name, img, cap, on, off, press, rate }) => el('button', { type: 'button', class: 'home', 'aria-pressed': String(on), disabled: off, onclick: press },
       el('span', { class: 'home__pic' }, el('img', { src: img, alt: '', loading: 'lazy' })), el('strong', { text: name }), el('span', { text: off ? t('Taken on those dates', 'Ocupado en esas fechas') : t(`Up to ${cap} guests`, `Hasta ${cap} huéspedes`) }), !off && price(rate));
     tiles.replaceChildren(
-      tile({ name: t('The whole sanctuary', 'Todo el santuario'), img: 'assets/img/film-poster.webp', cap: capacity([]), on: !plan.houses.length, off: free.length < HOUSES.length, rate: rates?.whole, press: () => { setPlan({ houses: [] }); sound.bowl(146.83, 0.35); } }),
-      ...HOUSES.map((h) => tile({ name: houseName(h.id), img: $('.shot img', houseCard[h.id])?.getAttribute('src') || `assets/img/room-${h.id}.webp`, cap: h.rooms * 2, on: plan.houses.includes(h.id), off: !free.includes(h.id), rate: rates?.[h.id], press: () => toggleHouse(h.id) })));
+      tile({ name: t('The whole sanctuary', 'Todo el santuario'), img: 'assets/img/drone-ponds.webp', cap: capacity([]), on: !plan.houses.length, off: free.length < HOUSES.length, rate: rates?.whole, press: () => { setPlan({ houses: [] }); sound.bowl(146.83, 0.35); } }),
+      ...HOUSES.map((h) => tile({ name: houseName(h.id), img: $('.shot img', houseCard[h.id])?.getAttribute('src') || 'assets/img/drone-pool.webp', cap: h.rooms * 2, on: plan.houses.includes(h.id), off: !free.includes(h.id), rate: rates?.[h.id], press: () => toggleHouse(h.id) })));
     const cap = capacity(plan.houses), lots = plan.guests > cap;
     roomNote.textContent = lots ? t(`You are ${plan.guests} and here ${cap} fit. Add another building or choose the whole sanctuary.`, `Son ${plan.guests} y aquí caben ${cap}. Agrega otro edificio o elige todo el santuario.`) : plan.houses.length ? t('You can choose more than one building.', 'Puedes elegir más de un edificio.') : t('Eight rooms, the gardens, the pool and the table, only for your group.', 'Ocho habitaciones, los jardines, la alberca y la mesa, solo para tu grupo.');
     roomNote.classList.toggle('is-error', lots);
@@ -194,7 +194,7 @@ export function initPlanner({ site, sound, reduce }) {
     el('button', { type: 'button', class: 'btn', onclick: async (e) => share(e.currentTarget), text: t('Share with my group', 'Compartir con mi grupo') }),
     el('button', { type: 'button', class: 'btn', onclick: () => { setPlan({ items: [] }); openDay = 0; drawDay(); }, text: t('Start over', 'Empezar de nuevo') })),
   shelfTitle, shelf);
-  let drawn = '';
+  let drawn = '', touched = false;
   function drawDay() {
     const days = daysOf();
     openDay = Math.min(openDay, days - 1);
@@ -209,7 +209,11 @@ export function initPlanner({ site, sound, reduce }) {
     if (sig !== drawn) { // solo se vuelve a dibujar (y a animar) si el día cambió
       drawn = sig;
       const list = mine.map((i) => ({ at: i.at, img: catalog.get(i.id).img, name: catalog.get(i.id).name }));
-      arcBox.replaceChildren(dayArc({ day: date, items: list, label: list.length ? list.map((i) => `${clock(toMin(i.at))}, ${i.name}`).join('; ') : t('An empty day, from dawn to night', 'Un día vacío, del amanecer a la noche'), onpick: (k) => rows.children[k]?.querySelector('input')?.focus() }));
+      const scroll = $('.sky__view', arcBox)?.scrollLeft;
+      arcBox.replaceChildren(dayArc({ day: date, items: list, sound, still: touched, label: list.length ? list.map((i) => `${clock(toMin(i.at))}, ${i.name}`).join('; ') : t('An empty day, from dawn to night', 'Un día vacío, del amanecer a la noche'),
+        onpick: (k) => rows.children[k]?.querySelector('input')?.focus(),
+        onmove: (k, at) => { const { id } = mine[k]; touched = true; setPlan({ items: plan.items.map((x) => (x.id === id ? { ...x, at } : x)) }); touched = false; } }));
+      if (touched && scroll != null) requestAnimationFrame(() => requestAnimationFrame(() => { const v = $('.sky__view', arcBox); if (v) v.scrollLeft = scroll; }));
       rows.replaceChildren(...mine.map((it) => {
         const c = catalog.get(it.id), change = (patch) => { setPlan({ items: plan.items.map((x) => (x.id === it.id ? { ...x, ...patch } : x)) }); };
         return el('li', {}, el('input', { type: 'time', value: it.at, min: '06:00', max: '22:30', 'aria-label': t(`Time for ${c.name}`, `Hora de ${c.name}`), onchange: (e) => { if (e.target.value) change({ at: e.target.value }); } }),
@@ -305,10 +309,10 @@ export function initPlanner({ site, sound, reduce }) {
 
   // ───────── barra con la estancia en curso ─────────
   const thumbs = el('span', { class: 'planbar__pics', 'aria-hidden': 'true' }), sum = el('p');
-  bar.append(thumbs, sum, el('button', { type: 'button', class: 'btn btn--cream', onclick: () => go(plan.items.length ? 2 : 0, true), text: t('See my day', 'Ver mi día') }));
+  bar.append(thumbs, sum, el('button', { type: 'button', class: 'btn btn--cream', onclick: () => go(plan.items.length ? 2 : 0, true), text: t('See my booking', 'Ver mi reserva') }));
   bar.setAttribute('aria-label', t('My stay', 'Mi estancia'));
   let inReserve = false;
-  new IntersectionObserver(([e]) => { inReserve = e.isIntersecting; drawBar(); }, { rootMargin: '-20% 0px -15% 0px' }).observe($('#reserve'));
+  new IntersectionObserver(([e]) => { inReserve = e.isIntersecting; drawBar(); if (!inReserve) again?.(); }, { rootMargin: '-20% 0px -15% 0px' }).observe($('#reserve'));
   function drawBar() {
     const n = plan.items.length;
     bar.hidden = inReserve || !(n || plan.arrival || plan.houses.length);
@@ -334,5 +338,15 @@ export function initPlanner({ site, sound, reduce }) {
   draw(); go(0); mine();
   // Un enlace compartido abre directo en el día que armó el grupo.
   if (shared) { openDay = busiest(); step = 2; go(2); history.replaceState(null, '', '#reserve'); }
-  return { go };
+  /** Un evento especial: la reserva se abre con sus fechas puestas. Devuelve falso si esos días ya no están libres. */
+  function forEvent(from, to, title) {
+    if (sentAlready || !freeHouses(busy, from, to).length || Math.round((new Date(`${to}T12:00`) - new Date(`${from}T12:00`)) / 864e5) < (rates?.min || 0)) return false;
+    view.setFullYear(+from.slice(0, 4), +from.slice(5, 7) - 1, 1);
+    setDates(from, to);
+    const note = form.elements.message;
+    if (!note.value.trim()) note.value = title;
+    go(0, true);
+    return true;
+  }
+  return { go, toggleHouse, forEvent };
 }

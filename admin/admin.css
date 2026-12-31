@@ -277,3 +277,7 @@ th { font-weight: 600; } td:last-child, th:last-child { text-align: right; font-
 .spanish summary::before { content: ''; width: .45rem; height: .45rem; border: solid currentColor; border-width: 0 2px 2px 0; rotate: -45deg; transition: rotate .2s; }
 .spanish[open] summary::before { rotate: 45deg; }
 .spanish .field { padding-left: 1rem; border-left: 2px solid var(--line); }
+
+.templates, .samples { display: grid; gap: .7rem; padding: 1.1rem 1.3rem; margin-bottom: 1.2rem; }
+.templates h2 { font-size: 1.1rem; margin: 0; }
+.samples .btn { justify-self: start; }

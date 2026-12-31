@@ -1,10 +1,10 @@
 // La página de cada huésped: cómo va su solicitud, su cotización, sus días y la conversación.
-import { el, t, lang, locale, pick, translate, switchLang } from './lang.js?v=14';
-import { fmtDay, fmtRange, addDays } from './content.js?v=14';
-import { loadStay, stayAction, mode } from './store.js?v=14';
-import { dayArc, clock } from './arc.js?v=14';
-import { toMin, money, icsOf, download } from './plan.js?v=14';
-import { here, sun } from './astro.js?v=14';
+import { el, t, lang, locale, pick, translate, switchLang } from './lang.js?v=15';
+import { fmtDay, fmtRange, addDays } from './content.js?v=15';
+import { loadStay, stayAction, mode } from './store.js?v=15';
+import { dayArc, clock } from './arc.js?v=15';
+import { toMin, money, icsOf, download } from './plan.js?v=15';
+import { here, sun } from './astro.js?v=15';
 
 const main = document.querySelector('#main');
 const PLACE = 'C. de los Doctores 15, Lomas de Jiutepec, 62550 Jiutepec, Morelos, México';

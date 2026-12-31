@@ -155,6 +155,7 @@ function open_events(): array {
   $list = [];
   foreach (load('events', []) as $e) {
     if (!$e['live'] || $e['to'] <= date('Y-m-d')) continue;
+    if (($e['type'] ?? '') === 'special' && ((($e['showFrom'] ?? '') !== '' && $e['showFrom'] > date('Y-m-d')) || (($e['showTo'] ?? '') !== '' && $e['showTo'] < date('Y-m-d')))) continue; // aún no se anuncia, o ya no
     $e['left'] = $e['spots'] ? max(0, $e['spots'] - ($used[$e['id']] ?? 0)) : null;
     unset($e['block']);
     $list[] = $e;
@@ -215,7 +216,7 @@ switch ($_GET['r'] ?? '') {
     $rates = $s['rates'];
     $show = !empty($rates['show']);
     unset($rates['show']);
-    out(['content' => load('content'), 'busy' => $busy, 'comments' => $voices, 'events' => open_events(), 'contact' => (object) $s['contact'],
+    out(['content' => load('content'), 'busy' => $busy, 'comments' => $voices, 'events' => open_events(), 'samples' => ($s['samples'] ?? true) !== false, 'contact' => (object) $s['contact'],
       'notice' => !empty($s['notice']['on']) ? two($s['notice'], 300) : null, 'rates' => $show ? $rates : null]);
 
   case 'comment': // la comunidad: nombre, unas palabras y hasta 4 fotos, sin cuenta; espera aprobación en el panel
@@ -443,7 +444,8 @@ switch ($_GET['r'] ?? '') {
     foreach (array_slice((array) (body()['events'] ?? []), 0, 200) as $e) {
       if (!is_array($e) || !is_date($e['from'] ?? null) || !is_date($e['to'] ?? null) || $e['to'] <= $e['from']) continue;
       $clean[] = ['id' => preg_replace('/[^a-z0-9]/i', '', str($e['id'] ?? '', 24)) ?: bin2hex(random_bytes(6)), 'from' => $e['from'], 'to' => $e['to'], 'title' => two($e['title'] ?? [], 120), 'text' => two($e['text'] ?? [], 1200),
-        'img' => photo_src($e['img'] ?? ''), 'price' => amount($e['price'] ?? 0), 'currency' => currency($e['currency'] ?? ''), 'spots' => max(0, min(99, (int) ($e['spots'] ?? 0))), 'live' => !empty($e['live']), 'block' => !empty($e['block'])];
+        'img' => photo_src($e['img'] ?? ''), 'price' => amount($e['price'] ?? 0), 'currency' => currency($e['currency'] ?? ''), 'spots' => max(0, min(99, (int) ($e['spots'] ?? 0))), 'live' => !empty($e['live']), 'block' => !empty($e['block']),
+        'type' => ($e['type'] ?? '') === 'special' ? 'special' : 'retreat', 'showFrom' => is_date($e['showFrom'] ?? null) ? $e['showFrom'] : '', 'showTo' => is_date($e['showTo'] ?? null) ? $e['showTo'] : ''];
     }
     save('events', $clean);
     out(['ok' => true]);
@@ -517,7 +519,7 @@ switch ($_GET['r'] ?? '') {
     save('settings', [
       'email' => $email, 'autoReply' => !empty($b['autoReply']), 'feed' => $old['feed'], 'site' => $old['site'],
       'contact' => ['whatsapp' => preg_replace('/\D/', '', str($c['whatsapp'] ?? '', 40)), 'instagram' => str($c['instagram'] ?? '', 200), 'facebook' => str($c['facebook'] ?? '', 200)],
-      'notice' => ['on' => !empty($b['notice']['on'])] + two($b['notice'] ?? [], 300),
+      'notice' => ['on' => !empty($b['notice']['on'])] + two($b['notice'] ?? [], 300), 'samples' => ($b['samples'] ?? true) !== false,
       'rates' => ['show' => !empty($r['show']), 'currency' => currency($r['currency'] ?? ''), 'whole' => amount($r['whole'] ?? 0), 'fuego' => amount($r['fuego'] ?? 0), 'tierra' => amount($r['tierra'] ?? 0), 'agua' => amount($r['agua'] ?? 0),
         'min' => max(0, min(30, (int) ($r['min'] ?? 0))), 'extras' => (object) $extras],
     ]);

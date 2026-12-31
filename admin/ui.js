@@ -1,8 +1,8 @@
 // Piezas comunes del panel: crear elementos, avisos, diálogos, estado y navegación.
 // Todo el texto que viene de fuera (consultas, contenido) se pinta con textContent, nunca como HTML.
-import * as store from '../js/store.js?v=14';
-import { fmtRange } from '../js/content.js?v=14';
-import { clashOf, download } from '../js/plan.js?v=14';
+import * as store from '../js/store.js?v=15';
+import { fmtRange } from '../js/content.js?v=15';
+import { clashOf, download } from '../js/plan.js?v=15';
 
 export const $ = (s, c = document) => c.querySelector(s);
 export const $$ = (s, c = document) => [...c.querySelectorAll(s)];
@@ -67,6 +67,8 @@ export async function run(fn, done) {
 }
 
 // ───────────── piezas ─────────────
+/** Guarda un cambio en los ajustes. */
+export const keep = async (patch, done = 'Saved') => { const next = { ...S.settings, ...patch }; if (await run(() => store.saveSettings(next), done)) S.settings = next; render(); };
 export const btn = (text, onclick, cls = '') => h('button', { type: 'button', class: `btn ${cls}`, onclick, text });
 export const input = (label, props) => h('label', { class: 'field' }, h('span', { text: label }), h(props.rows ? 'textarea' : 'input', props.rows ? props : { type: 'text', ...props }));
 export const choice = (label, opts, value, onchange) => h('label', { class: 'field' }, h('span', { text: label }),
