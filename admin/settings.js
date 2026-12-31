@@ -1,10 +1,10 @@
 // Tarifas y ajustes.
-import * as store from '../js/store.js?v=19';
-import { toSpanish } from '../js/translate.js?v=19';
-import { today, SOCIAL } from '../js/content.js?v=19';
-import { download } from '../js/plan.js?v=19';
-import { h, S, keep, ask, run, toast, btn, input, choice, check, head, render, VIEWS, when, HOUSE } from './ui.js?v=19';
-import { merge, touched } from './site.js?v=19';
+import * as store from '../js/store.js?v=20';
+import { toSpanish } from '../js/translate.js?v=20';
+import { today, SOCIAL } from '../js/content.js?v=20';
+import { download } from '../js/plan.js?v=20';
+import { h, S, keep, ask, run, toast, btn, input, choice, check, head, render, VIEWS, when, HOUSE } from './ui.js?v=20';
+import { merge, touched } from './site.js?v=20';
 
 // ───────────── tarifas ─────────────
 VIEWS.rates = () => {

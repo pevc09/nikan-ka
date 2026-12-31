@@ -36,34 +36,34 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preload" as="image" href="assets/img/pool.webp" media="not all and (max-width: 760px) and (orientation: portrait)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/img/pool-p.webp" media="(max-width: 760px) and (orientation: portrait)" fetchpriority="high">
-<link rel="stylesheet" href="css/styles.css?v=19">
-<link rel="stylesheet" href="css/stay.css?v=19">
-<link rel="stylesheet" href="css/day.css?v=19">
+<link rel="stylesheet" href="css/styles.css?v=20">
+<link rel="stylesheet" href="css/stay.css?v=20">
+<link rel="stylesheet" href="css/day.css?v=20">
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }
 </script>
 <!-- los módulos se piden todos a la vez, en lugar de descubrirse uno detrás de otro -->
-<link rel="modulepreload" href="js/main.js?v=19">
-<link rel="modulepreload" href="js/audio.js?v=19">
-<link rel="modulepreload" href="js/facts.js?v=19">
-<link rel="modulepreload" href="js/store.js?v=19">
-<link rel="modulepreload" href="js/content.js?v=19">
-<link rel="modulepreload" href="js/albums.js?v=19">
-<link rel="modulepreload" href="js/community.js?v=19">
-<link rel="modulepreload" href="js/explore.js?v=19">
-<link rel="modulepreload" href="js/rooms.js?v=19">
-<link rel="modulepreload" href="js/planner.js?v=19">
-<link rel="modulepreload" href="js/guide.js?v=19">
-<link rel="modulepreload" href="js/collage.js?v=19">
-<link rel="modulepreload" href="js/extras.js?v=19">
-<link rel="modulepreload" href="js/lang.js?v=19">
-<link rel="modulepreload" href="js/mapdata.js?v=19">
-<link rel="modulepreload" href="js/pics.js?v=19">
-<link rel="modulepreload" href="js/garden.js?v=19">
-<link rel="modulepreload" href="js/plan.js?v=19">
-<link rel="modulepreload" href="js/aura.js?v=19">
-<link rel="modulepreload" href="js/astro.js?v=19">
-<link rel="modulepreload" href="js/arc.js?v=19">
+<link rel="modulepreload" href="js/main.js?v=20">
+<link rel="modulepreload" href="js/audio.js?v=20">
+<link rel="modulepreload" href="js/facts.js?v=20">
+<link rel="modulepreload" href="js/store.js?v=20">
+<link rel="modulepreload" href="js/content.js?v=20">
+<link rel="modulepreload" href="js/albums.js?v=20">
+<link rel="modulepreload" href="js/community.js?v=20">
+<link rel="modulepreload" href="js/explore.js?v=20">
+<link rel="modulepreload" href="js/rooms.js?v=20">
+<link rel="modulepreload" href="js/planner.js?v=20">
+<link rel="modulepreload" href="js/guide.js?v=20">
+<link rel="modulepreload" href="js/collage.js?v=20">
+<link rel="modulepreload" href="js/extras.js?v=20">
+<link rel="modulepreload" href="js/lang.js?v=20">
+<link rel="modulepreload" href="js/mapdata.js?v=20">
+<link rel="modulepreload" href="js/pics.js?v=20">
+<link rel="modulepreload" href="js/garden.js?v=20">
+<link rel="modulepreload" href="js/plan.js?v=20">
+<link rel="modulepreload" href="js/aura.js?v=20">
+<link rel="modulepreload" href="js/astro.js?v=20">
+<link rel="modulepreload" href="js/arc.js?v=20">
 <!-- El inicio se anima al cargar; si el script no llega, a los 5 s se muestra igual. El tiempo del logo cuenta desde que la página se ve de verdad, no desde que carga en segundo plano. -->
 <script>document.documentElement.classList.add('js');(function(d){try{var t=performance.getEntriesByType('navigation')[0].type;if(t==='back_forward'||(t==='navigate'&&document.referrer.indexOf(location.origin)===0))d.add('no-intro')}catch(e){}window.nkSeen=new Promise(function(ok){requestAnimationFrame(function(){requestAnimationFrame(function(){d.add('is-seen');setTimeout(function(){d.add('is-ready')},5000);ok(performance.now())})})})})(document.documentElement.classList);</script>
 </head>
@@ -169,7 +169,7 @@
       <div id="fact-garden">
         <dt>4,000<span class="fact__u">m²</span></dt>
         <dd data-es="de jardines tropicales con estanques, arroyo y aviario">of tropical gardens with ponds, a stream and an aviary</dd>
-        <dd class="fact__art garden" id="garden" data-map="assets/img/jardin-datos.webp?v=19" aria-hidden="true"><img src="assets/img/jardin-m.webp?v=19" srcset="assets/img/jardin-m.webp?v=19 1100w, assets/img/jardin.webp?v=19 1680w" sizes="(max-width: 760px) 92vw, 27vw" width="1680" height="1232" loading="lazy" alt=""></dd>
+        <dd class="fact__art garden" id="garden" data-map="assets/img/jardin-datos.webp?v=20" aria-hidden="true"><img src="assets/img/jardin-m.webp?v=20" srcset="assets/img/jardin-m.webp?v=20 1100w, assets/img/jardin.webp?v=20 1680w" sizes="(max-width: 760px) 92vw, 27vw" width="1680" height="1232" loading="lazy" alt=""></dd>
       </div>
       <div id="fact-route">
         <dt>1.5<span class="fact__u">h</span></dt>
@@ -673,6 +673,6 @@ We can arrange excursions to Tepoztlán and Xochicalco, as well as Taxco, Puebla
 
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
-<script type="module" src="js/main.js?v=19"></script>
+<script type="module" src="js/main.js?v=20"></script>
 </body>
 </html>

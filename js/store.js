@@ -165,8 +165,9 @@ export const login = enter('login');
 export async function logout() { if (mode === 'api') await call('logout', {}); csrf = ''; }
 
 export async function load() {
+  // El servidor manda del historial solo las fechas; la demostración guarda las versiones enteras.
   const d = mode === 'api' ? await call('state') : demo.read();
-  return { content: d.content || null, inquiries: d.inquiries || [], calendar: d.calendar || [], comments: d.comments || [], events: d.events || [], subscribers: d.subscribers || [], history: (d.history || []).map(({ at }) => at), settings: { email: '', ...d.settings } };
+  return { content: d.content || null, inquiries: d.inquiries || [], calendar: d.calendar || [], comments: d.comments || [], events: d.events || [], subscribers: d.subscribers || [], history: (d.history || []).map((x) => (typeof x === 'string' ? x : x.at)), settings: { email: '', ...d.settings } };
 }
 /** Publica los textos y guarda la versión anterior, por si hay que volver. En la primera publicación, esa versión es `original`. */
 export const saveContent = async (content, original) => (mode === 'api' ? call('content', { content, original }) : demo.patch((d) => {

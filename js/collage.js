@@ -1,6 +1,6 @@
 // El álbum de la galería: fotos de distinto tamaño, como pegadas a mano. Se acomodan al bajar
 // y, cada pocos segundos, una de ellas cambia por otra del santuario.
-import { small } from './pics.js?v=19';
+import { small } from './pics.js?v=20';
 const EXTRA = ['heliconia', 'drone-ponds', 'guardian', 'lilypond', 'spider-lily', 'mask-stairs', 'waterfall-idol', 'dog-sun', 'pool-serpent', 'flowers', 'statue-seated', 'ducks-swim', 'airplant', 'dessert', 'torch-ginger', 'clay-cups'];
 /** Estas se quedan quietas: habitaciones, alberca, mesa y terrazas siempre ocupan la mitad de la galería. */
 const STAY = /\/(pool-night|dining-|cipactli-|mayahuel-|agua-|fuego-|lounge|garden-chairs)/;

@@ -1,11 +1,11 @@
 // El día a día: resumen, calendario, retiros, comentarios y boletín.
-import * as store from '../js/store.js?v=19';
-import { srcOf, today, addDays, fmtDay, fmtRange, monthGrid } from '../js/content.js?v=19';
-import { HOUSES, icsOf, download } from '../js/plan.js?v=19';
-import { toSpanish } from '../js/translate.js?v=19';
-import { h, S, keep, uid, nights, plural, when, STATUS, KIND, HOUSE, housesText, modal, ask, run, toast, btn, input, choice, check, csv, copy, head, render, go, VIEWS, clash, clashText } from './ui.js?v=19';
-import { FILTERS, openInquiry, releaseStay, typeOf } from './inquiries.js?v=19';
-import { seed } from './sample.js?v=19';
+import * as store from '../js/store.js?v=20';
+import { srcOf, today, addDays, fmtDay, fmtRange, monthGrid } from '../js/content.js?v=20';
+import { HOUSES, icsOf, download } from '../js/plan.js?v=20';
+import { toSpanish } from '../js/translate.js?v=20';
+import { h, S, keep, uid, nights, plural, when, STATUS, KIND, HOUSE, housesText, modal, ask, run, toast, btn, input, choice, check, csv, copy, head, render, go, VIEWS, clash, clashText, mergeList, saveCalendar } from './ui.js?v=20';
+import { FILTERS, openInquiry, releaseStay, typeOf } from './inquiries.js?v=20';
+import { seed } from './sample.js?v=20';
 
 const ROOMS = HOUSES.reduce((n, x) => n + x.rooms, 0);
 const roomsOf = (e) => HOUSES.filter((x) => !e.houses?.length || e.houses.includes(x.id)).reduce((n, x) => n + x.rooms, 0);
@@ -136,9 +136,7 @@ async function editEntry(entry, isNew = false) {
   await saveDates([...S.calendar.filter((x) => x.id !== entry.id), ...(result === 'save' ? [draft] : [])], result === 'save' ? 'Dates saved' : 'Dates freed');
 }
 async function saveDates(list, done) {
-  const before = S.calendar;
-  S.calendar = list;
-  if (!await run(() => store.saveCalendar(list), done)) S.calendar = before;
+  await run(() => saveCalendar(list), done);
   render();
 }
 async function importIcs(file) {
@@ -221,7 +219,12 @@ async function editEvent(ev, start = {}) {
   if (todo.length) { toast('Translating into Spanish…'); const es = await toSpanish(todo.map((k) => d[k].en.trim())); todo.forEach((k, i) => { d[k].es = es[i] || ''; }); }
   const events = [...S.events.filter((e) => e.id !== d.id), ...(result === 'save' ? [d] : [])], tag = `event:${d.id}`, old = S.calendar.find((e) => e.inquiry === tag);
   const calendar = [...S.calendar.filter((e) => e !== old), ...(result === 'save' && d.block ? [{ id: old?.id || uid(), from: d.from, to: d.to, status: 'booked', label: d.title.en, inquiry: tag, houses: [] }] : [])];
-  if (await run(async () => { await store.saveEvents(events); await store.saveCalendar(calendar); }, result === 'save' ? (special ? 'Event saved' : 'Retreat saved') : (special ? 'Event deleted' : 'Retreat deleted'))) { S.events = events; S.calendar = calendar; }
+  await run(async () => {
+    await saveCalendar(calendar); // primero las fechas: si están tomadas, el evento no se guarda
+    const { rest, mine } = mergeList((await store.load()).events, S.events, events), next = [...rest, ...mine];
+    await store.saveEvents(next);
+    S.events = next;
+  }, result === 'save' ? (special ? 'Event saved' : 'Retreat saved') : (special ? 'Event deleted' : 'Retreat deleted'));
   render();
 }
 

@@ -1,8 +1,8 @@
 // Solicitudes: respuestas, cotización, conversación, confirmación y exportación.
-import * as store from '../js/store.js?v=19';
-import { fmtDay, fmtRange, addDays, today } from '../js/content.js?v=19';
-import { estimate, money, toMin } from '../js/plan.js?v=19';
-import { h, S, uid, nights, plural, when, STATUS, housesText, modal, ask, run, toast, btn, input, choice, check, csv, copy, head, render, go, VIEWS, clash, clashText } from './ui.js?v=19';
+import * as store from '../js/store.js?v=20';
+import { fmtDay, fmtRange, addDays, today } from '../js/content.js?v=20';
+import { estimate, money, toMin } from '../js/plan.js?v=20';
+import { h, S, uid, nights, plural, when, STATUS, housesText, modal, ask, run, toast, btn, input, choice, check, csv, copy, head, render, go, VIEWS, clash, clashText, saveCalendar } from './ui.js?v=20';
 
 export const FILTERS = {
   open: ['Pending', (q) => q.status === 'new' || q.status === 'replied'],
@@ -179,16 +179,14 @@ async function confirmStay(q) {
   const hit = clash(q.arrival, q.departure, q.houses);
   if (hit) { render(); return toast(`These dates cannot be reserved: they overlap with ${clashText(hit)}.`, true); }
   const entry = { id: uid(), from: q.arrival, to: q.departure, status: 'booked', label: q.name, inquiry: q.id, houses: q.houses || [] };
-  S.calendar.push(entry);
-  if (!await run(async () => { await store.saveCalendar(S.calendar); put(q, await store.updateInquiry(q.id, { status: 'confirmed', log: 'Stay confirmed and dates reserved' })); }, 'Confirmed: the dates are now booked')) S.calendar = S.calendar.filter((e) => e !== entry);
+  await run(async () => { await saveCalendar([...S.calendar, entry]); put(q, await store.updateInquiry(q.id, { status: 'confirmed', log: 'Stay confirmed and dates reserved' })); }, 'Confirmed: the dates are now booked');
   render();
 }
 /** Libera las fechas de una estancia confirmada y deja su solicitud en otro estado. */
 export async function releaseStay(q, status) {
   const calendar = S.calendar.filter((e) => e.inquiry !== q.id);
   await run(async () => {
-    await store.saveCalendar(calendar);
-    S.calendar = calendar;
+    await saveCalendar(calendar);
     put(q, await store.updateInquiry(q.id, { status, log: `Status: ${STATUS[status]}. Dates freed` }));
   }, 'Dates freed');
   render();

@@ -1,8 +1,8 @@
 // Contenido del sitio: textos, fotos y listas de cada apartado, vista previa y publicación.
-import * as store from '../js/store.js?v=19';
-import { toSpanish } from '../js/translate.js?v=19';
-import { SCHEMA, VERSION, srcOf, upgrade } from '../js/content.js?v=19';
-import { $, h, S, uid, toast, ask, run, render, go, head, VIEWS } from './ui.js?v=19';
+import * as store from '../js/store.js?v=20';
+import { toSpanish } from '../js/translate.js?v=20';
+import { SCHEMA, VERSION, srcOf, upgrade } from '../js/content.js?v=20';
+import { $, h, S, uid, toast, ask, run, render, go, head, VIEWS } from './ui.js?v=20';
 
 /** Lo publicado, completado con el original: si el sitio estrena un campo, los textos guardados antes no lo pierden. */
 export const merge = (def, saved) => {

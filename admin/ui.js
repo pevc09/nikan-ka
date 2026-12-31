@@ -1,8 +1,8 @@
 // Piezas comunes del panel: crear elementos, avisos, diálogos, estado y navegación.
 // Todo el texto que viene de fuera (consultas, contenido) se pinta con textContent, nunca como HTML.
-import * as store from '../js/store.js?v=19';
-import { fmtRange, SOCIAL } from '../js/content.js?v=19';
-import { clashOf, download } from '../js/plan.js?v=19';
+import * as store from '../js/store.js?v=20';
+import { fmtRange, SOCIAL } from '../js/content.js?v=20';
+import { clashOf, download } from '../js/plan.js?v=20';
 
 export const $ = (s, c = document) => c.querySelector(s);
 export const $$ = (s, c = document) => [...c.querySelectorAll(s)];
@@ -75,6 +75,21 @@ export const keep = async (patch, done = 'Saved', redraw = true) => {
   if (await run(() => store.saveSettings(next), done)) S.settings = next;
   if (redraw) render();
 };
+/** Pasa a la lista recién leída solo lo que cambió aquí (de `before` a `list`): otra pestaña pudo guardar algo mientras tanto. */
+export function mergeList(saved, before, list) {
+  const old = new Map(before.map((x) => [x.id, JSON.stringify(x)])), now = new Set(list.map((x) => x.id));
+  const mine = list.filter((x) => old.get(x.id) !== JSON.stringify(x)), out = new Set([...mine.map((x) => x.id), ...[...old.keys()].filter((id) => !now.has(id))]);
+  return { rest: saved.filter((x) => !out.has(x.id)), mine };
+}
+/** Guarda el calendario sobre lo último que haya guardado. Si otra pestaña ya apartó esas fechas, avisa y enseña el calendario al día. */
+export async function saveCalendar(list) {
+  const { calendar } = await store.load(), { rest, mine } = mergeList(calendar, S.calendar, list);
+  const hit = mine.map((x) => clashOf(rest, x.from, x.to, x.houses || [])).find(Boolean);
+  if (hit) { S.calendar = calendar; throw new Error(`Those dates were just taken in another window: ${clashText(hit)}.`); }
+  const next = [...rest, ...mine];
+  await store.saveCalendar(next);
+  S.calendar = next;
+}
 export const btn = (text, onclick, cls = '') => h('button', { type: 'button', class: `btn ${cls}`, onclick, text });
 export const input = (label, props) => h('label', { class: 'field' }, h('span', { text: label }), h(props.rows ? 'textarea' : 'input', props.rows ? props : { type: 'text', ...props }));
 export const choice = (label, opts, value, onchange) => h('label', { class: 'field' }, h('span', { text: label }),
@@ -101,7 +116,9 @@ export function closeMenu() { document.body.classList.remove('menu-open'); $('#m
 export function go(name) {
   S.view = VIEWS[name] ? name : 'overview';
   S.pick = null;
-  history.replaceState(null, '', `#${S.view}`);
+  // Cada apartado queda en el historial del navegador, para que el botón Atrás vuelva al anterior y no saque del panel.
+  const at = location.hash.slice(1);
+  if (at !== S.view) history[VIEWS[at] ? 'pushState' : 'replaceState'](null, '', `#${S.view}`);
   $$('#tabs [data-view]').forEach((b) => { if (b.dataset.view === S.view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   closeMenu();
   render();

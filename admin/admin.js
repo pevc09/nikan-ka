@@ -1,11 +1,11 @@
 // Panel de administración de Nikan Ká: arranque, acceso y menú. Cada apartado vive en su módulo.
-import * as store from '../js/store.js?v=19';
-import { readContent } from '../js/content.js?v=19';
-import { $, S, go, ask, render, closeMenu } from './ui.js?v=19';
-import { merge, dirty, touched, publish, preview } from './site.js?v=19';
-import './inquiries.js?v=19';
-import './desk.js?v=19';
-import { historyCard } from './settings.js?v=19';
+import * as store from '../js/store.js?v=20';
+import { readContent } from '../js/content.js?v=20';
+import { $, S, go, ask, render, closeMenu } from './ui.js?v=20';
+import { merge, dirty, touched, publish, preview } from './site.js?v=20';
+import './inquiries.js?v=20';
+import './desk.js?v=20';
+import { historyCard } from './settings.js?v=20';
 
 async function boot() {
   let st;
@@ -43,6 +43,7 @@ async function start() {
   $('#save').addEventListener('click', async () => { await publish(); S.history = (await store.load()).history; $('#history')?.replaceWith(historyCard()); });
   $('#preview').addEventListener('click', preview);
   $('#discard').addEventListener('click', async () => { if (!await ask('Discard all your unpublished changes? This cannot be undone.', 'Yes, discard')) return; S.content = JSON.parse(S.saved); render(); touched(); });
+  addEventListener('popstate', () => { if ($('#dlg').open) $('#dlg').close(); go(location.hash.slice(1)); });
   addEventListener('beforeunload', (e) => { if (dirty()) e.preventDefault(); });
   // Lo que llegue mientras el panel está abierto aparece al volver a la pestaña, si no se está escribiendo.
   addEventListener('visibilitychange', async () => {

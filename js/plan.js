@@ -1,6 +1,6 @@
 // La estancia que el visitante va armando mientras recorre la página: fechas, casas y experiencias.
 // Vive en su navegador, viaja con la solicitud y se puede compartir en un enlace.
-import { addDays, overlaps } from './content.js?v=19';
+import { addDays, overlaps } from './content.js?v=20';
 
 const KEY = 'nk-plan';
 const FRESH = { arrival: '', departure: '', guests: 2, kind: '', flexible: false, houses: [], items: [], event: '', meals: true };

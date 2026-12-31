@@ -1,19 +1,19 @@
 // Nikan Ká — un día, del amanecer a la noche.
 // Cada bloque con clase .scene declara su hora, su paleta (data-theme) y su
 // ambiente sonoro (data-amb). Al entrar en pantalla, la página entera cambia con él.
-import { Soundscape } from './audio.js?v=19';
-import { buildFacts, animateFacts } from './facts.js?v=19';
-import { publicData, sendComment } from './store.js?v=19';
-import { applyContent } from './content.js?v=19';
-import { initAlbums } from './albums.js?v=19';
-import { initCommunity } from './community.js?v=19';
-import { initExplore } from './explore.js?v=19';
-import { initRooms } from './rooms.js?v=19';
-import { initPlanner } from './planner.js?v=19';
-import { initGuide } from './guide.js?v=19';
-import { initCollage } from './collage.js?v=19';
-import { initExtras } from './extras.js?v=19';
-import { lang, translate, switchLang } from './lang.js?v=19';
+import { Soundscape } from './audio.js?v=20';
+import { buildFacts, animateFacts } from './facts.js?v=20';
+import { publicData, sendComment } from './store.js?v=20';
+import { applyContent } from './content.js?v=20';
+import { initAlbums } from './albums.js?v=20';
+import { initCommunity } from './community.js?v=20';
+import { initExplore } from './explore.js?v=20';
+import { initRooms } from './rooms.js?v=20';
+import { initPlanner } from './planner.js?v=20';
+import { initGuide } from './guide.js?v=20';
+import { initCollage } from './collage.js?v=20';
+import { initExtras } from './extras.js?v=20';
+import { lang, translate, switchLang } from './lang.js?v=20';
 
 const { gsap, ScrollTrigger } = window;
 gsap.registerPlugin(ScrollTrigger);
@@ -332,7 +332,7 @@ async function start() {
   const wakeHero = initHero();
   setScene($('#top'));
   try {
-    const [gl, { initWall }] = await Promise.all([import('./gl.js?v=19'), import('./wall.js?v=19')]);
+    const [gl, { initWall }] = await Promise.all([import('./gl.js?v=20'), import('./wall.js?v=20')]);
     initWall($('#atmos'), air, { still: reduce }).then((w) => {
       if (new URLSearchParams(location.search).has('pruebas')) window.__wall = w;
     }).catch((err) => console.warn('El fondo se queda en color liso.', err));

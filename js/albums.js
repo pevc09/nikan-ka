@@ -1,7 +1,7 @@
 // Álbumes: cada tarjeta (.card) es la portada de un álbum de fotos y videos.
 // Las fotos se listan en data-album; la portada siempre es la primera.
-import { mediaOf } from './content.js?v=19';
-import { small } from './pics.js?v=19';
+import { mediaOf } from './content.js?v=20';
+import { small } from './pics.js?v=20';
 
 /** Qué se ve en cada foto que solo aparece dentro de un álbum: [inglés, español]. */
 const CAPTIONS = {

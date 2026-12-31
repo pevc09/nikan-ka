@@ -1,9 +1,9 @@
 // Alojamiento: cuatro edificios; al tocar uno se entra en él. Cambian la luz y el sonido, y sus
 // habitaciones se leen como en una revista: la foto grande y, al lado, el nombre, la cama y su deidad.
-import { el, t } from './lang.js?v=19';
-import { plan, onPlan, HOUSES } from './plan.js?v=19';
-import { mediaOf } from './content.js?v=19';
-import { createAura } from './aura.js?v=19';
+import { el, t } from './lang.js?v=20';
+import { plan, onPlan, HOUSES } from './plan.js?v=20';
+import { mediaOf } from './content.js?v=20';
+import { createAura } from './aura.js?v=20';
 
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
