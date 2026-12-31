@@ -10,6 +10,7 @@ const MEDIA = __DIR__ . '/../media';
 const GUARD = "<?php exit; ?>\n";
 
 ini_set('display_errors', '0');
+date_default_timezone_set('America/Mexico_City'); // «hoy» es el del santuario, no el del hosting
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
@@ -135,6 +136,11 @@ function change_inquiry(string $by, string $value, callable $fn): array {
   return $found;
 }
 function houses($v): array { return array_values(array_intersect(['fuego', 'tierra', 'agua'], is_array($v) ? $v : [])); }
+/** Cuántas personas caben: dos por habitación. Es la misma cuenta que capacity() en js/plan.js; sin casas, todo el santuario. */
+function capacity(array $houses): int {
+  $rooms = ['fuego' => 2, 'tierra' => 2, 'agua' => 4];
+  return 2 * array_sum($houses ? array_intersect_key($rooms, array_flip($houses)) : $rooms);
+}
 /** ¿Chocan esas fechas y casas con el calendario? Sin casas, se trata del santuario entero. */
 function taken(string $from, string $to, array $houses): bool {
   foreach (load('calendar', []) as $e) {
@@ -274,7 +280,9 @@ switch ($_GET['r'] ?? '') {
       if ($ev['left'] !== null && $q['guests'] > $ev['left']) fail('There are not enough places left', 409);
       $q = ['event' => $ev['id'], 'arrival' => $ev['from'], 'departure' => $ev['to'], 'kind' => $ev['title']['en']] + $q;
     } else {
-      if (!is_date($q['arrival']) || !is_date($q['departure']) || $q['departure'] <= $q['arrival'] || $q['departure'] <= date('Y-m-d')) fail('Invalid dates');
+      if (!is_date($q['arrival']) || !is_date($q['departure']) || $q['departure'] <= $q['arrival'] || $q['arrival'] < date('Y-m-d')) fail('Invalid dates');
+      if (count($q['houses']) !== count((array) ($b['houses'] ?? []))) fail('That building does not exist'); // si no, pasaría por todo el santuario
+      if ($q['guests'] > capacity($q['houses'])) fail('There is not enough room for that group');
       if (taken($q['arrival'], $q['departure'], $q['houses'])) fail('Those dates are taken', 409);
     }
     with_lock(function () use ($q) {

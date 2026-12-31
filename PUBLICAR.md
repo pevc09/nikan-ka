@@ -10,7 +10,8 @@ que traen casi todos los hostings (Hostinger, cPanel, etc.). No usa base de dato
    Hasta que la crees, cualquiera que abra esa dirección podría crearla.
 3. En **Settings**, escribe el correo donde quieres recibir cada consulta, el WhatsApp y las redes.
 4. Haz una prueba completa: envía una solicitud desde el sitio, comprueba que llega el correo, respóndela en el panel y
-   abre el enlace del huésped. El servidor (`api/index.php`) se probó con un servidor simulado, no con PHP real.
+   abre el enlace del huésped. El servidor (`api/index.php`) se probó con PHP 8.3 en una
+   computadora; falta probarlo en el hosting, sobre todo que los correos lleguen y no caigan en spam.
 5. Revisa `privacy.html` con el cliente: es un borrador del aviso de privacidad.
 6. Antes del lanzamiento, quita de `index.html` la línea `<meta name="robots" content="noindex, nofollow">`.
 
