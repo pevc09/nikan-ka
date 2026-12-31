@@ -60,6 +60,8 @@
 .step__b:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .step__n { font: 400 1.8rem/1 var(--font-display); }
 .stay .avail__bar { display: grid; grid-template-columns: auto 1fr auto; max-width: 46rem; margin: 0 auto 1.1rem; }
+.avail__months.is-missing { border-radius: .9rem; animation: missing 1.1s ease 2; }
+@keyframes missing { 50% { box-shadow: 0 0 0 .5rem color-mix(in srgb, var(--pop) 55%, transparent); } }
 .stay .avail__hint { margin: 0; text-align: center; color: var(--ink); }
 .stay .avail__months { max-width: 46rem; margin-inline: auto; }
 .stay .avail__legend { justify-content: center; max-width: none; }

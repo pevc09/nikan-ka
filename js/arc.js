@@ -1,8 +1,9 @@
 // «Tu día»: una panorámica con fotos reales del santuario, del amanecer a la noche. El sol (o la luna, con su fase
 // de esa noche) la recorre y cada experiencia se posa a su hora; al arrastrarla cambian la hora, la luz y el sonido.
-import { sun, moonAge, moonPath, moonName } from './astro.js?v=18';
-import { toMin, toTime } from './plan.js?v=18';
-import { el, t, lang } from './lang.js?v=18';
+import { sun, moonAge, moonPath, moonName } from './astro.js?v=19';
+import { toMin, toTime } from './plan.js?v=19';
+import { small } from './pics.js?v=19';
+import { el, t, lang } from './lang.js?v=19';
 
 const START = 5 * 60, END = 24 * 60;
 /** Las fotos de la panorámica y la franja del día que cubre cada una (en % del ancho). */
@@ -24,7 +25,7 @@ export function dayArc({ day, items = [], onpick, onmove, label, sound, still = 
   const light = el('div', { class: 'sky__light' }), star = el('div', { class: 'sky__star', title: moonName(day)[lang === 'es' ? 1 : 0] }, el('i', { class: 'sky__sun' }), moon);
   const hourTag = el('output', { class: 'sky__hour' });
   const scene = el('div', { class: 'sky__scene' },
-    PICS.map(([n, a, b]) => el('img', { src: `assets/img/${n}.webp`, alt: '', loading: 'lazy', draggable: false, style: `left:${a}%;width:${b - a}%;--in:${a ? 9 / (b - a) * 100 : 0}%;--out:${b < 100 ? 100 - 9 / (b - a) * 100 : 100}%` })),
+    PICS.map(([n, a, b]) => el('img', { src: small(`assets/img/${n}.webp`), alt: '', loading: 'lazy', draggable: false, style: `left:${a}%;width:${b - a}%;--in:${a ? 9 / (b - a) * 100 : 0}%;--out:${b < 100 ? 100 - 9 / (b - a) * 100 : 100}%` })),
     el('div', { class: 'sky__tint' }), light, star);
   const marks = [[s.rise, t('Sunrise', 'Amanecer')], [12 * 60, t('Noon', 'Mediodía')], [s.set, t('Sunset', 'Atardecer')], [22 * 60, t('Night', 'Noche')]];
   const strip = el('div', { class: 'sky__strip' }, scene, el('div', { class: 'sky__marks' }, marks.map(([m, name]) => el('span', { style: `left:${x(m).toFixed(2)}%` }, el('b', { text: name }), clock(m)))));

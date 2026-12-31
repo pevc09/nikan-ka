@@ -1,7 +1,10 @@
 // Idioma del sitio. Siempre abre en inglés, sea cual sea el del navegador; solo cambia si el visitante pulsa ES.
 const KEY = 'nk-idioma';
+// El español tiene su propia dirección (?lang=es), para que se pueda compartir y Google la encuentre.
 export let lang = 'en';
-try { if (localStorage.getItem(KEY) === 'es') lang = 'es'; } catch { /* sin almacenamiento */ }
+const asked = new URLSearchParams(location.search).get('lang');
+try { if (asked === 'es' || asked === 'en') localStorage.setItem(KEY, asked); if (localStorage.getItem(KEY) === 'es') lang = 'es'; } catch { /* sin almacenamiento */ }
+if (asked === 'es') lang = 'es';
 export const locale = lang === 'es' ? 'es-MX' : 'en-US';
 /** Elige el texto del idioma activo: t('Hello', 'Hola'). */
 export const t = (en, es) => (lang === 'es' ? es : en);
@@ -19,7 +22,10 @@ export function translate(root = document) {
   if (lang === 'es') document.documentElement.lang = 'es';
 }
 export function switchLang() {
-  try { localStorage.setItem(KEY, lang === 'es' ? 'en' : 'es'); } catch { /* nada */ }
+  const to = lang === 'es' ? 'en' : 'es', url = new URL(location.href);
+  try { localStorage.setItem(KEY, to); } catch { /* nada */ }
+  if (to === 'es') url.searchParams.set('lang', 'es'); else url.searchParams.delete('lang');
+  history.replaceState(null, '', url);
   location.reload();
 }
 

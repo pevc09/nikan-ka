@@ -1,7 +1,8 @@
 // Los tres datos del santuario: una habitación real, el jardín en 3D visto desde arriba y la ruta desde la Ciudad de México
 // sobre un mapa de carreteras (datos de OpenStreetMap; el fondo se hace con herramientas/mapa.mjs).
-import { ROUTE, FROM, HERE } from './mapdata.js?v=18';
-import { initGarden } from './garden.js?v=18';
+import { ROUTE, FROM, HERE } from './mapdata.js?v=19';
+import { small } from './pics.js?v=19';
+import { initGarden } from './garden.js?v=19';
 
 const { gsap } = window;
 const NS = 'http://www.w3.org/2000/svg';
@@ -12,7 +13,7 @@ const h = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag);
 // ───────────── el mapa ─────────────
 function buildMap(svg) {
   const art = $('.fm-art', svg);
-  h('image', { class: 'fm-band', href: 'assets/tex/mapa.webp?v=18', width: 1364, height: 1000, preserveAspectRatio: 'none' }, art);
+  h('image', { class: 'fm-band', href: 'assets/tex/mapa.webp?v=19', width: 1364, height: 1000, preserveAspectRatio: 'none' }, art);
   const road = { d: ROUTE, fill: 'none', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' };
   h('path', { ...road, stroke: '#FFFFFF', 'stroke-width': 17 }, art);
   h('path', { ...road, stroke: '#0C858A', 'stroke-width': 3, 'stroke-dasharray': '1 9', opacity: 0.8 }, art);
@@ -45,7 +46,7 @@ function dissolve(box) {
   if (!box || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const pics = [$('img', box)];
   let at = 0, timer = 0;
-  const pic = (i) => { if (!pics[i]) { const im = new Image(); im.alt = ''; im.src = `assets/img/${BEDS[i]}.webp`; box.append(im); pics[i] = im; } return pics[i]; };
+  const pic = (i) => { if (!pics[i]) { const im = new Image(); im.alt = ''; im.src = small(`assets/img/${BEDS[i]}.webp`); box.append(im); pics[i] = im; } return pics[i]; };
   const next = async () => {
     const i = (at + 1) % BEDS.length, im = pic(i);
     try { await im.decode(); } catch { return; }
@@ -71,31 +72,24 @@ function travel(tl, row) {
   place();
 }
 
-/** Liga cada imagen y su número al scroll. Devuelve la función que restaura los números. */
+/** Liga cada imagen al scroll. Los números están puestos desde el principio: son el dato, no el espectáculo. */
 export function animateFacts(sound) {
-  const resets = [];
   const fact = (id, build, { enter, leave } = {}) => {
-    const row = $(id), num = $('[data-count]', row), final = num.textContent;
-    const end = parseFloat(num.dataset.count), dec = +num.dataset.dec || 0, c = { v: 0 };
-    const show = () => { num.textContent = dec ? c.v.toFixed(dec) : Math.round(c.v).toLocaleString('en-US'); };
+    const row = $(id);
     const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: row, start: 'top 82%', once: true, onEnter: enter }, onComplete: leave });
     tl.timeScale(0.36); // unos 2,8 s: se ve completo sin alargar el recorrido
-    build(tl, row, (pos, dur, ease = 'none') => tl.to(c, { v: end, duration: dur, ease, onUpdate: show }, pos));
-    show();
-    resets.push(() => { num.textContent = final; });
+    build(tl, row);
   };
 
-  // Las fotos se asientan mientras sube su número; el jardín, además, levanta su relieve.
-  const settle = (tl, row, count) => { tl.fromTo($('.fact__art', row), { scale: 1.16 }, { scale: 1, duration: 1.1, ease: 'power2.out' }, 0); count(0, 0.8, 'power2.out'); };
+  // Las fotos se asientan; el jardín, además, levanta su relieve.
+  const settle = (tl, row) => { tl.fromTo($('.fact__art', row), { scale: 1.16 }, { scale: 1, duration: 1.1, ease: 'power2.out' }, 0); };
   fact('#fact-rooms', settle, { enter: () => sound.knock(0.1) });
-  fact('#fact-garden', (tl, row, count) => { settle(tl, row, count); if (garden) tl.to(garden.rise, { v: 1, duration: 1.1, ease: 'power2.out' }, 0.1); }, { enter: () => sound.drop() });
-  fact('#fact-route', (tl, row, count) => { travel(tl, row); count(0.2, 0.66); }, { leave: () => sound.bowl(293.66, 0.16, 0.3) });
+  fact('#fact-garden', (tl, row) => { settle(tl, row); if (garden) tl.to(garden.rise, { v: 1, duration: 1.1, ease: 'power2.out' }, 0.1); }, { enter: () => sound.drop() });
+  fact('#fact-route', (tl, row) => { travel(tl, row); }, { leave: () => sound.bowl(293.66, 0.16, 0.3) });
 
   // El mapa grande, al final de la página, hace el mismo viaje cuando se llega a él.
   const find = $('#find .find__art');
   const trip = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: find, start: 'top 72%', once: true }, onComplete: () => sound.bowl(293.66, 0.16, 0.3) });
   trip.timeScale(0.32);
   travel(trip, find);
-
-  return () => resets.forEach((fn) => fn());
 }

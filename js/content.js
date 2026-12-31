@@ -156,6 +156,7 @@ function applyFields(root, def, values) {
   (def.images || []).forEach((f) => {
     const el = root.querySelector(f.sel), v = values[f.key];
     if (!el || !v || !v.src) return;
+    if (v.src !== el.getAttribute('src')) { el.removeAttribute('srcset'); el.removeAttribute('sizes'); } // la versión ligera era de la foto anterior
     el.setAttribute('src', srcOf(v.src));
     el.setAttribute('alt', v.alt || '');
     if (v.w && v.h) { el.setAttribute('width', v.w); el.setAttribute('height', v.h); }

@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /api/
+Disallow: /stay.html
+
+Sitemap: https://nikan-ka.com/sitemap.xml

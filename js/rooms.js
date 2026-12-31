@@ -1,8 +1,9 @@
 // Alojamiento: cuatro edificios; al tocar uno se entra en él. Cambian la luz y el sonido, y sus
 // habitaciones se leen como en una revista: la foto grande y, al lado, el nombre, la cama y su deidad.
-import { el, t } from './lang.js?v=18';
-import { plan, onPlan, HOUSES } from './plan.js?v=18';
-import { createAura } from './aura.js?v=18';
+import { el, t } from './lang.js?v=19';
+import { plan, onPlan, HOUSES } from './plan.js?v=19';
+import { mediaOf } from './content.js?v=19';
+import { createAura } from './aura.js?v=19';
 
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
@@ -60,7 +61,9 @@ export function initRooms({ albums, sound, explore, planner, reduce, rescene }) 
     const elm = card.dataset.element, id = card.dataset.house, name = $('h3', card).textContent, img = $('.shot img', card);
     mine = rooms.filter((r) => r.dataset.house === id);
     stay = HOUSES.some((h) => h.id === id) ? el('button', { type: 'button', class: 'btn', onclick: () => planner.toggleHouse(id) }) : null;
-    const front = el('div', { class: 'inside__front' }, el('img', { src: img.getAttribute('src'), alt: img.alt }), el('div', { class: 'inside__name' }, el('h3', { tabIndex: -1, text: name }), el('p', { text: $('.house__el', card).textContent })));
+    // Afuera se ve una cama; al entrar, la fachada: la primera foto de su álbum.
+    const face = (card.dataset.album || '').split(/\s+/).filter(Boolean).map(mediaOf)[0] || img.getAttribute('src');
+    const front = el('div', { class: 'inside__front' }, el('img', { src: face, alt: albums.caption(face) || img.alt }), el('div', { class: 'inside__name' }, el('h3', { tabIndex: -1, text: name }), el('p', { text: $('.house__el', card).textContent })));
     inside.replaceChildren(
       el('button', { type: 'button', class: 'btn inside__back', onclick: leave, text: t('Back to the buildings', 'Volver a los edificios') }),
       front, el('p', { class: 'inside__text', text: $('.card__text', card).textContent }));
@@ -110,6 +113,7 @@ export function initRooms({ albums, sound, explore, planner, reduce, rescene }) 
   }
 
   houses.forEach((h) => {
+    if ('soon' in h.dataset) { h.__open = () => {}; return; } // el que está en obra es un renglón: todavía no hay nada que abrir
     h.__open = () => enter(h);
     $('.shot', h).setAttribute('aria-label', `${t('Enter', 'Entrar a')} ${$('h3', h).textContent}. ${$('.house__el', h).textContent}`);
   });

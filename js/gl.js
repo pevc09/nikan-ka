@@ -88,8 +88,10 @@ export function initHeroLife(canvas, imgs, host) {
   const dress = (slot, tex, i) => {
     const k = KIND[i] || { water: 0, fire: [0, 0, 0] };
     u[tex].value = texOf(i);
-    Object.assign(u[slot].value, { aspect: imgs[i].naturalWidth / imgs[i].naturalHeight, water: k.water, first: k.pond ? 1 : 0 });
-    u[slot].value.fire.set(...k.fire);
+    // En el teléfono la foto llega recortada al centro: el fuego se busca en el recorte.
+    const aspect = imgs[i].naturalWidth / imgs[i].naturalHeight, whole = imgs[i].getAttribute('width') / imgs[i].getAttribute('height');
+    Object.assign(u[slot].value, { aspect, water: k.water, first: k.pond ? 1 : 0 });
+    u[slot].value.fire.set((k.fire[0] - 0.5) * (whole / aspect) + 0.5, k.fire[1], k.fire[2]);
   };
   const resize = () => { renderer.setSize(host.clientWidth, host.clientHeight, false); u.uAspect.value = host.clientWidth / host.clientHeight; };
 

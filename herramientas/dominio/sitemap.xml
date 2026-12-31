@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://nikan-ka.com/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nikan-ka.com/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://nikan-ka.com/?lang=es"/>
+  </url>
+  <url>
+    <loc>https://nikan-ka.com/?lang=es</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nikan-ka.com/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://nikan-ka.com/?lang=es"/>
+  </url>
+</urlset>

@@ -1,9 +1,9 @@
 // La estancia que el visitante va armando mientras recorre la página: fechas, casas y experiencias.
 // Vive en su navegador, viaja con la solicitud y se puede compartir en un enlace.
-import { addDays, overlaps } from './content.js?v=18';
+import { addDays, overlaps } from './content.js?v=19';
 
 const KEY = 'nk-plan';
-const FRESH = { arrival: '', departure: '', guests: 2, kind: 'Spiritual retreat', flexible: false, houses: [], items: [], event: '', meals: true };
+const FRESH = { arrival: '', departure: '', guests: 2, kind: '', flexible: false, houses: [], items: [], event: '', meals: true };
 /**
  * Los tres edificios y cuántas habitaciones tiene cada uno (dos huéspedes por habitación).
  * El edificio Aire se llamaba Fuego: conserva el id «fuego» para que valgan las solicitudes, fechas y tarifas ya guardadas.

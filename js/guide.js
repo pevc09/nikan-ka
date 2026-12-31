@@ -1,6 +1,6 @@
 // Orden en el teléfono: lo largo se pliega y el plano se mira por grupos.
 // En computadora nada se pliega: lo decide el CSS (max-width: 760px).
-import { el, t } from './lang.js?v=18';
+import { el, t } from './lang.js?v=19';
 
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
@@ -22,13 +22,14 @@ export function initGuide({ sound }) {
   const many = (id, one) => { const box = $(id), n = box ? box.children.length : 0; if (n > 6) fold(box, one(n)); };
   many('#index', (n) => t(`See all ${n} experiences`, `Ver las ${n} experiencias`));
   many('#photos', (n) => t(`See all ${n} photos`, `Ver las ${n} fotos`));
-  fold($('#included'), t('What your stay includes', 'Qué incluye tu estancia'));
+  fold($('#included'), t('Included and on request', 'Incluido y a petición'));
 
   // El plano por grupos: áreas comunes y cada edificio. Cada pestaña enseña sus puntos y su lista.
   const list = $('#plan-list'), groups = list ? $$(':scope > div', list) : [];
   if (!groups.length) return;
   const pins = $$('#plan .pin');
   const pick = (i) => {
+    $('#plan').classList.toggle('is-common', !i); // en el teléfono, el plano se corre para que quepa el temazcal
     const names = $$('[data-tour]', groups[i]).map((b) => b.dataset.tour);
     groups.forEach((g, k) => g.classList.toggle('is-group', k === i));
     pins.forEach((p) => p.classList.toggle('is-group', names.includes(p.dataset.tour)));

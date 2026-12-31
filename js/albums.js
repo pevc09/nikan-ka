@@ -1,6 +1,7 @@
 // Álbumes: cada tarjeta (.card) es la portada de un álbum de fotos y videos.
 // Las fotos se listan en data-album; la portada siempre es la primera.
-import { mediaOf } from './content.js?v=18';
+import { mediaOf } from './content.js?v=19';
+import { small } from './pics.js?v=19';
 
 /** Qué se ve en cada foto que solo aparece dentro de un álbum: [inglés, español]. */
 const CAPTIONS = {
@@ -146,7 +147,7 @@ export function initAlbums({ sound, lang, reduce, T, onClose }) {
       b.type = 'button';
       b.setAttribute('aria-label', `${i + 1} / ${photos.length}`);
       const im = el('img');
-      im.src = isVideo(p.src) ? p.poster || p.src.replace('/video/', '/img/').replace('.mp4', '-poster.webp') : p.src;
+      im.src = isVideo(p.src) ? p.poster || p.src.replace('/video/', '/img/').replace('.mp4', '-poster.webp') : small(p.src);
       im.alt = ''; im.loading = 'lazy';
       b.append(im);
       b.addEventListener('click', () => show(i));

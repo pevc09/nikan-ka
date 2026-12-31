@@ -1,19 +1,19 @@
 // Nikan Ká — un día, del amanecer a la noche.
 // Cada bloque con clase .scene declara su hora, su paleta (data-theme) y su
 // ambiente sonoro (data-amb). Al entrar en pantalla, la página entera cambia con él.
-import { Soundscape } from './audio.js?v=18';
-import { buildFacts, animateFacts } from './facts.js?v=18';
-import { publicData, sendComment } from './store.js?v=18';
-import { applyContent } from './content.js?v=18';
-import { initAlbums } from './albums.js?v=18';
-import { initCommunity } from './community.js?v=18';
-import { initExplore } from './explore.js?v=18';
-import { initRooms } from './rooms.js?v=18';
-import { initPlanner } from './planner.js?v=18';
-import { initGuide } from './guide.js?v=18';
-import { initCollage } from './collage.js?v=18';
-import { initExtras } from './extras.js?v=18';
-import { lang, translate, switchLang } from './lang.js?v=18';
+import { Soundscape } from './audio.js?v=19';
+import { buildFacts, animateFacts } from './facts.js?v=19';
+import { publicData, sendComment } from './store.js?v=19';
+import { applyContent } from './content.js?v=19';
+import { initAlbums } from './albums.js?v=19';
+import { initCommunity } from './community.js?v=19';
+import { initExplore } from './explore.js?v=19';
+import { initRooms } from './rooms.js?v=19';
+import { initPlanner } from './planner.js?v=19';
+import { initGuide } from './guide.js?v=19';
+import { initCollage } from './collage.js?v=19';
+import { initExtras } from './extras.js?v=19';
+import { lang, translate, switchLang } from './lang.js?v=19';
 
 const { gsap, ScrollTrigger } = window;
 gsap.registerPlugin(ScrollTrigger);
@@ -60,6 +60,11 @@ translate();
 // «Lo que incluye»: cada renglón del texto es una línea de la lista.
 $$('#included p').forEach((p) => p.replaceChildren(...p.textContent.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => Object.assign(document.createElement('span'), { textContent: x }))));
 if (lang === 'es') $('.news__field input').placeholder = 'tu@correo.com';
+if (lang === 'es') { // lo que Google y las pestañas leen de la versión en español
+  document.title = 'Nikan Ká | Retiro privado para grupos en Cuernavaca, México';
+  $('meta[name="description"]').content = 'Un retiro privado en Cuernavaca, a 90 minutos de la Ciudad de México, para grupos de hasta 16 personas. Ocho habitaciones con baño, 4,000 m² de jardines, temazcal, alberca y chef privado.';
+  $('link[rel="canonical"]').href = $('link[hreflang="es"]').href;
+}
 const langBtn = $('#lang-toggle');
 langBtn.textContent = lang === 'es' ? 'EN' : 'ES';
 langBtn.setAttribute('aria-label', lang === 'es' ? 'Switch to English' : 'Cambiar a español');
@@ -92,23 +97,17 @@ function setScene(el) {
   if (el.dataset.foley) sound.play(el.dataset.foley);
 }
 
-// ───────────── reloj ─────────────
-const clock = $('#clock');
+// ───────────── la hora del recorrido: con ella cambia la luz del fondo ─────────────
 let anchors = [];
 let heroEnd = innerHeight * 0.88;
-const fmt = (min) => {
-  const m = ((Math.round(min) % 1440) + 1440) % 1440, h = Math.floor(m / 60), mm = String(m % 60).padStart(2, '0');
-  return `${h % 12 || 12}:${mm} ${h < 12 ? 'am' : 'pm'}`;
-};
 const toMin = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
-let hour = null; // hora que marca una tarjeta de «Espacios» mientras se mira
 function buildAnchors() {
   const vh = innerHeight;
   heroEnd = $('.hero').offsetHeight * 0.88;
   anchors = $$('[data-time]').map((el) => ({ y: Math.max(0, el.getBoundingClientRect().top + scrollY - vh * 0.45), min: toMin(el.dataset.time) })).sort((a, b) => a.y - b.y);
-  updateClock();
+  updateHour();
 }
-function updateClock() {
+function updateHour() {
   if (!anchors.length) return;
   const y = scrollY;
   let i = 0;
@@ -116,7 +115,6 @@ function updateClock() {
   const a = anchors[i], b = anchors[Math.min(i + 1, anchors.length - 1)];
   const k = b.y > a.y ? gsap.utils.clamp(0, 1, (y - a.y) / (b.y - a.y)) : 0;
   air.min = a.min + (b.min - a.min) * k;
-  clock.textContent = hour || fmt(air.min);
   root.classList.toggle('on-hero', y < heroEnd);
 }
 
@@ -133,7 +131,7 @@ function initScroll() {
     const live = sceneTriggers.filter((t) => t.start <= scrollY).pop();
     if (live) setScene(live.trigger);
   };
-  ScrollTrigger.create({ start: 0, end: 'max', onUpdate: updateClock });
+  ScrollTrigger.create({ start: 0, end: 'max', onUpdate: updateHour });
   ScrollTrigger.addEventListener('refresh', () => { buildAnchors(); requestAnimationFrame(syncScene); });
   ScrollTrigger.addEventListener('scrollEnd', syncScene);
   addEventListener('nk:resize', () => ScrollTrigger.refresh());
@@ -144,7 +142,7 @@ function initScroll() {
     gsap.to(['.hero__slide', '.hero__gl'], { scale: 1.1, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
 
     // Los tres datos del santuario se arman solos, una vez, al llegar.
-    const resetFacts = animateFacts(sound);
+    animateFacts(sound);
 
     // Las fotos de cada apartado se abren del centro hacia los lados, siempre en simetría.
     $$('.cards').forEach((grid) => {
@@ -159,7 +157,6 @@ function initScroll() {
 
     // La estrella del menú gira con el día.
     gsap.to('.nav__star', { rotate: 360, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: 1 } });
-    return resetFacts;
   });
 
   ScrollTrigger.refresh();
@@ -169,11 +166,15 @@ function initScroll() {
 function initHero() {
   const slides = $$('.hero__slide'), thumbs = $$('#hero-thumbs button');
   let at = 0, timer = 0, life = null;
+  // En el teléfono, la misma foto recortada a lo alto (-p.webp): pesa la mitad y se ve igual.
+  const tall = matchMedia('(max-width: 760px) and (orientation: portrait)').matches;
+  const fetchPic = (i) => { const img = $('img', slides[i]), src = img.dataset.src; if (src) { delete img.dataset.src; img.src = tall ? src.replace('.webp', '-p.webp') : src; } return img; };
   const go = (i) => {
-    const img = $('img', slides[i]);
-    if (img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; }
+    const img = fetchPic(i);
     const swap = () => {
+      if (at === i) return;
       at = i;
+      setTimeout(() => fetchPic((i + 1) % slides.length), 1500); // la que sigue se adelanta; las demás esperan su turno
       life?.show(i);
       slides.forEach((s, k) => s.classList.toggle('is-on', k === i));
       thumbs.forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
@@ -186,8 +187,8 @@ function initHero() {
     b.addEventListener('pointerenter', () => sound.bowl([196, 392, 220, 293.66, 146.83][i], 0.1, i * 0.3 - 0.6));
   });
   if (!reduce) timer = setInterval(next, 6500);
-  // Las siguientes fotos se piden cuando la página ya cargó, para no frenar la primera.
-  const warm = () => setTimeout(() => slides.forEach((s) => { const img = $('img', s); if (img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; } }), 1200);
+  // La segunda foto se pide cuando la página ya cargó, para no frenar la primera; cada una trae luego a la siguiente.
+  const warm = () => setTimeout(() => fetchPic(1), 1200);
   if (document.readyState === 'complete') warm(); else addEventListener('load', warm, { once: true });
   /** Con WebGL, todas las fotos cobran vida en un mismo lienzo (gl.js). */
   return (gl) => { life = gl.initHeroLife($('#hero-gl'), slides.map((s) => $('img', s)), $('.hero')); life.show(at); return life; };
@@ -271,10 +272,10 @@ function initUI() {
     rows.forEach((li) => { io.observe(li); li.addEventListener('pointerdown', () => ring(li, 0.2)); });
   } else rows.forEach((li) => li.addEventListener('pointerenter', () => ring(li, 0.13)));
 
-  // Espacios: al acercarse a uno, la página suena como ese lugar y el reloj marca su hora.
+  // Espacios: al acercarse a uno, la página suena como ese lugar.
   $$('#places .card').forEach((c) => {
-    const on = () => { if (hour) return; hour = $('.card__time', c).textContent; updateClock(); sound.scene(parseMix(c.dataset.amb)); sound.play(c.dataset.foley); };
-    const off = () => { if (!hour) return; hour = null; updateClock(); if (current) sound.scene(parseMix(current.dataset.amb)); };
+    const on = () => { sound.scene(parseMix(c.dataset.amb)); sound.play(c.dataset.foley); };
+    const off = () => { if (current) sound.scene(parseMix(current.dataset.amb)); };
     if (!touch) { c.addEventListener('pointerenter', on); c.addEventListener('pointerleave', off); }
   });
 
@@ -314,7 +315,7 @@ async function initIntro() {
   const seen = root.classList.contains('no-intro'), photo = $('.hero__slide.is-on img');
   const from = (await window.nkSeen) ?? performance.now();
   const wait = (ms) => new Promise((ok) => { setTimeout(ok, Math.max(0, ms)); });
-  await Promise.all([wait(seen ? 0 : from + 2200 - performance.now()), Promise.race([photo?.decode().catch(() => {}), wait(from + 4000 - performance.now())])]);
+  await Promise.all([wait(seen ? 0 : from + 1500 - performance.now()), Promise.race([photo?.decode().catch(() => {}), wait(from + 4000 - performance.now())])]);
   root.classList.add('is-ready');
   setTimeout(away, 1300);
   gsap.timeline({ defaults: { ease: 'power3.out' }, delay: seen ? 0 : 0.25 })
@@ -331,7 +332,7 @@ async function start() {
   const wakeHero = initHero();
   setScene($('#top'));
   try {
-    const [gl, { initWall }] = await Promise.all([import('./gl.js?v=18'), import('./wall.js?v=18')]);
+    const [gl, { initWall }] = await Promise.all([import('./gl.js?v=19'), import('./wall.js?v=19')]);
     initWall($('#atmos'), air, { still: reduce }).then((w) => {
       if (new URLSearchParams(location.search).has('pruebas')) window.__wall = w;
     }).catch((err) => console.warn('El fondo se queda en color liso.', err));

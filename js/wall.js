@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 
 // Relieve de cal pulida a llana, sin costuras: normal (r, g) y altura (b). Se hace con herramientas/pared.html.
-const RELIEF = 'assets/tex/pared.webp?v=18';
+const RELIEF = 'assets/tex/pared.webp?v=19';
 
 /** Una hoja de palma: nervio curvo y folíolos que caen. En unidades de su propio largo. */
 function frond() {
@@ -92,7 +92,7 @@ export async function initWall(canvas, air, { still = false } = {}) {
         // hojas: las cercanas a la pared, nítidas; las lejanas, difusas
         float near = textureLod(uShade, vUv, uLod.x).r, far = (textureLod(uShade, vUv, uLod.y).g + textureLod(uShade, vUv, uLod.y + 1.0).g) * 0.5;
         float open = (1.0 - near * 0.8) * (1.0 - far * 0.75);
-        open = mix(1.0, open, uLeaf * mix(0.25, 1.0, smoothstep(0.22, 0.72, abs(s.x) / uAspect)));
+        open = mix(1.0, open, uLeaf * mix(0.12, 1.0, smoothstep(0.34, 0.80, abs(s.x) / uAspect)));
         float stain = (textureLod(uTex, w.yx * 0.31 + 0.4, 4.0).b - textureLod(uTex, vec2(0.5), 10.0).b) * 0.16 * calm;
         // luz de día: parte del cielo (fría, pareja) y parte del sol (cálida, con sombra)
         float edge = length(s * vec2(0.62 / uAspect, 0.42));
@@ -152,7 +152,7 @@ export async function initWall(canvas, air, { still = false } = {}) {
     U.uDay.value = Math.max(up, 0.0); U.uMoon.value = (1 - up) * (0.55 + 0.45 * ss(d < 600 ? d + 1440 : d, 1200, 1330));
     U.uSunCol.value.set(1.04, 0.93 + 0.06 * high, 0.84 + 0.11 * high); // cálida, sin teñir la paleta
     U.uGlow.value = Math.max(0, ss(min, 1120, 1240) * (1 - ss(min, 1330, 1400)));
-    U.uLeaf.value = (0.62 + 0.2 * high) * (phone ? 0.62 : 0.9);
+    U.uLeaf.value = (0.62 + 0.2 * high) * (phone ? 0.42 : 0.9);
     U.uScroll.value = -scr * 0.7; leaves.material.uniforms.uLift.value = 0.16 * Math.sin(scr * 0.55);
     P.uDust.value = up * 0.9; P.uFly.value = air.night * 0.8; P.uEmber.value = air.ember;
     const bg = getComputedStyle(root).getPropertyValue('--bg');

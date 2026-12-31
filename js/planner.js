@@ -1,10 +1,11 @@
 // «Diseña tu estancia»: lo que se elige en la página se vuelve un día completo, y ese día, una solicitud.
-import { el, t, lang, locale } from './lang.js?v=18';
-import { monthGrid, fmtDay, fmtRange, today as todayISO } from './content.js?v=18';
-import { sendInquiry } from './store.js?v=18';
-import { moonEvent } from './astro.js?v=18';
-import { dayArc, clock } from './arc.js?v=18';
-import { plan, onPlan, setPlan, clearPlan, restorePlan, planLink, nightsOf, daysOf, dayDate, arrange, freeTime, toMin, HOUSES, capacity, MAX_PER_DAY, clashOf, freeHouses, nightState, estimate, money, mealsOf, isMeal } from './plan.js?v=18';
+import { el, t, lang, locale } from './lang.js?v=19';
+import { monthGrid, fmtDay, fmtRange, today as todayISO } from './content.js?v=19';
+import { small } from './pics.js?v=19';
+import { sendInquiry } from './store.js?v=19';
+import { moonEvent } from './astro.js?v=19';
+import { dayArc, clock } from './arc.js?v=19';
+import { plan, onPlan, setPlan, clearPlan, restorePlan, planLink, nightsOf, daysOf, dayDate, arrange, freeTime, toMin, HOUSES, capacity, MAX_PER_DAY, clashOf, freeHouses, nightState, estimate, money, mealsOf, isMeal } from './plan.js?v=19';
 
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
@@ -88,14 +89,26 @@ export function initPlanner({ site, sound, reduce, again }) {
   // ───────── estructura ─────────
   let step = 0, openDay = 0, sentAlready = false;
   const STEPS = [t('Dates', 'Fechas'), t('Building', 'Edificio'), t('Your day', 'Tu día'), t('Your details', 'Tus datos')];
-  const tabs = el('ol', { class: 'stay__steps' }, STEPS.map((name, i) => el('li', {}, el('button', { type: 'button', onclick: () => go(i) }, el('span', { text: name }), el('small')))));
+  const tabs = el('ol', { class: 'stay__steps' }, STEPS.map((name, i) => el('li', {}, el('button', { type: 'button', onclick: () => (i === 3 && !dated() ? askDates() : go(i)) }, el('span', { text: name }), el('small')))));
   const panels = STEPS.map((name) => el('section', { class: 'stay__panel', 'aria-label': name }));
   const back = el('button', { type: 'button', class: 'btn', onclick: () => go(step - 1), text: t('Back', 'Atrás') });
-  const next = el('button', { type: 'button', class: 'btn btn--solid', onclick: () => (step < 3 ? go(step + 1) : submit()) });
+  const next = el('button', { type: 'button', class: 'btn btn--solid', onclick: () => (step === 3 ? submit() : step !== 1 && !dated() ? askDates() : go(step + 1)) });
   const note = el('p', { class: 'stay__note', role: 'status' });
   const foot = el('div', { class: 'stay__foot' }, back, note, next);
   box.replaceChildren(tabs, ...panels, foot);
   const say = (msg = '', bad = false) => { note.textContent = msg; note.classList.toggle('is-error', bad); };
+
+  const dated = () => nightsOf() > 0;
+  /** Sin fechas no se sigue: vuelve al calendario y lo dice ahí mismo. */
+  function askDates() {
+    if (step) go(0);
+    say();
+    calNote.classList.add('is-error');
+    calNote.textContent = plan.arrival ? t('Now tap your departure day.', 'Ahora toca tu día de salida.') : t('Choose your arrival and departure days. If they can move, tick “My dates are flexible”.', 'Elige tu día de llegada y el de salida. Si pueden moverse, marca «Mis fechas son flexibles».');
+    months.classList.remove('is-missing'); void months.offsetWidth; months.classList.add('is-missing');
+    const r = months.getBoundingClientRect();
+    if (r.top < 90 || r.top > innerHeight * 0.6) scrollTo({ top: scrollY + r.top - 170, behavior: reduce ? 'auto' : 'smooth' });
+  }
 
   function go(i, scroll = false) {
     step = Math.max(0, Math.min(3, i));
@@ -115,7 +128,7 @@ export function initPlanner({ site, sound, reduce, again }) {
   const thisMonth = new Date(view.getFullYear(), view.getMonth(), 1);
   const count = el('output', { class: 'step__n' });
   const guest = (d) => el('button', { type: 'button', class: 'step__b', 'aria-label': d > 0 ? t('One more guest', 'Un huésped más') : t('One guest less', 'Un huésped menos'), onclick: () => { setPlan({ guests: Math.min(capacity([]), Math.max(1, plan.guests + d)) }); sound.knock(0.05); }, text: d > 0 ? '+' : '−' });
-  const kindSel = el('select', { onchange: (e) => setPlan({ kind: e.target.value }) }, KINDS.map(([en, es]) => el('option', { value: en, text: t(en, es) })));
+  const kindSel = el('select', { onchange: (e) => setPlan({ kind: e.target.value }) }, [el('option', { value: '', text: t('Choose one (optional)', 'Elige una (opcional)') }), ...KINDS.map(([en, es]) => el('option', { value: en, text: t(en, es) }))]);
   const flex = el('input', { type: 'checkbox', onchange: (e) => setPlan({ flexible: e.target.checked }) });
   const months = el('div', { class: 'avail__months' });
   const prev = el('button', { type: 'button', class: 'avail__nav', 'aria-label': t('Previous month', 'Mes anterior'), onclick: () => turn(-1), text: '←' });
@@ -145,6 +158,7 @@ export function initPlanner({ site, sound, reduce, again }) {
     };
     const n = new Date(view.getFullYear(), view.getMonth() + 1, 1);
     months.replaceChildren(monthGrid(view.getFullYear(), view.getMonth(), info, lang), monthGrid(n.getFullYear(), n.getMonth(), info, lang));
+    calNote.classList.remove('is-error');
     calNote.textContent = !a ? t('Tap your arrival day.', 'Toca tu día de llegada.') : !d ? t(`Arrival: ${fmtDay(a, lang)}. Now tap your departure day.`, `Llegada: ${fmtDay(a, lang)}. Ahora toca tu día de salida.`) : `${fmtRange(a, d, lang)}, ${nightsText(nightsOf())}`;
   }
   months.addEventListener('click', (e) => {
@@ -177,7 +191,7 @@ export function initPlanner({ site, sound, reduce, again }) {
     const free = nightsOf() ? freeHouses(busy, plan.arrival, plan.departure) : HOUSES.map((h) => h.id);
     const price = (n) => (rates && +n ? el('small', { text: t(`${money(+n, rates.currency, locale)} a night`, `${money(+n, rates.currency, locale)} por noche`) }) : null);
     const tile = ({ name, img, cap, on, off, press, rate }) => el('button', { type: 'button', class: 'home', 'aria-pressed': String(on), disabled: off, onclick: press },
-      el('span', { class: 'home__pic' }, el('img', { src: img, alt: '', loading: 'lazy' })), el('strong', { text: name }), el('span', { text: off ? t('Taken on those dates', 'Ocupado en esas fechas') : t(`Up to ${cap} guests`, `Hasta ${cap} huéspedes`) }), !off && price(rate));
+      el('span', { class: 'home__pic' }, el('img', { src: small(img), alt: '', loading: 'lazy' })), el('strong', { text: name }), el('span', { text: off ? t('Taken on those dates', 'Ocupado en esas fechas') : t(`Up to ${cap} guests`, `Hasta ${cap} huéspedes`) }), !off && price(rate));
     tiles.replaceChildren(
       tile({ name: t('The whole sanctuary', 'Todo el santuario'), img: 'assets/img/drone-ponds.webp', cap: capacity([]), on: !plan.houses.length, off: free.length < HOUSES.length, rate: rates?.whole, press: () => { setPlan({ houses: [] }); sound.bowl(146.83, 0.35); } }),
       ...HOUSES.map((h) => tile({ name: houseName(h.id), img: $('.shot img', houseCard[h.id])?.getAttribute('src') || 'assets/img/drone-pool.webp', cap: h.rooms * 2, on: plan.houses.includes(h.id), off: !free.includes(h.id), rate: rates?.[h.id], press: () => toggleHouse(h.id) })));
@@ -235,7 +249,7 @@ export function initPlanner({ site, sound, reduce, again }) {
     shelf.replaceChildren(...rest.map(([id, c]) => el('button', { type: 'button', class: 'shelf__one', onclick: () => {
       if (plan.items.filter((i) => i.day === openDay).length >= MAX_PER_DAY) return say(t('This day is full. Choose another one.', 'Este día ya está lleno. Elige otro.'), true);
       say(); setPlan({ items: [...plan.items, { id, day: openDay, at: freeTime(plan.items, openDay, c.at) }] }); sound.bowl(220 + 36 * plan.items.length, 0.28);
-    } }, el('img', { src: c.img, alt: '', loading: 'lazy' }), el('span', { text: c.name }))));
+    } }, el('img', { src: small(c.img), alt: '', loading: 'lazy' }), el('span', { text: c.name }))));
     shelf.scrollLeft = keep;
   }
   async function share(btn) {
@@ -269,10 +283,10 @@ export function initPlanner({ site, sound, reduce, again }) {
         el('ul', {}, list.map((i) => el('li', { class: i.meal ? 'is-meal' : '' }, el('time', { text: clock(toMin(i.at)) }), el('span', { text: i.name }), i.meal && el('small', { text: t('Included', 'Incluido') }))))))));
   }
   function drawSummary() {
-    const est = estimate(plan, rates), kind = KINDS.find((k) => k[0] === plan.kind) || KINDS[5];
+    const est = estimate(plan, rates), kind = plan.kind && (KINDS.find((k) => k[0] === plan.kind) || KINDS[5]);
     summary.replaceChildren(
       line(STEPS[0], nightsOf() ? `${fmtRange(plan.arrival, plan.departure, lang)}, ${nightsText(nightsOf())}${plan.flexible ? t(', flexible', ', flexibles') : ''}` : t('Choose your dates', 'Elige tus fechas'), 0),
-      line(t('Group', 'Grupo'), `${guestsText(plan.guests)}, ${t(...kind)}`, 0),
+      line(t('Group', 'Grupo'), [guestsText(plan.guests), kind && t(...kind)].filter(Boolean).join(', '), 0),
       line(STEPS[1], houseText(), 1),
       itinerary(),
       est ? el('div', { class: 'sum__cost' }, el('span', { text: t('Estimate', 'Estimado') }), el('strong', { text: money(est.total, est.currency, locale) }), el('small', { text: [est.open && t(`Without ${things(est.open)} that we will quote for you.`, `Sin ${things(est.open)} que te cotizamos aparte.`), t('We confirm the final cost with you.', 'Te confirmamos el costo final.')].filter(Boolean).join(' ') }))
@@ -283,7 +297,7 @@ export function initPlanner({ site, sound, reduce, again }) {
   async function submit() {
     if (sentAlready) return;
     const f = form.elements, bad = (i, msg, input) => { go(i); say(msg, true); input?.focus(); };
-    if (!plan.arrival || !plan.departure) return bad(0, t('Choose your arrival and departure days.', 'Elige tu día de llegada y el de salida.'));
+    if (!dated()) return askDates();
     if (clashOf(busy, plan.arrival, plan.departure, plan.houses)) return bad(1, t('That option is taken on your dates. Choose another building.', 'Esa opción está ocupada en tus fechas. Elige otro edificio.'));
     if (plan.guests > capacity(plan.houses)) return bad(1, roomNote.textContent);
     if (!f.name.value.trim()) return bad(3, t('Tell us your name.', 'Dinos tu nombre.'), f.name);
@@ -306,7 +320,7 @@ export function initPlanner({ site, sound, reduce, again }) {
   }
   function done(q, res) {
     const link = `stay.html#k=${res.key}`;
-    const es = lang === 'es', mail = [`${q.name}, ${q.email} ${q.phone}`, q.kind, `${q.arrival} → ${q.departure}`, `${guestsText(q.guests)}, ${houseText()}`, ...q.items.map((i) => `${dayDate(i.day)} ${i.at} ${i.name[lang]}`), '', q.message].join('\n');
+    const es = lang === 'es', mail = [`${q.name}, ${q.email} ${q.phone}`, ...(q.kind ? [q.kind] : []), `${q.arrival} → ${q.departure}`, `${guestsText(q.guests)}, ${houseText()}`, ...q.items.map((i) => `${dayDate(i.day)} ${i.at} ${i.name[lang]}`), '', q.message].join('\n');
     box.replaceChildren(el('div', { class: 'sent' },
       el('svg-star'), el('h3', { text: t(`Thank you, ${q.name.split(' ')[0]}`, `Gracias, ${q.name.split(' ')[0]}`) }),
       el('p', { text: res.demo ? t('This is a preview of the site, so your request was saved only in this browser. To make it reach us today, send it by email too.', 'Esta es una vista previa del sitio, así que tu solicitud quedó guardada solo en este navegador. Para que nos llegue hoy, envíala también por correo.') : t('Your request is with us. We will write to you to confirm the dates and the cost.', 'Ya tenemos tu solicitud. Te escribiremos para confirmar las fechas y el costo.') }),
@@ -333,13 +347,13 @@ export function initPlanner({ site, sound, reduce, again }) {
   function drawBar() {
     const n = plan.items.length;
     bar.hidden = inReserve || !(n || plan.arrival || plan.houses.length);
-    thumbs.replaceChildren(...plan.items.slice(-3).map((i) => el('img', { src: catalog.get(i.id)?.img || '', alt: '' })));
+    thumbs.replaceChildren(...plan.items.slice(-3).map((i) => el('img', { src: small(catalog.get(i.id)?.img), alt: '' })));
     sum.textContent = [n && things(n), nightsOf() ? fmtRange(plan.arrival, plan.departure, lang) : plan.houses.length ? houseText() : ''].filter(Boolean).join(', ') || guestsText(plan.guests);
   }
 
   function draw() {
     count.textContent = plan.guests;
-    kindSel.value = KINDS.some((k) => k[0] === plan.kind) ? plan.kind : KINDS[5][0];
+    kindSel.value = !plan.kind || KINDS.some((k) => k[0] === plan.kind) ? plan.kind : KINDS[5][0];
     flex.checked = plan.flexible;
     marks.forEach((fn) => fn());
     drawBar();

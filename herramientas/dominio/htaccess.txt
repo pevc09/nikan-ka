@@ -1,0 +1,30 @@
+# Para un hosting con Apache o LiteSpeed (Hostinger, cPanel…). Se copia en la raíz del dominio con el nombre .htaccess
+ErrorDocument 404 /404.html
+Options -Indexes
+RewriteEngine On
+
+# Siempre con candado y sin www
+RewriteCond %{HTTPS} off [OR]
+RewriteCond %{HTTP_HOST} ^www\. [NC]
+RewriteRule ^ https://nikan-ka.com%{REQUEST_URI} [R=301,L,NE]
+
+# Direcciones del sitio anterior: llevan a su apartado de la página nueva, para no perder lo que Google ya conoce
+RewriteRule ^(home-old|175-2-old|lvelle-home)/?$ / [R=301,L]
+RewriteRule ^about-old/?$ /#sanctuary [R=301,L,NE]
+RewriteRule ^services-old/?$ /#practices [R=301,L,NE]
+RewriteRule ^accommodations-old/?$ /#rooms [R=301,L,NE]
+RewriteRule ^(photo-gallery|gallery-group)/?$ /#gallery [R=301,L,NE]
+RewriteRule ^(testimonials-old|testimonial-old-2|testimonial/.*)/?$ /#testimonials [R=301,L,NE]
+RewriteRule ^(events|event/.*)/?$ /#gatherings [R=301,L,NE]
+RewriteRule ^(contact|contact-old|reservations)/?$ /#reserve [R=301,L,NE]
+RewriteRule ^(blog|2025/.*)/?$ /#journal [R=301,L,NE]
+
+# Las fotos y los videos se guardan un mes en el navegador; la página se revisa siempre
+<IfModule mod_headers.c>
+  <FilesMatch "\.(webp|jpg|png|svg|mp4)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

@@ -3,8 +3,8 @@
 // Sin WebGL, la foto completa se recorre de lado con el dedo.
 // El visitante camina: en cada foto, un punto naranja marca por dónde seguir. Si queda fuera de la vista, una flecha
 // en el borde dice hacia dónde girar. Las otras puertas siguen abiertas, y el punto se acomoda a donde uno esté.
-import { el, t, lang } from './lang.js?v=18';
-import { TOURS } from './tours.js?v=18';
+import { el, t, lang } from './lang.js?v=19';
+import { TOURS } from './tours.js?v=19';
 
 const L = lang === 'es' ? 1 : 0;
 /** El santuario en el orden en que se camina. Cada edificio usa los lugares suyos, en este mismo orden. */
